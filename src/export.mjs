@@ -8,7 +8,7 @@ export const ESTIMATE_CSV_COLUMNS = [
   "outcome_timing", "treatment", "control", "comparison_type", "estimand", "estimation_method",
   "outcome_with_ai", "is_subgroup", "subgroup", "coding_notes", "design_class",
   "included_in_curated_subset", "notes", "country", "population_category", "lab_vs_field",
-  "study_design", "ai_tool", "ai_design", "incentives", "venue",
+  "study_design", "ai_tool", "ai_design", "incentives", "venue", "effect_unit",
 ];
 
 export const EXPORT_CONTEXT_COLUMNS = ["release_id", "release_date", "view_url", "selection"];

@@ -672,6 +672,7 @@ DROP_PAPERS = set(EXCLUDED_PAPER_REASONS)
 # observational = no random assignment (DiD, FE2SLS/IV, cohort comparisons).
 # Paper-level default with per-estimate overrides for mixed-design papers.
 DESIGN_CLASS = {
+    "campos_etal_2026": "observational",
     "contractor_reyes_2026": "lab_rct",
     "franco_etal_2026": "lab_rct",
     "fan_etal_2025": "lab_rct",
@@ -2515,6 +2516,42 @@ def apply_numeric_audit(estimates: list[dict], papers: list[dict], own_source: d
                 "95% CIs). Other SEs use the large-sample d formula.")
 
 
+def append_campos(papers, estimates):
+    """Keep the school panel independent of the student-level research workbook."""
+    source = json.loads((SITE / "code/sources/campos-2026-12.json").read_text(encoding="utf-8"))
+    paper = source["paper"]
+    key = paper["paper_key"]
+    if any(row["paper_key"] == key for row in papers):
+        raise ValueError("Duplicate Campos study")
+    papers.append(paper)
+    for group in source["panels"]:
+        subject, panel = group["subject"], group["panel"]
+        # The subject rows overlap the composite. Grade bands overlap grades 3–8.
+        secondary = panel != "A" or subject != "combined"
+        nt, nc = group["treated"], group["comparison"]
+        for k, (spring, effect, se) in enumerate(zip(
+            ("first", "second", "third"), group["effects"], group["standard_errors"], strict=True
+        )):
+            estimates.append(dict(
+                estimate_id=f"{key}__{subject}_{panel.lower()}_k{k}",
+                paper_key=key, study_label=f"Campos et al., {spring} spring (school SD)",
+                outcome=f"{group['label']}, grades {group['grades']}, {spring} spring of access",
+                outcome_timing="immediate" if k == 0 else "delayed",
+                learning_domain=group["domain"], effect_size_sd=effect, se=se,
+                ci_lower=effect - 1.96 * se, ci_upper=effect + 1.96 * se,
+                effect_unit="school_mean_sd", n_total=nt + nc, n_treatment=nt, n_control=nc,
+                treatment="District-wide access to generative AI for teachers",
+                control="Districts with later or no recorded adoption",
+                comparison_type="ai_vs_bau", outcome_with_ai=False, is_own_paper=False,
+                included_in_curated_subset=False, is_subgroup=secondary,
+                subgroup=f"Grades {group['grades']} · {group['label']}" if secondary else None,
+                notes=f"Table {group['table']}, panel {panel}, column 1, k = {k}. "
+                      f"Effect {effect:+.3f} in SDs of school means. SEs cluster by district. "
+                      "Counts cover the full panel. Access continued during follow-up.",
+                quality_flags="School means use a different scale from student scores. Excluded from pooling.",
+            ))
+
+
 # ── main build ─────────────────────────────────────────────────────────────
 
 def build(*, json_only: bool = False, output_dir: Path | None = None):
@@ -2611,7 +2648,11 @@ def build(*, json_only: bool = False, output_dir: Path | None = None):
         sub = meta[meta["paper"] == paper_name].copy()
         key = slugify(paper_name)
         first = sub.iloc[0]
-        manual = PAPER_META.get(paper_name, {})
+        # The shared workbook can contain draft studies awaiting website review.
+        if paper_name not in PAPER_META:
+            print(f"Skipping unregistered workbook study: {paper_name}")
+            continue
+        manual = PAPER_META[paper_name]
         corrections = PAPER_CORRECTIONS.get(key, {})
 
         # whether any estimate in this paper maps to a row of the curated csv
@@ -2755,6 +2796,7 @@ def build(*, json_only: bool = False, output_dir: Path | None = None):
         full["ci_upper"] = ci_hi
         estimates_rows.append(full)
 
+    append_campos(papers_rows, estimates_rows)
     apply_numeric_audit(estimates_rows, papers_rows, own_source)
 
     # ── recompute n_estimates over the FINAL estimate set ─────────────────
@@ -2780,6 +2822,7 @@ def build(*, json_only: bool = False, output_dir: Path | None = None):
     # ── compute random-effects grand mean for sanity check ────────────────
     valid = estimates_df.dropna(subset=["effect_size_sd", "se"]).copy()
     valid = valid[valid["se"] > 0]
+    valid = valid[valid["effect_unit"] != "school_mean_sd"]
     w = 1.0 / (valid["se"] ** 2)
     mu_fe = (w * valid["effect_size_sd"]).sum() / w.sum()
     Q = (w * (valid["effect_size_sd"] - mu_fe) ** 2).sum()
@@ -2849,7 +2892,10 @@ def build(*, json_only: bool = False, output_dir: Path | None = None):
 
     def df_to_records(df):
         records = json.loads(df.to_json(orient="records"))
-        # clean up NaN -> None
+        # Omit optional units on unchanged legacy records.
+        for record in records:
+            if record.get("effect_unit") is None:
+                record.pop("effect_unit", None)
         return records
 
     with open(papers_json, "w", encoding="utf-8") as f:

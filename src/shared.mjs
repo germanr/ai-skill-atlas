@@ -2,6 +2,7 @@
 // smoke tests (scripts/smoke.mjs). No React, no DOM.
 
 export const isPoolableEstimate = (e) =>
+  e.effect_unit !== "school_mean_sd" &&
   Number.isFinite(e.effect_size_sd) && Number.isFinite(e.se) && e.se > 0;
 
 export const isPlottableEstimate = (e) =>

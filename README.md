@@ -60,6 +60,14 @@ The build command above will refuse unarchived data or calculation/interface cha
 
 The creativity collection uses separate builders: `code/creativity_estimates_raw.py` writes `src/creativity_estimates.json`, and `code/build_creativity_data.py` writes `src/creativity_papers.json` from inline metadata and counts the extracted outcomes. The creativity page remains a preview at `?section=creativity`.
 
+## December 2026 studies
+
+The Atlas reads Campos et al. from `code/sources/campos-2026-12.json`. The three points in the observational chart track combined achievement across grades 3–8 in successive springs of district access. The record also shows 24 overlapping results by subject and grade band. The authors standardize school means across schools. The chart shows these results at fixed size and the pooling code excludes them. The first spring is coded immediate and later springs delayed. Teachers retained access throughout.
+
+The shared research workbook can contain studies awaiting review. The builder skips unregistered workbook papers until they have an entry in `PAPER_META`. This release leaves the workbook unchanged. The Atlas links to the original NBER PDF and records its SHA-256 digest and table references in the evidence metadata.
+
+The related research section uses `src/related-studies.json`. It includes Ma et al. on adaptive computer-assisted learning. It has its own detail link and source notes and stays outside the generative AI counts, exports and pooling. Both new source files are captured by the release script.
+
 ## Adding a new paper
 
 1. Append the paper's estimate rows to `meta_analysis.xlsx`. Preserve existing row order: generated estimate IDs use the source row index, and correction tables refer to those IDs.

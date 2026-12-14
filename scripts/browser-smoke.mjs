@@ -542,6 +542,24 @@ async function main() {
     await eventually(async () => assert.equal(await card.evaluate(node => node === document.activeElement), true), "Browser Back did not restore card focus");
   });
 
+  await test("school-level effects and related adaptive learning have distinct study pages", async () => {
+    await page.goto(new URL("?design=obs&q=Campos", homeURL).href, { waitUntil: "domcontentloaded" });
+    await page.locator('[data-paper-key="campos_etal_2026"]').click();
+    await page.getByRole("heading", { name: /Effects of Teacher-Facing/ }).waitFor();
+    assert.equal(await page.locator('[data-estimate-id^="campos_etal_2026__"]').count(), 27);
+    assert.match(await page.getByRole("link", { name: "Download PDF" }).getAttribute("href"), /w36146.pdf$/);
+    await home();
+    await search().fill("Putting AI to the test");
+    await page.locator('[data-paper-key="ma_etal_2026"]').click();
+    await page.getByText("Related study · Adaptive learning", { exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("paper"), "ma_etal_2026");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: /Putting AI to the test/ }).waitFor();
+    assert.equal(await page.locator('[data-estimate-id^="ma_etal_2026__"]').count(), 2);
+    assert.match(await page.getByRole("link", { name: "Journal article" }).getAttribute("href"), /S0272775726000920$/);
+    assert.match(await page.getByRole("link", { name: "Working paper PDF" }).getAttribute("href"), /wp12837.pdf$/);
+  });
+
   await test("direct study links and standalone About page load", async () => {
     const paper = paperByKey.get("contractor_reyes_2026");
     const deepLink = new URL(homeURL);

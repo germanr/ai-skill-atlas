@@ -167,15 +167,45 @@ check(!byPaper.has("kalam_etal_2025") && !estimates.some(item => item.paper_key 
 // audit, plus five papers (27 rows, 26 standardized) added on October 3, 2026,
 // plus three papers (6 rows, 4 standardized) added on October 5, 2026,
 // plus Asirvatham (14 standardized point estimates) added on October 24, 2026.
-check(papers.length === 43 && estimates.length === 184, "Dataset counts changed: expected 43 papers and 184 estimate rows");
-check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 154,
+// Campos adds 27 school-level estimates. Adaptive learning stays separate.
+check(papers.length === 44 && estimates.length === 211, "Dataset counts changed: expected 44 papers and 211 estimate rows");
+check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 181,
   "Available standardized effects must be counted separately from estimate records");
 for (const [id, annotation] of Object.entries(metadata.estimates)) {
   if (annotation.provenance?.review_status !== "reviewed") continue;
   const document = annotation.provenance.source_document;
+  // The NBER PDF stays on the publisher's site. Pin its reviewed bytes and URL.
+  if (id.startsWith("campos_etal_2026__")) {
+    check(document === "NBER Working Paper 36146" &&
+      annotation.provenance.source_url === "https://www.nber.org/papers/w36146" &&
+      annotation.provenance.source_version.includes("19e903ffb04aa5090f5dc9525bd2206eac3fe425fffe1ac9c08af62bae6b0f59"),
+      `${id}: NBER source changed`);
+    continue;
+  }
   check(annotation.provenance.source_version.includes(hash(join("public/pdfs", document))),
     `${id}: reviewed source version no longer identifies its linked PDF`);
 }
+
+const campos = byPaper.get("campos_etal_2026");
+const schoolRows = estimates.filter(e => e.paper_key === campos.paper_key);
+check(campos.pdf_url === "https://www.nber.org/system/files/working_papers/w36146/w36146.pdf" &&
+  campos.n_total === 28313 && schoolRows.length === 27, "Campos source or coverage changed");
+check(schoolRows.every(e => e.design_class === "observational" && isPlottableEstimate(e) &&
+  !isPoolableEstimate(e) && e.effect_unit === "school_mean_sd" &&
+  resolveEstimateMetadata(e, campos, metadata).sample.unit === "schools" &&
+  e.n_total === e.n_treatment + e.n_control), "Check school units and observational isolation");
+const primarySchools = schoolRows.filter(e => !e.is_subgroup);
+assert.deepEqual(primarySchools.map(e => [e.effect_size_sd, e.se]), [[.013, .006], [.013, .013], [.066, .020]]);
+near(row("campos_etal_2026__combined_c_k2").effect_size_sd, .136, "Middle grades, A.8");
+near(row("campos_etal_2026__math_a_k2").effect_size_sd, .082, "All grades, A.9");
+near(row("campos_etal_2026__ela_a_k2").effect_size_sd, .052, "All grades, A.10");
+const relatedMa = json("src/related-studies.json").find(p => p.paper_key === "ma_etal_2026");
+check(relatedMa.n_total === 8647 && !byPaper.has(relatedMa.paper_key) &&
+  !estimates.some(e => e.paper_key === relatedMa.paper_key), "Adaptive CAL belongs only in related research");
+assert.deepEqual(relatedMa.estimates.map(e => [e.effect_size_sd, e.se, e.n_total]),
+  [[-.04, .025, 8609], [-.04, .027, 8609]]);
+check(relatedMa.metadata.provenance.source_version.includes("b5b9376621d0d6bd33feabf4a9bab2bada55b5b0156f0d2f6fe646832708013d"),
+  "Check the September CESifo source for Ma et al.");
 
 // Known source distinctions must survive the rebuild unchanged.
 near(row("gan_etal_2024__est70").effect_size_sd, .398, "Gan internally consistent abstract effect");

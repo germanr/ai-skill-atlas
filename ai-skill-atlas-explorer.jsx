@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useId } from "react";
+import RELATED_STUDIES from "./src/related-studies.json";
 import PAPERS_RAW from "./src/papers.json";
 import ESTIMATES_RAW from "./src/estimates.json";
 import CREATIVITY_DATA from "./src/creativity_papers.json";
@@ -15,8 +16,8 @@ const fmt = (n) => (n == null ? "—" : n.toLocaleString());
 const fmtSD = (n) => (n == null ? "—" : (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2));
 const fmtSE = (n) => (n == null ? "—" : n.toFixed(3));
 const fmtCI = (lo, hi) => (lo == null || hi == null ? "—" : `[${fmtSD(lo)}, ${fmtSD(hi)}]`);
-const studyMetadata = (paper) => resolveStudyMetadata(paper, EVIDENCE_METADATA);
-const estimateMetadata = (estimate, paper) => resolveEstimateMetadata(estimate, paper, EVIDENCE_METADATA);
+const studyMetadata = (paper) => paper.metadata ?? resolveStudyMetadata(paper, EVIDENCE_METADATA);
+const estimateMetadata = (estimate, paper) => estimate.metadata ?? resolveEstimateMetadata(estimate, paper, EVIDENCE_METADATA);
 const studySample = (paper) => formatSample(studyMetadata(paper).sample);
 const estimateSample = (estimate, paper) => formatSample(estimateMetadata(estimate, paper).sample);
 const releaseDate = () => new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${RELEASE.date}T00:00:00Z`));
@@ -65,10 +66,12 @@ const POPULATION_ORDER = [
 // as a student sample.
 const NON_STUDENT_POPULATIONS = new Set(["Adults general", "Professional"]);
 const isStudentPaper = (p) => !NON_STUDENT_POPULATIONS.has(p.population_category);
+// Related studies have stable detail links but never enter the evidence arrays.
+const STUDY_RECORDS = [...PAPERS_RAW, ...RELATED_STUDIES];
 const VIEW_OPTIONS = {
   domains: [...new Set(ESTIMATES_RAW.map(e => e.learning_domain).filter(Boolean))],
   populations: [...new Set(PAPERS_RAW.map(p => p.population_category).filter(Boolean))],
-  paperKeys: PAPERS_RAW.map(p => p.paper_key),
+  paperKeys: STUDY_RECORDS.map(p => p.paper_key),
 };
 const parseCurrentView = () => parseViewState(window.location.href, {
   ...VIEW_OPTIONS, defaultView: window.innerWidth < 640 ? "table" : "chart",
@@ -535,13 +538,12 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
   const clipId = `forest-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
-  // Rows need an effect plus either a usable SE (pooled, precision-sized) or
-  // a stored CI (drawn at fixed size, excluded from pooling).
+  // Effects on a different scale and CI-only rows use fixed-size markers.
   const plotable = estimates
     .filter(isPlottableEstimate)
     .map(e => {
       const { lo, hi } = ciOf(e);
-      return { ...e, ci_lo: lo, ci_hi: hi, hasSE: isPoolableEstimate(e) };
+      return { ...e, ci_lo: lo, ci_hi: hi, poolable: isPoolableEstimate(e) };
     });
 
   const yearOf = (e) => (papers.find(p => p.paper_key === e.paper_key)?.year) || 0;
@@ -553,11 +555,11 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
 
   const re = randomEffectsMean(plotable);
 
-  // Precision-weighted marker sizes (SE-less rows get a fixed neutral size)
-  const sqrtW = plotable.filter(e => e.hasSE).map(e => Math.sqrt(1 / (e.se ** 2)));
+  // Precision-weighted marker sizes (nonpooled rows get a fixed neutral size)
+  const sqrtW = plotable.filter(e => e.poolable).map(e => Math.sqrt(1 / (e.se ** 2)));
   const wLo = Math.min(...sqrtW), wHi = Math.max(...sqrtW);
   const sizeOf = (e) => {
-    if (!e.hasSE) return 4.2;
+    if (!e.poolable) return 4.2;
     if (wHi === wLo) return 5;
     return 3.4 + 3.6 * ((Math.sqrt(1 / (e.se ** 2)) - wLo) / (wHi - wLo));
   };
@@ -670,7 +672,7 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
                     {hiClamped && <OverflowArrow x={xScale(xMax)} y={cy} direction="right" color={dom.color} opacity={0.55} />}
                     {pointOutside
                       ? <OverflowArrow x={cx} y={cy} direction={e.effect_size_sd < xMin ? "left" : "right"} color={dom.color} size={isHl ? 10 : 8} />
-                      : <Marker shape={dom.symbol} color={dom.color} size={isHl ? sizeOf(e) + 1.2 : sizeOf(e)} cx={cx} cy={cy} opacity={e.hasSE ? 1 : 0.65} />}
+                      : <Marker shape={dom.symbol} color={dom.color} size={isHl ? sizeOf(e) + 1.2 : sizeOf(e)} cx={cx} cy={cy} opacity={e.poolable ? 1 : 0.65} />}
                   </g>
                   {/* Value column */}
                   <text x={width - padR} y={cy + 3.5} fontSize={11} fontFamily={F.mono}
@@ -1080,7 +1082,9 @@ function EstimateRow({ est, paper, domain, last }) {
           fontSize: 17, fontWeight: 600, fontFamily: F.mono, whiteSpace: "nowrap",
           color: !hasEffect ? C.ink3 : est.effect_size_sd >= 0 ? C.pos : C.neg,
         }}>
-          {fmtSD(est.effect_size_sd)} {hasEffect && <span style={{ fontSize: 10, color: C.ink3, fontWeight: 400 }}>SD</span>}
+          {est.effect_unit === "school_mean_sd"
+            ? (est.effect_size_sd < 0 ? "−" : "+") + Math.abs(est.effect_size_sd).toFixed(3)
+            : fmtSD(est.effect_size_sd)} {hasEffect && <span style={{ fontSize: 10, color: C.ink3, fontWeight: 400 }}>SD</span>}
         </div>
       </div>
       <div style={{ fontFamily: F.mono, fontSize: 10.5, color: C.ink3, marginBottom: 12 }}>
@@ -1190,9 +1194,33 @@ function Section({ title, children }) {
   );
 }
 
+function RelatedStudies({ onSelect, search = "" }) {
+  const query = search.trim().toLowerCase();
+  const matches = RELATED_STUDIES.filter(p =>
+    [p.title, p.authors_full, p.country, p.scope_note, p.summary_setup]
+      .some(field => field.toLowerCase().includes(query))
+  );
+  if (!matches.length) return null;
+  return (
+    <aside aria-label="Related research" style={{ marginTop: 32, borderTop: `1px solid ${C.rule}`, paddingTop: 18 }}>
+      <h2 style={{ ...SC({ fontSize: 11, color: C.ink2 }), marginBottom: 8 }}>Related research outside the pooled sample</h2>
+      {matches.map(p => (
+        <div key={p.paper_key} style={{ lineHeight: 1.55, marginTop: 10 }}>
+          <button data-paper-key={p.paper_key} onClick={() => onSelect(p)}
+            style={{ border: 0, background: "none", padding: 0, cursor: "pointer", textAlign: "left",
+              fontFamily: F.serif, fontSize: 19, color: C.accent, lineHeight: 1.3 }}>
+            {p.authors_short} ({p.year}) · {p.title} ↗
+          </button>
+          <p style={{ fontSize: 13, color: C.ink2, marginTop: 4 }}>{p.coding_notes}</p>
+        </div>
+      ))}
+    </aside>
+  );
+}
+
 function ReportCard({ paper, estimates, onBack }) {
   const headingRef = useRef(null);
-  const myEstsAll = estimates.filter(e => e.paper_key === paper.paper_key);
+  const myEstsAll = paper.estimates ?? estimates.filter(e => e.paper_key === paper.paper_key);
   const myEsts = myEstsAll.filter(e => e.is_subgroup !== true);
   const mySubgroups = myEstsAll.filter(e => e.is_subgroup === true);
   const subgroupsByCategory = mySubgroups.reduce((acc, e) => {
@@ -1215,7 +1243,7 @@ function ReportCard({ paper, estimates, onBack }) {
   title   = {${paper.title}},
   author  = {${bibtexAuthors(paper.authors_full || paper.authors_short)}},
   year    = {${paper.year || ""}},
-  journal = {${paper.venue || "Working paper"}}
+  journal = {${paper.venue || "Working paper"}}${paper.doi ? `,\n  doi     = {${paper.doi}}` : ""}
 }`;
 
   const copyBib = () => {
@@ -1243,7 +1271,7 @@ function ReportCard({ paper, estimates, onBack }) {
     ["AI tool", paper.ai_tool],
     ["AI design", paper.ai_design],
     ["Learning domain", paper.learning_domain_primary],
-    ["Coding notes", paper.coding_notes || null],
+    ["Coding notes", paper.scope_note ? null : paper.coding_notes || null],
   ].filter(([, v]) => v != null && v !== "");
 
   const summaryBlocks = [
@@ -1280,6 +1308,12 @@ function ReportCard({ paper, estimates, onBack }) {
             <span style={{ width: 3, height: 3, borderRadius: "50%", background: C.ink3, display: "inline-block" }} />
             <span style={SC({ fontSize: 10 })}>{paper.study_design}</span>
           </div>
+          {paper.scope_note && (
+            <aside style={{ background: C.paperDeep, padding: "14px 18px", marginTop: 16, fontSize: 13, lineHeight: 1.6 }}>
+              <strong>{paper.scope_note}</strong>
+              <p style={{ marginTop: 4 }}>{paper.coding_notes}</p>
+            </aside>
+          )}
           <h1 ref={headingRef} tabIndex={-1} style={{
             fontFamily: F.serif, fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 650,
             lineHeight: 1.12, letterSpacing: "-0.018em", color: C.ink, marginTop: 14,
@@ -1294,7 +1328,8 @@ function ReportCard({ paper, estimates, onBack }) {
 
           {/* Actions */}
           <div style={{ display: "flex", gap: 10, marginTop: 22, flexWrap: "wrap", alignItems: "center" }}>
-            {pdfHref && <SolidBtn href={pdfHref}>Download PDF</SolidBtn>}
+            {paper.article_url && <SolidBtn href={paper.article_url}>Journal article</SolidBtn>}
+            {pdfHref && <SolidBtn href={pdfHref}>{paper.article_url ? "Working paper PDF" : "Download PDF"}</SolidBtn>}
             <GhostBtn onClick={copyBib}>{copied ? "Copied ✓" : "Copy BibTeX"}</GhostBtn>
             <a
               href={`mailto:learning_study@middlebury.edu?subject=${encodeURIComponent("The AI and Human Skill Atlas — correction for " + paper.authors_short + " (" + paper.year + ")")}`}
@@ -1560,7 +1595,8 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
         <div style={{ marginTop: 4 }}>
           {[
             ["Standardization.", "Effects are in standard deviations where the source permits. When a paper reports its effect in raw units, we divide by the standard deviation the paper reports or by one we can compute from it, usually the control group's or the pooled standard deviation across arms. The notes say which."],
-            ["Pooling.", "Each study enters the pooled mean once. When a study has several estimates in the current view, we first combine them into one by inverse-variance weighting, which treats them as independent. The pooled mean is the DerSimonian and Laird (1986) random-effects estimate across studies. The shaded band in the forest plot is its 95 percent confidence interval, which accounts for between-study heterogeneity."],
+            ["School averages.", "Campos et al. standardize school means across schools. These estimates appear in the observational view and stay outside the pooled mean because the denominator differs from the variation across individual students."],
+            ["Pooling.", "Each study enters the pooled mean once. Only studies with eligible estimates contribute. When a study has several estimates in the current view, we first combine them into one by inverse-variance weighting, which treats them as independent. The pooled mean is the DerSimonian and Laird (1986) random-effects estimate across studies. The shaded band in the forest plot is its 95 percent confidence interval, which accounts for between-study heterogeneity."],
             ["Default view.", "The default forest plot and pooled estimate include randomized experiments with student samples, outcomes measured without AI access, and the AI vs business-as-usual comparison. The Design, Sample, Outcome, and Comparison filters add the rest."],
             ["Design.", "Each study is a lab, field, or online randomized experiment, or an observational study that relies on plausibly exogenous variation in access to AI."],
             ["Samples.", "The samples include students from elementary school through university, adults from online panels, and professionals."],
@@ -1583,7 +1619,7 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
         {rule}
         <div style={{ marginTop: 4 }}>
           {sortedPapers.map(p => {
-            const pdfHref = p.pdf_filename ? `${import.meta.env.BASE_URL}pdfs/${encodeURI(p.pdf_filename)}` : null;
+            const pdfHref = p.pdf_filename ? `${import.meta.env.BASE_URL}pdfs/${encodeURI(p.pdf_filename)}` : p.pdf_url || null;
             return (
               <div key={p.paper_key}
                 onClick={() => onSelectPaper(p)}
@@ -1611,6 +1647,8 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
           })}
         </div>
 
+        <RelatedStudies onSelect={onSelectPaper} />
+
         <h2 style={h2}>Data</h2>
         {rule}
         <p style={body}>
@@ -1622,6 +1660,7 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
           <div style={{ display: "grid", gap: 9 }}>
             {[
               ["paper_key", "Short identifier for the study."],
+              ["effect_unit", "school_mean_sd identifies estimates standardized across school means. For other rows, see the study notes for the denominator."],
               ["effect_size_sd", "Effect in standard deviations, where available. The notes say which standard deviation is the denominator. Positive values favor the treatment condition. When an outcome's direction was reversed so that a positive value still favors the treatment, the notes say so."],
               ["se", "Standard error of the effect, in standard deviations."],
               ["ci_lower / ci_upper", "95 percent confidence limits of the standardized effect, where available. Some notes describe raw-unit intervals or Bayesian credible intervals instead."],
@@ -1943,7 +1982,7 @@ export class ErrorBoundary extends React.Component {
 function AppInner() {
   const [initialView] = useState(parseCurrentView);
   const [section, setSection] = useState(initialView.state.section);
-  const [selectedPaper, setSelectedPaper] = useState(() => PAPERS_RAW.find(p => p.paper_key === initialView.state.paperKey) || null);
+  const [selectedPaper, setSelectedPaper] = useState(() => STUDY_RECORDS.find(p => p.paper_key === initialView.state.paperKey) || null);
   const [search, setSearch] = useState(initialView.state.search);
   const [designMode, setDesignMode] = useState(initialView.state.designMode);
   const [sampleMode, setSampleMode] = useState(initialView.state.sampleMode);
@@ -1986,7 +2025,7 @@ function AppInner() {
   useEffect(() => {
     const onPop = () => {
       const { state, invalidParams: invalid } = parseCurrentView();
-      setSelectedPaper(PAPERS_RAW.find(p => p.paper_key === state.paperKey) || null);
+      setSelectedPaper(STUDY_RECORDS.find(p => p.paper_key === state.paperKey) || null);
       setSection(state.section);
       setSearch(state.search);
       setDesignMode(state.designMode);
@@ -2400,6 +2439,11 @@ function AppInner() {
             {manualLink && <input aria-label="View link" value={manualLink} readOnly onFocus={event => event.target.select()} style={{ display: "block", width: "100%", marginTop: 7, padding: 9, fontFamily: F.mono, fontSize: 11, border: `1px solid ${C.rule}` }} />}
           </div>
 
+          {filteredEstimates.some(e => e.effect_unit === "school_mean_sd") && (
+            <p style={{ fontSize: 12.5, lineHeight: 1.5, color: C.ink2, marginBottom: 12 }}>
+              Campos et al. report effects in standard deviations of school means. These estimates are shown separately and excluded from pooling.
+            </p>
+          )}
           {view === "chart" ? (
             <>
               {omittedPlotCount > 0 && (
@@ -2412,9 +2456,9 @@ function AppInner() {
               <p style={{ fontFamily: F.sans, fontSize: 11.5, color: C.ink3, lineHeight: 1.6, marginTop: 10, fontStyle: "italic" }}>
                 {fePlot
                   ? `Random-effects mean: ${fmtSD(fePlot.mean)} SD (95% CI ${fmtCI(fePlot.lo, fePlot.hi)}) across ${fePlot.k} ${fePlot.k === 1 ? "study" : "studies"}, from ${fePlot.nEstimates} ${fePlot.nEstimates === 1 ? "estimate" : "estimates"} (DerSimonian–Laird, τ̂² = ${fePlot.tau2.toFixed(3)}). A study with several estimates counts once.`
-                  : "No pooled estimate: the matching records lack a standardized effect with a positive standard error."}
+                  : "No matching estimate qualifies for pooling."}
                 {" "}Horizontal lines are 95% confidence intervals. Arrows mark intervals or effects beyond ±1 SD; numeric values retain the full estimate.
-                Estimates reporting a CI but no SE are drawn at a fixed size and excluded from pooling.
+                Fixed-size points show estimates excluded from pooling because they use school-level units or lack a standard error.
                 Positive values favor the AI condition.
               </p>
             </>
@@ -2469,7 +2513,7 @@ function AppInner() {
               padding: "64px 20px", textAlign: "center", color: C.ink2, fontFamily: F.sans, fontSize: 14,
               background: C.paperHi, border: `1px solid ${C.rule}`, borderRadius: 2,
             }}>
-              No studies match the current filters. Try clearing some filters.
+              No generative AI studies match the current filters. Try clearing some filters.
             </div>
           ) : (
             <div className="grid-cards" style={{
@@ -2483,6 +2527,7 @@ function AppInner() {
             </div>
           )}
 
+          <RelatedStudies search={search} onSelect={openPaper} />
           <NotesBand />
         </section>
       </main>
