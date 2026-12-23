@@ -174,20 +174,26 @@ check(!byPaper.has("kalam_etal_2025") && !estimates.some(item => item.paper_key 
 check(papers.length === 62 && estimates.length === 281, "Dataset counts changed: expected 62 papers and 281 estimate rows");
 check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 248,
   "Available standardized effects must be counted separately from estimate records");
-// Four December 2026 studies have no hosted copy. Their records name the source
+// Three December 2026 studies have no hosted copy. Their records name the source
 // that was read, and the checks below pin its link and its reviewed bytes.
 const externalSources = new Map(additions.papers.filter(item => !item.source.hosted)
   .map(item => [item.paper_key, item.source]));
-check(externalSources.size === 4, "Four December 2026 studies are linked and not hosted");
+check(externalSources.size === 3, "Three December 2026 studies are linked and not hosted");
+// Veng and Rutherford: the two readers worked from the publisher's HTML page, and
+// release 2026-12-23.4 added the PDF. The records must keep both facts.
+const vengSource = additions.papers.find(item => item.paper_key === "veng_and_rutherford_2026").source;
+check(vengSource.hosted && vengSource.pdf_sha256 === "5139098505fadd19918639dce2595ef9d6f4c4217ad29f4d37a8157b7fbce30e" &&
+  Object.entries(metadata.estimates).filter(([id]) => id.startsWith("veng_and_rutherford_2026__"))
+    .every(([, annotation]) => /read as HTML on 2026-12-23/.test(annotation.provenance.source_version) &&
+      /the publisher's HTML full text/.test(annotation.provenance.derivation_notes)),
+  "Veng and Rutherford: the hosted PDF or the note on the HTML reading changed");
 for (const [id, annotation] of Object.entries(metadata.estimates)) {
   if (annotation.provenance?.review_status !== "reviewed") continue;
   const document = annotation.provenance.source_document;
   const external = externalSources.get(id.split("__")[0]);
   if (external) {
-    // One study was read as HTML, so it has no file hash.
     check(document === external.document && annotation.provenance.source_url === external.url &&
-      (external.pdf_sha256 ? annotation.provenance.source_version.includes(external.pdf_sha256)
-        : /read as HTML/.test(annotation.provenance.source_version)),
+      typeof external.pdf_sha256 === "string" && annotation.provenance.source_version.includes(external.pdf_sha256),
       `${id}: source without a hosted copy changed`);
     continue;
   }
