@@ -1,0 +1,206 @@
+# The AI and Human Skill Atlas
+
+A living atlas of evidence on how generative AI affects human skill formation. The default view shows randomized experiments on learning. Observational studies are available through the Design filter. The atlas builds on the meta-analysis in Contractor & Reyes (2026).
+
+Live: https://aiskillatlas.org/ (previously germanr.github.io/ai-skill-atlas, which now redirects)
+
+## Stack
+
+- React 19 + Vite 8 single-page app
+- Inline CSS-in-JS (no Tailwind, no separate CSS files)
+- Design system: "evidence journal" — warm paper/ink palette, hairline rules, Newsreader (display serif) + IBM Plex Sans/Mono (UI and data), via Google Fonts
+- Data pipeline: Excel, CSV, Stata results, and coded metadata → JSON via Python
+
+## Local development
+
+```powershell
+Set-Location C:\Dropbox\Admin\website\ai-skill-atlas
+npm install
+npm run dev
+```
+
+Opens at `http://localhost:5175/`. Vite selects another port if 5175 is busy. Run `npm test` for data, URL-state, and metadata checks. `npm run build` first checks that the data and captured source match the active release. Development does not require creating a new release after every edit.
+
+For browser regression checks, install Chromium once and run:
+
+```powershell
+npx playwright-core install chromium
+npm run test:browser
+```
+
+The browser checks start and stop their own local server. Set `ATLAS_TEST_URL` to test an existing server, or `ATLAS_CHROMIUM_PATH` to use a specific Chromium executable. GitHub Pages deployment runs both the data checks and the browser checks before building.
+
+## Updating data
+
+The learning builder reads these inputs:
+
+- `C:\Dropbox\Research\ai-learning\support_info\meta_analysis\meta_analysis.xlsx`: source estimate rows.
+- `C:\Dropbox\Research\ai-learning\support_info\meta_analysis\literature_effects.csv`: curated estimates, which override matching effect sizes and SEs.
+- `code/sources/contractor-reyes-2026-09.json`: nine Contractor and Reyes estimates pinned to the September 2026 PDF and matching regression output, with source hashes and outcome-specific counts. The builder does not read the live research regression file.
+- `code/audit/bassner_gain_precision.csv`: gain effects and SEs calculated in Stata from the pinned three-arm statistics in `code/audit/bassner_arm_statistics.csv`.
+- `code/build_website_data.py`: paper metadata, summaries, verified corrections, exclusions, additional estimates, and classification rules.
+- `code/estimand_method.json`: estimation-method and estimand labels, keyed by estimate ID.
+- `code/sources/asirvatham-2026-08.json`: reviewed source coefficients, sample definitions, and 14 learning-section estimates from the August 2026 paper. `code/audit/asirvatham_learning.do` calculates the two AI contrasts for each outcome and divides them by the reported full-sample SDs. The builder checks these against the appended workbook rows and the PDF hash.
+
+`papers_for_website.xlsx` is an output, not an input. The builder overwrites its `papers` and `estimates` sheets, along with `src/papers.json` and `src/estimates.json`. Edits made only to that workbook or to generated JSON will not survive a rebuild.
+
+After changing the relevant inputs, run:
+
+```powershell
+Set-Location C:\Dropbox\Admin\website\ai-skill-atlas
+python code/build_website_data.py --json-only
+npm run social:generate
+npm test
+npm run build
+```
+
+Review the generated diff and build output before publishing. `--json-only` leaves the research workbook unchanged. Use `--output-dir` with a temporary directory for a preview before replacing the website JSON. Check the builder's research-input paths before running on another machine. The Contractor and Reyes source extraction is pinned inside the website repository so a research rerun cannot silently mix new effects with old PDF versions or sample counts.
+
+The build command above will refuse unarchived data or calculation/interface changes. Complete the metadata review and create a release as described below before the final production build. During implementation, `npx vite build` can check compilation without declaring a release. Do not use that shortcut for publication.
+
+The creativity collection uses separate builders: `code/creativity_estimates_raw.py` writes `src/creativity_estimates.json`, and `code/build_creativity_data.py` writes `src/creativity_papers.json` from inline metadata and counts the extracted outcomes. The creativity page remains a preview at `?section=creativity`.
+
+## December 2026 studies
+
+The Atlas reads Campos et al. from `code/sources/campos-2026-12.json`. The three points in the observational chart track combined achievement across grades 3–8 in successive springs of district access. The record also shows 24 overlapping results by subject and grade band. The authors standardize school means across schools. The chart shows these results at fixed size and the pooling code excludes them. The first spring is coded immediate and later springs delayed. Teachers retained access throughout.
+
+The shared research workbook can contain studies awaiting review. The builder skips unregistered workbook papers until they have an entry in `PAPER_META`. This release leaves the workbook unchanged. The Atlas links to the original NBER PDF and records its SHA-256 digest and table references in the evidence metadata.
+
+The related research section uses `src/related-studies.json`. It includes Ma et al. on adaptive computer-assisted learning. It has its own detail link and source notes and stays outside the generative AI counts, exports and pooling. Both new source files are captured by the release script.
+
+## Adding a new paper
+
+1. Append the paper's estimate rows to `meta_analysis.xlsx`. Preserve existing row order: generated estimate IDs use the source row index, and correction tables refer to those IDs.
+2. Add the paper's metadata, design classification, summary, and any needed corrections to `code/build_website_data.py`. Add curated estimates to `literature_effects.csv` and the builder's matching rules when appropriate. Add estimand and method labels to `code/estimand_method.json`.
+3. Add the PDF to `public/pdfs/`, using the filename in the paper metadata. Use a new filename for a revised document so older release records keep their original source.
+4. Add source and sample annotations to `src/evidence_metadata.json`. Rebuild, run the checks above, and inspect the new paper, estimates, units, links, and counts.
+5. Create a new release, verify it, and run the production build. Commit and push to `main` only when ready to publish.
+
+A batch of papers can replace step 2 with a source file. The 17 studies of December 23, 2026 are in `code/sources/additions-2026-12.json`, and `register_additions` in the builder reads their metadata, summaries, design classes and comparison types from it. A later batch needs its own source file, a line in `CODE_PATHS` of `scripts/release.mjs`, and a matching block in `scripts/audit-smoke.mjs`.
+
+Paper cards do not display study images, so new papers do not need one. The historical `image_filename` field is optional legacy metadata. The PDF and site social-preview image remain required assets.
+
+Do not use `code/patch_subgroups.py` as a routine update command. It appends rows to the current JSON without checking for duplicate IDs and can reintroduce rows excluded by the main builder.
+
+The proposed integration of the existing heterogeneity extractions is described in [the September 2026 proposal](docs/heterogeneity-proposal-2026-09-23.md). Those files are not yet part of the application data pipeline.
+
+## October 2026 additions and the verification queue
+
+Five papers from the [September 2026 screening](docs/literature-screening-2026-09-23.md) entered the atlas on October 3, 2026: Maier et al. (2026), Ates (2026), Oreopoulos, Liut, Sungu, and Low (2026, NUMI), Oreopoulos and Low (2026, Khanmigo), and Cruces et al. (2026). Their numbers were extracted by Claude from the linked PDFs and have not been checked by a human research assistant. [The verification queue](docs/ra-verification-queue.md) lists every paper in that state, the rows whose values changed after the July 2026 RA rounds, and what to check for each one.
+
+The Khanmigo trial introduced a fourth comparison type, `ai_bundled`, for programs that introduce a platform or curriculum together with its AI tutor. Those rows never enter the AI-versus-business-as-usual pool; they appear only under the "AI bundled with other changes" filter.
+
+Three more papers entered on October 5, 2026. Heldreth et al. (2026) is a lab experiment with Google's Learn Your Way platform. Rismanchian et al. (2026) is an observational study that compares ALEKS item types before and after ChatGPT's release; its effects are odds ratios and have no SD conversion. Barrera-Osorio and Muñoz-Morales (2026) is a school-randomized trial in Bogotá of an AI lesson-planning platform for teachers. Its rows are preliminary midline results from a non-random subsample of schools, and they are coded `ai_bundled` because the platform came with a teacher training program. Claude extracted the numbers for all three, and all three are in the verification queue.
+
+Wen et al. (2026) entered with release `2026-12-23.2`. Its numbers were extracted on November 24, 2026. It is a stratified randomized trial with 123 dental students in China, from the same group as Huang et al. (2025). Its one estimate is the operation test after a week of VR training with ChatGPT feedback or with on-site instructors: d = 0.70, computed from the printed means and SDs. The control arm had human instructors, so the row is coded `ai_vs_active` and does not enter the default pool. Claude extracted the numbers, and the paper is in the verification queue.
+
+## Seventeen studies added on December 23, 2026
+
+Release `2026-12-23.3` adds 17 studies and 69 estimate rows from the December 2026 literature search: Stadler et al. (2024), Kosar et al. (2024), Akgun and Toker (2025), Yano et al. (2025), Aptyka et al. (2025), Ali et al. (2025), Wang, Fan et al. (2025), Luo et al. (2025), Yang et al. (2025), Fan and Chang (2026), Wu et al. (2026), Gu et al. (2026), Wang et al. (2026), Li (2026), Hahn et al. (2026), Yang et al. (2026), and Veng and Rutherford (2026). One Claude agent extracted each study from its source. A second Claude agent then checked every value against the source. No human research assistant has verified these records, and all 17 studies are in [the verification queue](docs/ra-verification-queue.md).
+
+The builder registers these studies from `code/sources/additions-2026-12.json`. The file holds each study's metadata, summaries, design class and reviewed estimate values. The workbook holds the estimate rows (indices 130 to 198). `register_additions` in `code/build_website_data.py` stops the build when a workbook row has moved, or when its outcome, timing, effect, SE, interval or counts differ from the file.
+
+A study's main rows are its knowledge or skill tests taken without AI: one row for each test, time point and comparison of an AI arm with a non-AI arm. Wu et al. also has one row that compares its two AI designs. The nine retention rows of Akgun and Toker are main rows, although the paper does not say whether tools were allowed at that test. Eight rows are secondary rows and stay out of the forest plot and the pooled mean. They are the average of Kosar's two midterms, Fan and Chang's pooled "any AI" row and its three error-detection rows, Li's far-transfer task, the gain score of Wang, Fan et al., and Luo's registered trial. The Luo trial is secondary because the AI system under study ran and scored its examination.
+
+Forty-four rows are Cohen's d from the printed arm means, SDs and group sizes, and 40 of them carry the large-sample SE. `scripts/audit-smoke.mjs` recomputes them from the printed values in the source file. The other 25 rows hold a model-based or printed effect, or no standardized effect, and `src/evidence_metadata.json` gives each derivation. The comprehension rows of Veng and Rutherford store the Hedges' g that the paper prints, and the vocabulary rows apply the same formula. The paper prints no SE for the vocabulary contrast with the questionnaire group, so the atlas calculates it from the printed group sizes, the means and SDs of the covariate, and R². The same calculation reproduces the two SEs that the paper prints. Li's two main rows use the multilevel coefficient over the paper's pooled SD. Two of Wu's rows use the effects that the paper prints on the raw-SD scale. The third divides the adjusted difference by the SD that those two effects imply. The SEs come from the printed intervals of the adjusted differences. Wang et al. (2026) print no SD, so the quiz rows use an SD rebuilt from the paper's histograms, and the three exam rows have no standardized effect. Hahn et al. assigned nine recitation groups and analyzed students. The paper prints no SE that accounts for the groups, so its four rows have an effect, no SE and no interval, and they stay out of the forest plot and the pooled mean.
+
+Ten rows are coded `ai_bundled`, because the AI arm also received another change: Ali (training on prompts and a follow-up session), Gu and Yang et al. (2026) (AI with problem-based teaching against lectures), and Veng and Rutherford (a chatbot with a workshop). When a contrast comes from a model fitted to more groups, `n_total` is the model's sample, and `n_treatment` and `n_control` are the two groups compared.
+
+Thirteen studies have a source PDF under a Creative Commons license, and those files are in `public/pdfs/`. Four studies are linked and have no hosted copy: Akgun and Toker (arXiv's non-exclusive license), Yano et al. (an OSF preprint, where the file that was read could not be compared with the posted file), Wang et al. (2026) (an unpublished manuscript on the ASSA 2027 program) and Veng and Rutherford (read from the publisher's HTML page). The audit test pins each link and, for the three studies read from a PDF, the hash of that file. Ali's venue line names the journal version. Its numbers come from the Research Square preprint, which is the hosted file. "Wang, Fan et al. (2025)" carries its second author because "Wang et al. (2025)" is the Tutor CoPilot study.
+
+## Pooling, titles, and standard errors (November 2026)
+
+The pooled mean counts each study once. `aggregateByStudy` in `src/shared.mjs` first combines a study's poolable estimates in the current view by inverse-variance weighting, and `randomEffectsMean` then runs DerSimonian-Laird across the study-level effects. This is the method of the paper's `4-figures.do`. The within-study step treats a study's estimates as independent. The paper adds the measured covariance between Bastani's two arms; the site does not store it. `k` in the result counts studies and `nEstimates` counts the estimates behind them.
+
+Three rows that repeat data from another main row of the same study are secondary rows (`is_subgroup` with a `subgroup` label). They stay on the study record and leave the forest plot and the pooled mean: Fischer's pooled "any AI" row (est69), LearnLM's treatment-on-the-treated row (est77), and De Simone's total score (est5).
+
+Barcaui (est0) and Vanzo (est43) now carry standard errors, back-calculated from the paper's 95% CI and from its d and one-sided P. Both enter the pooled mean. The derivations are in `src/evidence_metadata.json` and in [the verification queue](docs/ra-verification-queue.md).
+
+Paper titles shown on the site are the titles printed on the linked PDFs. The workbook's `title` column holds working labels for some papers, and `PRINTED_TITLES` in `code/build_website_data.py` overrides them. Add a new paper's printed title there when its workbook label differs. `authors_full` holds author names only, because the site exports it as the BibTeX author list.
+
+A venue line names the published version when one exists. Release `2026-12-23.1` updated three: Henkel (AIED 2024 proceedings), Hausman (The Review of Corporate Finance Studies, 2026), and Wiles (Nature Human Behaviour, 2026). No estimate changed. The linked PDFs for Hausman and Wiles are still the working papers that the numbers come from, and each study's coding notes say so. [The verification queue](docs/ra-verification-queue.md) lists what to compare with the published versions.
+
+## Shareable views and outcome timing
+
+Asirvatham et al. (2026) was added on October 24, 2026 with 14 estimates from seven task-performance and reasoning outcomes. All were measured with AI available and are excluded from the default view of unaided outcomes. The records retain standardized point estimates and the reported raw coefficients. Standard errors and confidence intervals are unavailable in the atlas because the paper's reported error groups subdivide the randomized classes. The estimates cannot enter pooled results. Codex checked the primary source; human RA verification remains pending.
+
+Filters, search, chart/table choice, and both sort orders are stored in the URL. “Copy view link” opens the same selection on another device, including the chosen chart/table view. If clipboard access fails, a selectable link appears. Browser Back/Forward and returning from a study preserve the selection. Invalid URL values fall back to valid choices with a notice. Filter changes replace the current history entry rather than adding one entry per keystroke.
+
+“All timings / Immediate / Delayed” uses the existing `outcome_timing` field. It changes the chart, table, study cards, counts, and filtered export. It does not change the default headline pooled estimate. Timing and AI availability during assessment remain separate filters. Differences between immediate and delayed subsets do not identify learning decay. No timing classifications were changed in this implementation; unresolved source questions are in `evidence_metadata.json` under `timing_audit`.
+
+A shared view always uses the current dataset. It is not a frozen result. Exports record the release ID, release date, and filter selection. Full exports explicitly identify their full-dataset scope.
+
+## Sample definitions and source metadata
+
+`src/evidence_metadata.json` is a durable annotation file, not builder output. It separates study participants from each estimate's observations, specifies units, and records source-document versions, locations, review dates, and derivations. The resolvers in `src/evidence-metadata.mjs` leave missing definitions unreviewed. They never assume that `n_total` counts people.
+
+The annotations distinguish LearnLM's 165 students from its session-level endpoints. Contractor and Reyes has 256 assigned students, 211 Session One attendees, and outcome-specific analyzed samples. The September test estimates use 210 and 205 students. Source checks and calculation details are recorded for the corrected estimates; unreviewed legacy fields remain marked as such. The aggregate participant headline and mixed-unit sample-size sort have been removed. No claim about unique participants across studies is made.
+
+## September 23 numerical corrections
+
+The corrected collection excludes Kalam under the stated minimum of 50 participants: its whole trial randomized 33. The previous release retains its records. Franco's verified raw coefficients remain available, but its unverified SD conversion is no longer displayed or pooled. Henkel retains the reported effect without the unsupported individual-level SE for a school-randomized trial. Two Lehmann subgroup intervals remain unavailable because the required covariance is not reported.
+
+Other corrections cover Lira's SE, Lehmann's method labels, Liu's effect direction and reported interval, domain classifications, sample counts, and study summaries. Bassner's gain estimates now use observed within-person gain variances and full-precision arm statistics. Its SE treats the pooled pretest SD as fixed, an explicit approximation. Contractor and Reyes uses the September PDF and nine matching regression rows. The accuracy endpoint uses regression N=196; its notes disclose that the PDF appendix prints a shared N=198 line.
+
+`npm test` includes source-specific regression checks. The social card is generated from `scripts/social-card.html` and current counts. `npm run social:check` rejects a stale card or changed image. Regenerate it after count or template changes with `npm run social:generate`.
+
+New or revised estimate rows require an explicit sample definition and reviewed provenance before release creation. The validator compares rows with the previous archived data. It requires a supporting document or URL, an estimate-specific locator, review date, and derivation details. Missing facts such as an undated source version need a field-specific explanation. Local-coding checks alone do not satisfy the review gate for new/revised estimates. Unchanged legacy rows can retain their documented missing fields while the audit continues. All supplied annotations are checked for valid counts, units, IDs, and statuses.
+
+Approved wording-only changes to an existing estimate's `notes` can use an exact receipt in `code/audit/editorial-reviews.json`. Each receipt names the previous release and estimate ID, records the exact old and new notes, and explains the edit. Every other field must remain identical. A receipt cannot exempt a new estimate, an unapproved notes edit, or changes to numbers, samples, classifications, or source fields. Editorial review does not verify a source, fill missing facts, or promote an unreviewed record. The release archives the receipt ledger and reports editorial changes separately from source reviews. Older receipts cannot approve changes against a different previous release.
+
+## Creating and checking releases
+
+`public/releases/2026-09-23-baseline/` preserves the data and available calculation/interface source captured before this implementation. It is not a reconstructed July release. Each subsequent release stores all four raw JSON collections, raw CSVs, the joined learning CSV, metadata, captured source, and a SHA-256 manifest. Source PDFs, research workbooks, and analysis outputs are not bundled. This preserves website calculations from their JSON inputs, not the entire research extraction workflow.
+
+Finish and test changes before creating a release. Use a new ID every time, even for a same-day correction. Replace the example ID and date below with the release you are actually creating:
+
+```powershell
+npm test
+npm run test:browser
+node scripts/release.mjs create --id 2026-09-23.2 --date 2026-09-23 --label "Source-audited corrections, Kalam exclusion, and September paper update" --major true
+npm run release:verify
+npm run release:check
+npm run build
+```
+
+Pass `--major true` when a release adds or removes studies, changes estimate values, or changes the methods. Leave it off for wording, link, and source-document changes. The About page lists only major releases; every release, major or not, stays in `public/releases/index.json` with its archive. The flag lives in the index entry and in `src/release.json`, outside the hashed manifest, so the three releases that predate it (`2026-09-23-baseline`, `2026-09-23.2`, `2026-10-03.1`) were flagged by editing the index.
+
+Creation refuses to overwrite an existing release. Ordinary builds never change the release date. `release:verify` checks archive integrity; `release:check` also checks current data, metadata, and captured source against the active snapshot. If a checked file changes after release creation, create another release after review. Do not edit an archive to make a check pass.
+
+`src/release.json` points to the active release. `public/releases/index.json` lists the archive. Both feed the About page, dates, citations, and downloads. Archive bytes are exempt from Git line-ending conversion through `.gitattributes`. Current-source checks accept CRLF/LF differences but reject substantive changes. The historical files and manifests remain byte-checked.
+
+To inspect an old calculation, use its archived data and helpers in a separate directory. Historical interactive browsing is not implemented. See the manifest's reproduction notes for dependencies and limits.
+
+## Deployment
+
+GitHub Pages via `.github/workflows/deploy.yml`. Push to `main` triggers a build.
+
+## Repo layout
+
+```
+ai-skill-atlas/
+├── ai-skill-atlas-explorer.jsx     # main React component
+├── index.html
+├── package.json
+├── vite.config.js
+├── src/
+│   ├── main.jsx
+│   ├── shared.mjs              # data helpers shared with tests
+│   ├── papers.json             # generated learning metadata
+│   ├── estimates.json          # generated learning estimates
+│   ├── creativity_papers.json
+│   └── creativity_estimates.json
+├── public/
+│   ├── images/                  # social preview and legacy study images
+│   └── pdfs/                    # one .pdf per paper
+├── code/
+│   ├── build_website_data.py   # learning pipeline
+│   ├── build_creativity_data.py
+│   ├── creativity_estimates_raw.py
+│   └── heterogeneity/          # extraction drafts, not yet integrated
+├── scripts/
+│   ├── smoke.mjs
+│   └── browser-smoke.mjs
+├── docs/
+└── .github/workflows/deploy.yml
+```

@@ -38,6 +38,7 @@ ESTIMATES_JSON = SITE / "src" / "estimates.json"
 OWN_SOURCE = SITE / "code" / "sources" / "contractor-reyes-2026-09.json"
 BASSNER_PRECISION = SITE / "code" / "audit" / "bassner_gain_precision.csv"
 ASIRVATHAM_SOURCE = SITE / "code" / "sources" / "asirvatham-2026-08.json"
+ADDITIONS_SOURCE = SITE / "code" / "sources" / "additions-2026-12.json"
 
 # ── helpers ────────────────────────────────────────────────────────────────
 
@@ -92,6 +93,20 @@ def reader_estimate_notes(notes: str | None) -> str | None:
 # papers_for_website.xlsx export, to make a change survive regeneration.
 
 PAPER_META = {
+    # November 24, 2026 addition. The workbook title is the printed title.
+    "Wen et al. (2026)": dict(
+        authors_full="Yuting Wen, Chang Wen, Siyu Huang, Yufei Chong, Dong Yang",
+        venue="Journal of Medical Internet Research, 28, e90938",
+        country="China",
+        country_emoji="🇨🇳",
+        population_category="Undergraduate",
+        lab_vs_field="Field",
+        incentives="None: participants received no compensation, and no performance-based incentive is reported",
+        learning_domain_primary="Medicine",
+        summary="A stratified RCT with 123 fourth- and fifth-year dental students in China compares 7 days of VR tooth-preparation training with ChatGPT-4.0 feedback against the same training with on-site instructors. The ChatGPT group scored 9.86 points higher (on 100) on a blinded practical operation test after the training, about 0.70 SD.",
+        image_keywords="dental students, virtual reality dental simulator, tooth preparation training, ChatGPT, China",
+        pdf_filename="Wen et al (2026) - GenAI VR Dental Skill Training.pdf",
+    ),
     # October 5, 2026 additions.
     "Heldreth et al. (2026)": dict(
         authors_full="Courtney Heldreth, Diana Akrong, Laura M. Vardoulakis, Nicole E. Miller, Yael Haramaty, Lior Belinsky, Lidan Hackmon, Abraham Ortiz Tapia, Lucy Tootill, Scott Siebert",
@@ -690,6 +705,7 @@ DESIGN_CLASS = {
     "maier_etal_2026": "online_rct",
     "cruces_etal_2026": "online_rct",
     "heldreth_etal_2026": "lab_rct",
+    # wen_etal_2026: field_rct (default), as for Huang et al. (2025) from the same group.
     # Item-type by time comparison around ChatGPT's release; AI use not observed.
     "rismanchian_etal_2026": "observational",
     # barrera_osorio_and_munoz_morales_2026: field_rct (default). Schools were
@@ -713,6 +729,11 @@ PAPER_CORRECTIONS = {
     # October 2026 additions. Study-level counts are pinned so the card does not
     # inherit the first estimate row's contrast count. Not yet verified by a
     # human research assistant (see docs/ra-verification-queue.md).
+    "wen_etal_2026": dict(
+        pdf_url="https://doi.org/10.2196/90938",
+        n_total=123,  # randomized and analyzed; 129 recruited, 6 excluded at eye-tracking calibration
+        quality_flags="Two-arm RCT with random assignment within three pretest strata (62 ChatGPT, 61 instructor-led). The control group received answers from on-site professional instructors, so the row is coded as AI versus active control and stays out of the AI-versus-business-as-usual pool. The atlas computes Cohen's d from the printed arm means and SDs; the paper reports d = 0.70. Outcome raters were blinded; participants and on-site research assistants were not. Research assistants audited the ChatGPT outputs during training, and ChatGPT usage was not recorded. Numbers extracted by Claude from the journal version of record on 2026-11-24; not yet verified by a human research assistant.",
+    ),
     "heldreth_etal_2026": dict(
         pdf_url="https://doi.org/10.3389/frai.2026.1783117",
         n_total=60,  # randomized and analyzed on the immediate test; 58 on the follow-up
@@ -792,7 +813,12 @@ PAPER_CORRECTIONS = {
     ),
     "hausman_etal_2025": dict(
         authors_full="Naomi Hausman, Oren Rigbi, Sarit Weisburd",
-        venue="CEPR DP 20206 / CESifo WP 11843",
+        # [2026-11] Published online July 28, 2026 (DOI 10.1093/rcfs/cfag009).
+        # The linked PDF and every estimate row still come from CESifo WP
+        # 11843, whose Tables 2-5 are Tables 3, 5, 7, and 8 of the article.
+        year=2026,
+        venue="The Review of Corporate Finance Studies (2026), 15(4), 1014-1056",
+        quality_flags="not RCT; no SD effect. The numbers and the table numbers in the notes come from the 2025 working paper (CESifo WP 11843, the linked PDF). The published article numbers its tables differently.",
         pdf_filename="Hausman et al (2025) - CESifo - GenAI Impact on Student Achievement.pdf",
         # [RA-2026-07] Grade data cover ALL BA/MA/MBA courses university-wide
         # (only the 91-student adoption survey is business-school); population
@@ -806,6 +832,9 @@ PAPER_CORRECTIONS = {
     ),
     "henkel_etal_2024": dict(
         authors_full="Owen Henkel, Hannah Horne-Robinson, Nessie Kozhakhmetova, Amanda Lee",
+        # [2026-11] AIED 2024 proceedings, Part I (Communications in Computer
+        # and Information Science, vol. 2150), DOI 10.1007/978-3-031-64315-6_34.
+        venue="AIED 2024 (Springer CCIS 2150, pp. 373-381)",
         setting_detail="Ghana, grades 3-8 (11 Rising Academies schools; 5 treatment, 6 control)",
     ),
     "kalam_etal_2025": dict(
@@ -885,12 +914,16 @@ PAPER_CORRECTIONS = {
     ),
     "wiles_etal_2024": dict(
         year=2026,
-        venue="Nature Human Behaviour (forthcoming)",
+        # [2026-11] Published online October 26, 2026; no volume or page
+        # numbers yet, so the DOI stands in for them.
+        venue="Nature Human Behaviour (2026), DOI 10.1038/s41562-026-02566-6",
         title="Generative AI and the Temporary Upskilling of Knowledge Workers",
         authors_full="Emma Wiles, Lisa Krayer, Mohamed Abbadi, Urvi Awasthi, Ryan Kennedy, Pamela Mishkin, Daniel Sack, Francois Candelon",
         # [RA-2026-07] Table B3 reports SEs/CIs, so "no SE/CI" was stale; the
         # accurate caveat is that effects are raw benchmark-normalized ATEs.
-        quality_flags="no SD effect (raw benchmark-normalized ATEs)",
+        # [2026-11] The linked PDF is the 2024 working paper, which carries an
+        # earlier title. The published article is paywalled and unchecked.
+        quality_flags="no SD effect (raw benchmark-normalized ATEs). The numbers come from the 2024 working paper (the linked PDF), titled \"GenAI as an Exoskeleton: Experimental Evidence on Knowledge Workers Using GenAI on New Skills\". They have not been compared with the published article.",
         n_total=573,  # began the survey (487 completed both tasks; 986 allocated)
     ),
     "chung_etal_2025": dict(
@@ -976,6 +1009,11 @@ for _key, _title in PRINTED_TITLES.items():
 # ── 3-part paper summaries (setup / empirical strategy / key results) ──────
 # From 24 subagents that read each paper and produced structured summaries.
 PAPER_SUMMARIES = {
+    "wen_etal_2026": {
+        "setup": "Randomized controlled trial with fourth- and fifth-year students of a five-year dental program at one Chinese university (the authors are at Wuhan University). The students had studied the theory but had no preclinical skills training or VR simulator experience. Of 129 recruited students, 6 failed the eye-tracking calibration and were excluded, leaving 123 (mean age 21.86). For 7 days, one hour a day, both arms did identical tooth-preparation tasks on the same desktop VR simulator. The control group (61 students) received answers from on-site professional instructors. The GenAI-assisted group (62 students) received feedback from ChatGPT-4.0 through standardized prompt templates on a separate computer, and research assistants audited the AI outputs for safety and errors. No AI use was permitted outside the learning tasks. After the training, students took a 30-minute practical operation test, visual-spatial ability tests, and questionnaires. Participants received no compensation.",
+        "empirical_strategy": "Students took a theoretical-knowledge pretest and were randomly assigned within three strata of pretest scores (trial registration ChiCTR2500110063). The primary outcome is the operation test score, from 0 to 100, set by two experts blinded to group with rubrics adapted from the Chinese Dental Licensing Examination. The authors compare arms with a two-tailed Welch t test. Eye tracking, fNIRS brain activation, visual-spatial ability, self-regulated learning, emotions, and engagement are exploratory secondary outcomes with Holm-Bonferroni correction within domains. The atlas computes Cohen's d from the printed arm means and SDs with the pooled SD of the two arms, and the SE from the large-sample formula for d.",
+        "key_results": "The ChatGPT group scored higher on the operation test (mean 77.25, SD 11.86) than the instructor-led group (mean 67.39, SD 16), a 9.86-point difference (95% CI 4.81 to 14.91; Welch t(110.56) = 3.88; P < .001; d = 0.70, SE 0.19). In the exploratory outcomes, the ChatGPT group showed a smaller pupil-diameter increase, read as lower cognitive load (0.180 versus 0.346 mm, P < .001), more fixation on the operative region of the screen, higher fNIRS activation in four brain regions, higher scores on three visual-spatial tests, and higher self-reported self-regulated learning, enjoyment, and engagement. Participants were not blinded, the test came right after a one-week training, and ChatGPT usage was not recorded.",
+    },
     "heldreth_etal_2026": {
         "setup": "Lab experiment with 60 Chicago-area high school students (grades 9 to 12) recruited through a research vendor. In one 90-minute in-person session, students were randomly assigned to study a neuroscience textbook chapter on adolescent brain development for 20 to 40 minutes with Learn Your Way (30 students) or with the same chapter in a web-based PDF reader (30 students). Learn Your Way is an experimental Google Research platform that uses generative AI to turn the chapter into interactive text with quizzes and feedback, slides, narrated video, an audio lesson, and a mind map. Students took a 12-point recall test in the session. Three days later they were emailed a 6-point follow-up test, which 58 of them completed within 3 to 7 days. Students were paid $115 to $160 for their time, travel, and the follow-up.",
         "empirical_strategy": "The authors compare the two arms with one-sided Wilcoxon-Mann-Whitney tests and report Z, p, and an effect size r. Generalized additive models check whether learning time or the length of the delay explains scores. The atlas computes Cohen's d from the printed arm means and SDs with the pooled SD of the two arms, and the SE from the large-sample formula for d.",
@@ -1235,6 +1273,8 @@ ESTIMATE_OVERRIDES = {
     "rismanchian_etal_2026__est112": {"study_label": "Rismanchian et al., proctored retention items"},
     "rismanchian_etal_2026__est113": {"study_label": "Rismanchian et al., non-proctored retention items (with AI)"},
     "barrera_osorio_and_munoz_morales_2026__est114": {"study_label": "Barrera-Osorio and Muñoz-Morales, midline math (ShaIA + training)"},
+    # November 24, 2026 addition
+    "wen_etal_2026__est129": {"study_label": "Wen et al., dental operation test (ChatGPT vs instructors)"},
 
     # Bastani: PNAS version uses SD-standardized SEs throughout; current xlsx
     # has Table 1 raw SEs for the practice estimates. Override to SD units.
@@ -2247,6 +2287,11 @@ COMPARISON_TYPES = {
     #   by the AI platform itself; the control reads the same chapter as a PDF)
     # rismanchian_etal_2026: ai_vs_bau (observational, before vs after ChatGPT)
     "barrera_osorio_and_munoz_morales_2026__est114": "ai_bundled",  # ShaIA + teacher training vs usual instruction
+    # November 24, 2026 addition. ChatGPT feedback replaced the answers of on-site
+    # instructors, a non-AI source of guidance (as in Kestin, LearnLM 2025, Lira,
+    # and Ates). Huang et al. (2025) stays ai_vs_bau because there ChatGPT was
+    # added to the same videos.
+    "wen_etal_2026__est129": "ai_vs_active",
 }
 
 
@@ -2552,10 +2597,62 @@ def append_campos(papers, estimates):
             ))
 
 
+def register_additions(meta):
+    """Register the December 2026 studies and check their workbook rows.
+
+    code/sources/additions-2026-12.json holds each study's metadata, summaries
+    and reviewed estimate values. The workbook holds the estimate rows. A row
+    that moved, or whose outcome or numbers differ from the source file, stops
+    the build.
+    """
+    source = json.loads(ADDITIONS_SOURCE.read_text(encoding="utf-8"))
+
+    def same(a, b):
+        if b is None:
+            return pd.isna(a)
+        return pd.notna(a) and abs(float(a) - float(b)) <= 1e-9
+
+    for paper in source["papers"]:
+        name, key = paper["paper_name"], paper["paper_key"]
+        if slugify(name) != key or name in PAPER_META:
+            raise ValueError(f"{name}: key mismatch or study registered twice")
+        hosted = paper["paper_metadata"]["pdf_filename"]
+        if bool(hosted) != paper["source"]["hosted"]:
+            raise ValueError(f"{name}: hosted flag disagrees with pdf_filename")
+        if hosted:
+            pdf = SITE / "public" / "pdfs" / hosted
+            if hashlib.sha256(pdf.read_bytes()).hexdigest() != paper["source"]["pdf_sha256"]:
+                raise ValueError(f"{name}: PDF differs from the reviewed source")
+        rows = meta[meta["paper"] == name]
+        if len(rows) != len(paper["estimates"]):
+            raise ValueError(f"{name}: expected {len(paper['estimates'])} workbook rows, found {len(rows)}")
+        PAPER_META[name] = paper["paper_metadata"]
+        PAPER_CORRECTIONS[key] = paper["corrections"]
+        PAPER_SUMMARIES[key] = paper["summary"]
+        DESIGN_CLASS[key] = paper["design_class"]
+        for (idx, row), est in zip(rows.iterrows(), paper["estimates"]):
+            estimate_id = f"{key}__est{idx}"
+            if estimate_id != est["estimate_id"] or row["outcome"] != est["outcome"] \
+                    or row["outcome_timing"] != est["outcome_timing"]:
+                raise ValueError(f"{estimate_id}: workbook row moved or changed outcome or timing")
+            for field in ("effect_size_sd", "se", "ci_lower", "ci_upper", "n_total", "n_treatment", "n_control"):
+                if not same(row[field], est[field]):
+                    raise ValueError(f"{estimate_id}: workbook {field} differs from the reviewed source")
+            COMPARISON_TYPES[estimate_id] = est["comparison_type"]
+            OUTCOME_WITH_AI[estimate_id] = est["outcome_with_ai"]
+            override = {"study_label": est["study_label"]}
+            if est["is_subgroup"]:
+                override.update(is_subgroup=True, subgroup=est["subgroup"])
+            if est.get("learning_domain"):
+                override["learning_domain"] = est["learning_domain"]
+            ESTIMATE_OVERRIDES[estimate_id] = override
+
+
 # ── main build ─────────────────────────────────────────────────────────────
 
 def build(*, json_only: bool = False, output_dir: Path | None = None):
     meta = pd.read_excel(META_XLSX)
+    register_additions(meta)
     # Keep the new workbook rows tied to the reviewed source and their IDs.
     asirvatham = json.loads(ASIRVATHAM_SOURCE.read_text(encoding="utf-8"))
     pdf = SITE / "public" / "pdfs" / asirvatham["pdf_filename"]

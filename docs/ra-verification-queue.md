@@ -1,6 +1,6 @@
 # Human verification queue
 
-Last updated: December 14, 2026. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
+Last updated: December 23, 2026. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
 
 ## December 14, 2026
 
@@ -31,6 +31,24 @@ Confirm the distinction between the 1,053-student regression sample and each con
 
 | Paper | Added | By | Status |
 | --- | --- | --- | --- |
+| Stadler et al. (2024), Cognitive ease at a cost: LLMs reduce mental effort but compromise depth in student scientific inquiry | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Akgun and Toker (2025), Short-Term Gains, Long-Term Gaps: The Impact of GenAI and Search Technologies on Retention | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Kosar et al. (2024), Computer Science Education in ChatGPT Era: Experiences from an Experiment in a Programming Course for Novice Programmers | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Yano et al. (2025), Does the Use of Generative AI Undermine Learning: A Randomized Controlled Trial | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Aptyka et al. (2025), Bugbear or surefire success? Secondary school students’ conceptual learning about evolution with ChatGPT | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Fan and Chang (2026), Telling Students to Evaluate Does Not Make It Happen: Task Stage, Offloading Tendency, and Error Detection in AI-Assisted Student Writing | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Wu et al. (2026), From product scoring to online language processing: associations of AI-supported process feedback with pausing and revision trajectories in L2 writing | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Ali et al. (2025), Impact of Generative AI on the Academic Performance and Test Anxiety of Pharmacy Students in OSCE: A Randomized Controlled Trial | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Wang, Fan et al. (2025), Feasibility study of using GPT for history-taking training in medical education: a randomized clinical trial | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Luo et al. (2025), A large language model digital patient system enhances ophthalmology history taking skills | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Gu et al. (2026), DeepSeek-assisted problem-based learning for glaucoma education in an undergraduate ophthalmology clerkship: a randomized educational pilot study | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Wang et al. (2026), Performance Without Learning? AI Assistance Modes and the Production of Educational Performance: Evidence from a Randomized Field Experiment | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Li (2026), Scaffold or Crutch? Immediate Benefits and an Unresolved Delayed Cost of LLM-Assisted Practice in Vocational Education | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Hahn et al. (2026), AI-generated support, worked examples, and script-based learning in undergraduate physics: A comparative study | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Yang et al. (2026), Application of AI-assisted PBL-CBL combined teaching in the diagnosis and treatment of post-herpetic neuralgia: a randomised controlled trial | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Yang et al. (2025), Easy Come, Easy Go? Examining the Perceptions and Learning Effects of LLM-based Chatbot in the Context of Search-as-Learning | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Veng and Rutherford (2026), Reduction in cognitive load mediates effect of help from GenAI Chatbot: evidence from a randomized trial | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Wen, Wen, Huang, Chong, and Yang (2026), GenAI-supported VR dental skill training | November 24, 2026 | Claude | Not verified; one model extraction, with the d and Welch t recomputed from the printed statistics |
 | Heldreth et al. (2026), An experimental evaluation of an AI-powered interactive learning platform | October 5, 2026 | Claude | Not verified; two independent model extractions agreed on every number |
 | Rismanchian, Uzun, Matayoshi, Cosyn, and Kurd-Misto (2026), Faster Completion, Less Learning, observational | October 5, 2026 | Claude | Not verified; two independent model extractions agreed on every number |
 | Barrera-Osorio and Muñoz-Morales (2026), Complementing Teachers, preliminary midline results | October 5, 2026 | Claude | Not verified; two independent model extractions agreed on every number; replace with the endline results when they appear |
@@ -44,7 +62,221 @@ Confirm the distinction between the 1,053-student regression sample and each con
 
 ### What to check for each new paper
 
-Every record for the October 2026 papers carries this sentence in its provenance notes, with its own extraction date (2026-10-03 or 2026-10-05): "Extracted and checked by Claude (model) against the linked PDF on 2026-10-03; not yet verified by a human research assistant." The checks below are the ones a person should do before that sentence is removed.
+Every record for the October 2026 papers carries this sentence in its provenance notes, with its own extraction date (2026-10-03 or 2026-10-05): "Extracted and checked by Claude (model) against the linked PDF on 2026-10-03; not yet verified by a human research assistant." The checks below are the ones a person should do before that sentence is removed. The Wen et al. (2026) records carry the same sentence with the date 2026-11-24. The records of the 17 studies added on December 23, 2026 carry it with the date 2026-12-23. For the four studies with no hosted copy, the sentence names "the source PDF" or "the publisher's HTML full text" in place of "the linked PDF".
+
+The 17 studies below entered with release `2026-12-23.3`. One Claude agent extracted each study, and a second Claude agent checked every value against the source. The source record is `code/sources/additions-2026-12.json`. Each list gives the checks that the two readers left for a person. Page numbers are PDF pages unless the item says otherwise.
+
+**Stadler et al. (2024).** Estimate `stadler_etal_2024__est130`. Local PDF `Stadler et al (2024) - Cognitive Ease at a Cost.pdf`. Source: Computers in Human Behavior 160 (2024) 108386. Received 6 June 2024; Received in revised form 10 July 2024; Accepted 25 July 2024; Available online 30 July 2024. DOI https://doi.org/10.1016/j.chb.2024.108386 (PDF p. 1). No issue number is printed.
+
+1. Table 2, row H2, p. 3: web search 1.87 (1.10), LLM 1.20 (0.77), F = 11.18, p = 0.001, eta squared = 0.11, and confirm that the web search column comes first.
+2. Section 5.1.1, p. 3: web search n = 47 and LLM n = 44, and confirm the same totals in Table 3, p. 4.
+3. Section 5.1, p. 3: 92 students participated and one was excluded because this person used both tools.
+4. Section 5.2, p. 4: students wrote the recommendation without notes from webpages or ChatGPT conversations, and check that the paper does not say how this was enforced.
+5. Section 5.3.2, p. 4: two raters coded independently with k = 0.92, and confirm that the paper does not say whether they knew the group.
+6. Section 5.2, p. 4, and Section 7.1, p. 6: the knowledge test used as the covariate was given after the search task.
+7. Table 1 and its note, p. 2: the quality score has an observed range of 0-4 and a maximum value of 7.
+8. Table 2, p. 3, and Section 6.1.1, p. 5: decide whether the printed means are raw or covariate-adjusted. The text says that the differences are adjusted for prior knowledge and does not say whether the means are.
+9. Open the OSF repository (https://osf.io/jpxyt, p. 4; the paper says on p. 6 that the data are on OSF) and use the data to check the raw group means, the knowledge-test means by group and the group of the excluded participant.
+
+**Akgun and Toker (2025).** Estimates `akgun_and_toker_2025__est131` to `akgun_and_toker_2025__est148` (18 rows). No hosted copy. The atlas links to https://arxiv.org/abs/2507.07357. Source: arXiv preprint, arXiv:2507.07357v1 [cs.CY], 10 Jul 2025 (stamp on p. 1). The document names no journal or conference and prints no DOI.
+
+1. Check the 12 quiz means and SDs in Table 4 (p. 8), which prints decimal commas.
+2. Check the group sizes on p. 5: control 31, e-textbook 25, Google 29, ChatGPT 38.
+3. Check the printed mean differences on p. 6: 22.39 and 16.60 for Task 1, 20.15 for Task 2.
+4. Check the ANOVA results: Task 1 and Task 2 on p. 6, Task 3 on p. 7.
+5. Check that pp. 5-6 say that students took the quizzes without external tools.
+6. Check that p. 6, Figure 1 (p. 7) and p. 11 do not say whether tools were allowed at the retention test.
+7. Check the 12 retention means and SDs in Table 5 (p. 10).
+8. Confirm the country, the level of the students and the learning domain code, because the paper does not state the first two.
+9. Compute the nine retention effects again from Table 5 (p. 10) and the group sizes on p. 5.
+
+**Kosar et al. (2024).** Estimates `kosar_etal_2024__est149` to `kosar_etal_2024__est151` (3 rows). Local PDF `Kosar et al (2024) - Computer Science Education in ChatGPT Era.pdf`. Source: Journal article, Mathematics 2024, 12, 629 (MDPI). Received 19 January 2024, revised 16 February 2024, accepted 18 February 2024, published 21 February 2024. DOI https://doi.org/10.3390/math12050629 (p. 1).
+
+1. Table 5, row First, p. 11: Group I mean 68.98, SD 24.94, n = 93; Group II mean 67.89, SD 23.66, n = 89; Z = −0.421, p = 0.674.
+2. Table 5, row Second, p. 11: Group I mean 55.72, SD 21.45, n = 81; Group II mean 58.12, SD 21.17, n = 73; Z = −0.666, p = 0.505.
+3. Table 5, row Overall, p. 11: Group I mean 65.96, SD 18.29, n = 81; Group II mean 66.58, SD 17.70, n = 73; Z = −0.181, p = 0.856, and the same p-value in the abstract, p. 1.
+4. Random assignment, p. 5: 198 students, "99 participants each", and "The division was random and performed by technical staff".
+5. Exclusions: 182 students remain (p. 5), 8 control students were removed because of ChatGPT use (pp. 10, 13, 17), and the control group therefore lost 2 students for other reasons, against 6 in the ChatGPT group.
+6. AI at the test, p. 9: the midterm exams were on paper and "Neither group was using computers or IDEs"; p. 17 gives the wish to avoid "Copilot or similar AI tools" as one reason.
+7. Exam timing in Table 1, p. 6: Midterm exam I in week 6 and Midterm exam II in week 15.
+8. Figure 6, p. 14: confirm that the bar for code optimization shows 73, which is more than the 69 respondents of Group I.
+9. Data repository, pp. 10 and 20: the paper says that the data are at https://github.com/tomazkosar/DifferentialStudyChatGPT. Check Table 5, the losses by arm and the correlation between the two midterms against the files.
+
+**Yano et al. (2025).** Estimates `yano_etal_2025__est152` to `yano_etal_2025__est153` (2 rows). No hosted copy. The atlas links to https://doi.org/10.31219/osf.io/w3fr9_v1. Source: OSF preprint, DOI 10.31219/osf.io/w3fr9_v1, posted on 1 April 2025 (Crossref record, same title and eight authors). The file read prints no server, version, date or DOI. Its first page says "This manuscript awaits English editing." The PDF file was created on 2025-03-28 (file property). The identity of the file read with the file on OSF was not confirmed. PDF page numbers equal the printed page numbers on pp. 1-30; p. 15 (Table 3) prints no page number, and pp. 31-32 are the CONSORT checklist.
+
+1. Table 1, p. 11 (image): Session 2 score is 6.50 (2.23), n = 24, in the Treatment column and 6.23 (2.44), n = 26, in the Control column, with difference -0.27, 95% CI -1.6, 1.1, p = 0.7.
+2. Table 2, p. 12 (image): Session 2 score is 5.89 (1.34), n = 35, in the Treatment column and 7.45 (1.02), n = 30, in the Control column, with difference 1.6, 95% CI 0.98, 2.1, p < 0.001.
+3. Figure 1, p. 10 (image): randomized 26 and 29 in Experiment 1 and 35 and 33 in Experiment 2, with withdrawals of 2, 3, 0 and 3.
+4. Table 3, p. 15, against Table 1, p. 11: find out from the project data (https://osf.io/jsa5n/, cited on p. 2) which score has a comparison mean of 3.846 and which has 6.23, and decide which one the Experiment 1 row should use.
+5. Table 4, p. 18: confirm that the intercept is 7.447 and the coefficient is -1.561, which supports the means in Table 2 over those in the abstract (p. 2).
+6. Page 13 against Table 1 (p. 11) and Figure 2 (p. 14): confirm that the text switches the arms for the Session 1 means 5.8 and 7.7.
+7. Pages 5 and 7: look for any statement on whether students of Experiment 1 could join Experiment 2; the extraction found none.
+8. Pages 5 and 7: confirm the 14-day interval and the statements that no participant had LLM access in Session 2.
+9. Before the other checks: download the PDF from the OSF page (https://doi.org/10.31219/osf.io/w3fr9_v1) and confirm that it is the file that was read (32 pages, 1,361,645 bytes, SHA-256 96c398be5ad0ac494984717b37d90b3162c37e1a7ad21147f82bb75c3cd40f02). If the OSF file differs, check every number against the OSF file.
+
+**Aptyka et al. (2025).** Estimates `aptyka_etal_2025__est154` to `aptyka_etal_2025__est155` (2 rows). Local PDF `Aptyka et al (2025) - Conceptual Learning About Evolution with ChatGPT.pdf`. Source: International Journal of Science Education, 2026, Vol. 48, No. 15, 2376-2395; received 19 November 2024, accepted 19 June 2025, published online 27 Jul 2025; DOI 10.1080/09500693.2025.2524083 (PDF pp. 1-2). PDF p. 1 is a cover page, so PDF p. 2 is printed p. 2376.
+
+1. Figure 2, PDF p. 10 (printed p. 2384): confirm key concepts t(239) = 0.12, p = .448, and that no Cohen's d is printed for key concepts.
+2. Figure 3, PDF p. 11 (printed p. 2385): confirm key concepts t(160.61) = -1.84, p = .034, Cohen's d = -0.28.
+3. Sign convention: confirm on PDF p. 10 that the text says the experimental group used more key concepts at the follow-up, so the printed negative values are control minus ChatGPT.
+4. Sample, PDF pp. 8-9 (printed pp. 2382-2383): confirm 122 students in the control group and 119 in the experimental group.
+5. Search the paper, PDF pp. 6-11, for a follow-up sample size by arm; the extraction found none and inferred 168 students from the 166 degrees of freedom in Figure 3.
+6. Procedures, PDF pp. 6-7: confirm that the paper does not state the device or whether ChatGPT and the internet were unavailable during the post-test and the follow-up.
+7. Supplemental material D (cited on PDF p. 9) holds the baseline tests and was not in the file; check whether the supplement prints group means, SDs or follow-up group sizes.
+
+**Fan and Chang (2026).** Estimates `fan_and_chang_2026__est156` to `fan_and_chang_2026__est164` (9 rows). Local PDF `Fan and Chang (2026) - Task Stage Offloading and Error Detection in AI-Assisted Writing.pdf`. Source: Behavioral Sciences (MDPI) 2026, 16, 1671. Received 19 August 2026, revised 15 September 2026, accepted 16 September 2026, published 17 September 2026. DOI https://doi.org/10.3390/bs16091671. PDF page numbers equal printed page numbers.
+
+1. Section 3.2, p. 11: check the transfer means and SDs at Site A: A 16.01 (4.18), B 14.59 (3.89), C 15.92 (3.56), D 14.60 (3.86).
+2. Table 3, p. 12: check d, CI, t, Holm p and the planned or added status of A vs D, B vs D, C vs D and any AI vs D.
+3. Table 1, p. 7, and Figure 2, p. 6: check the students randomized and analyzed by arm at Site A (186 per arm; 158, 162, 160, 159).
+4. Figure 2, p. 6: read the Site B group sizes from the text inside the figure (36, 39 and 34 analyzed of 42 each), because no table prints them.
+5. Section 3.6, p. 17: check the Site B means and SDs (A 16.60 (3.96), B 14.67 (3.13), D 14.59 (4.27)) and confirm that the paper prints no d for B vs D.
+6. Procedure, p. 7, and Ethics, p. 10: confirm that all arms took the Week 6 post-test without AI and that the paper does not describe supervision.
+7. Analysis, p. 9: confirm that the plan was fixed before data collection, has no third-party timestamp and is described as pre-specified rather than preregistered.
+8. Supplementary Materials (p. 23): if the analysis plan is available, check the planned contrasts and whether Site B was in the plan.
+9. Table 6, p. 16: check the catch rates (A 0.612, B 0.525, C 0.508, D 0.511) and d with its interval for A vs D, B vs D and C vs D.
+
+**Wu et al. (2026).** Estimates `wu_etal_2026__est165` to `wu_etal_2026__est167` (3 rows). Local PDF `Wu, Kasim et al (2026) - AI-Supported Process Feedback in L2 Writing.pdf`. Source: Frontiers in Psychology 17:1951427, Original Research. Received 28 July 2026, revised 18 September 2026, accepted 30 September 2026, published 21 October 2026. DOI 10.3389/fpsyg.2026.1951427 (all p. 1).
+
+1. Table 5, p. 15: check the adjusted means (67.88, 69.22, 71.17) with their CIs and the three differences (1.340, 3.291, 1.951) with their CIs and p-values.
+2. Section 4.3, p. 14: check that d = 0.634 and 0.376 use the ANCOVA residual SD, and that d = 0.399 and 0.239 use the pooled raw SD.
+3. Table 1, p. 5, and Figure 1, p. 6: check 99 students randomized per arm and 93, 92 and 94 students with a transfer essay.
+4. Supplementary material (link on p. 18): look for raw transfer means and SDs by arm, which would allow a direct d for the product-versus-control row.
+5. Supplementary material, section "Writing Task and Standardized Instructions" (cited on p. 6): look for the room, supervision and any control of outside AI use during the transfer essay.
+6. Section 3.1, p. 5, and Section 3.2, p. 6: check the 14-day delay and the two sentences that say the transfer task had no AI.
+7. Section 3.1, p. 5, and Section 3.2, p. 6: compare the 180-token output limit with the mean product message of 233.77 words.
+8. Section 3.6, p. 10: decide which SE the database should use, the one from the adjusted CI or the large-sample formula, since both are in the calc field.
+9. Table 1, p. 5: check baseline writing quality (63.46, 64.63, 64.35) and English proficiency (66.56, 68.60, 67.69) for control, product and process feedback.
+10. Ethics statement, p. 18: confirm the sentence that says that ethical approval was not required.
+
+**Ali et al. (2025).** Estimate `ali_etal_2025__est168`. Local PDF `Ali et al (2025) - AI and Pharmacy Students OSCE Performance - Research Square Preprint.pdf`. Source: Research Square preprint, version 1, posted October 30th, 2024, DOI https://doi.org/10.21203/rs.3.rs-5283600/v1. Only this preprint was read. Its first page says: "A version of this preprint was published at International Journal of Clinical Pharmacy on February 4th, 2025. See the published version at https://doi.org/10.1007/s11096-025-01876-5." The journal version was not read, and its numbers can differ.
+
+1. Table 2, p. 13, and the abstract, p. 2: intervention 12.98 (SD 5.15), control 13.54 (SD 5.00), p = 0.550.
+2. Results, p. 7: 88 of 92 students attended the OSCE, 44 in each group.
+3. Open the journal version (DOI 10.1007/s11096-025-01876-5, named on p. 1) and compare the means, SDs, group sizes and p-value with the preprint.
+4. Look in the journal version for the number randomized by arm and the group of the 4 absent students, which the preprint does not report (pp. 4 and 7).
+5. Look in the journal version for who marked the stations, whether they were blinded, and the scores by station, which the preprint does not report (pp. 6 and 13).
+6. Confirm on p. 6 that the preprint says nothing about AI tools or phones during the OSCE.
+7. Confirm on pp. 5-6 that the AI group received training and follow-up on the AI tools in addition to the usual preparation, which supports the code ai_bundled.
+
+**Wang, Fan et al. (2025).** Estimates `wang_fan_etal_2025__est169` to `wang_fan_etal_2025__est170` (2 rows). Local PDF `Wang, Fan et al (2025) - GPT for History-Taking Training in Medical Education.pdf`. Source: BMC Medical Education (2025) 25:1030, version of record. Received 26 January 2025, accepted 30 June 2025, published online 10 July 2025 (p. 11). DOI https://doi.org/10.1186/s12909-025-07614-9 (p. 1).
+
+1. Table 2, p. 6, and the abstract, p. 1: post-training OSCE 86.79 ± 5.46 (GPT) and 73.64 ± 4.76 (control), t = 9.599, p < 0.001.
+2. Results text, p. 6: the paper prints Cohen's d = 2.57 for the post-training difference.
+3. Fig. 1, p. 3 (an image): 62 assessed, 6 excluded (4 refused, 2 time conflict), 56 randomized, 28 analyzed per arm.
+4. Study procedure, p. 5: the OSCE took place one week after the training period, and the two raters were blinded to group.
+5. Study procedure, p. 4: control students had instructors as patients, the same session schedule and structured feedback, which supports the active-control code.
+6. Look up NCT06766383 (number on p. 1) in the registry and compare the registration date, the study dates and the primary outcome with the paper.
+7. Compare the medians in Table 2, p. 6, with the box plots in Fig. 3, p. 8, and Fig. 4, p. 9.
+8. Open Supplements 1 and 2 (cited on pp. 4 and 5) and check whether they print OSCE sub-scores or say who played the patient in the examination.
+9. Table 2, p. 6: score improvement 29.39 ± 13.14 (GPT) and 18.96 ± 12.00 (control), t = 3.100, p = 0.003, and pre-test SDs 11.14 and 10.33, which are the inputs of the secondary row osce_gain.
+
+**Luo et al. (2025).** Estimates `luo_etal_2025__est171` to `luo_etal_2025__est172` (2 rows). Local PDF `Luo et al (2025) - LLM Digital Patient System for Ophthalmology History Taking.pdf`. Source: npj Digital Medicine (2025) 8:502, journal version. Received 9 December 2024, accepted 24 June 2025, published online 04 August 2025 (p. 10). DOI https://doi.org/10.1038/s41746-025-01841-6.
+
+1. Figure 4 caption, p. 5, and Results, p. 2: LLMDP 78.13 ± 8.35, control 67.08 ± 7.21, difference 11.05, 95% CI 6.61 to 15.48, p < 0.001.
+2. Figure 4a, p. 5 (image): the line "Stratified randomization based on baseline ophthalmic exam scores" and the arm sizes, 25 and 25.
+3. Methods, Validation experiment 1, p. 9: the text says "divided" and does not say randomized.
+4. Methods, p. 9, and Randomization and blinding, p. 10: confirm that no sentence says whether the attending doctors of validation experiment 1 knew the group.
+5. Outcome measures, p. 10, and Figure 6a, p. 6: the LLMDP system gave the examination and computed the score in the trial with 84 students, which is the reason why that row is secondary.
+6. Methods, p. 9: both arms had three cases in one hour, the control group in groups of five with a physician instructor and the LLMDP group alone.
+7. Supplementary information (link on p. 12): look for a baseline table, dates, or examiner blinding for validation experiment 1.
+8. License, p. 12: CC BY-NC-ND 4.0, which does not permit sharing adapted material.
+9. Results, p. 4, and Figure 6, p. 6: LLMDP 64.62 ± 9.52, control 54.12 ± 8.80, 42 per arm, difference 10.50, 95% CI 4.66 to 16.33, p < 0.001.
+
+**Gu et al. (2026).** Estimates `gu_etal_2026__est173` to `gu_etal_2026__est174` (2 rows). Local PDF `Gu et al (2026) - DeepSeek-Assisted PBL for Glaucoma Education.pdf`. Source: Scientific Reports (2026) 16:24184; https://doi.org/10.1038/s41598-026-58447-5; received 27 March 2026, accepted 15 June 2026, published online 16 June 2026 (p. 7). PDF page numbers equal the printed page numbers (1 to 8).
+
+1. Table 2, p. 5: check the overall clinical competence row: 5.22 ± 1.55 versus 4.38 ± 1.66, N = 37 and 37, p = 0.028, d = 0.52.
+2. Results, p. 5: check the theory examination: 81.71 ± 4.41 versus 76.91 ± 8.31, p = 0.003, d = 0.72, and confirm that no table prints these scores.
+3. Study participants and sampling, p. 2: check that 74 students were recruited and assigned by computer, 37 per group, and that the paper reports no exclusions after assignment.
+4. Study participants and sampling, p. 2: check the blinding statement for the theory assessors, the Mini-CEX assessors, and the data analysts.
+5. Theoretical examinations, p. 4: confirm that the paper does not mention supervision, duration, place, or AI access for the theory examination.
+6. DeepSeek-assistant group, pp. 3-4, and Traditional group, p. 4: confirm that small groups, the problem-based format, and AI training were only in the AI arm, which supports the bundled code.
+7. Additional information, p. 8: open the online supplement and look for the examination conditions and the Mini-CEX form, because the supplement was not among the files read.
+8. Study participants and sampling, p. 2, and Questionnaire for the PBL-DeepSeek group, p. 5: confirm that completing the questionnaire was an eligibility criterion and that only the DeepSeek group received it.
+
+**Wang et al. (2026).** Estimates `wang_etal_2026__est175` to `wang_etal_2026__est180` (6 rows). No hosted copy. The atlas links to https://www.aeaweb.org/conference/2027/program/paper/Ed7A77Qz. Source: Unpublished manuscript linked from the ASSA 2027 program page. The document prints no date, version number, journal or DOI. The PDF file was created on 2026-11-17 (file property). PDF page = printed page + 2.
+
+1. Table 5, column 2, PDF p. 30: quiz coefficients −0.032 (0.112), 0.108 (0.115), −0.056 (0.115), with 1,817 observations and 411 students.
+2. Table 6, column 1, PDF p. 30: exam coefficients +0.7, +0.6 and −1.1, each with SE 1.1, with 1,737 observations and 405 students.
+3. Table 3, Panel A, PDF p. 29: raw quiz means 6.44, 6.39, 6.54 and 6.37, and confirm that the table prints no SD.
+4. Figure 2, PDF p. 35: check the bar counts for scores 0 to 10. No AI: 0, 3, 11, 21, 50, 63, 84, 77, 69, 41, 37. AI solves: 3, 5, 13, 25, 51, 57, 80, 66, 71, 49, 38. AI clarifies: 1, 7, 13, 18, 38, 65, 74, 73, 69, 57, 38. Tutor: 0, 3, 17, 34, 41, 65, 67, 79, 52, 54, 38.
+5. Ask the authors for the SD of the quiz score and of the topic exam score by condition, because no table prints them (Tables 3, 5 and 6, PDF pp. 29-31).
+6. Sections 2.4 and 4.3, PDF pp. 7-8 and 12: confirm the statements that the quiz and the exams were taken without AI.
+7. Section 3.1, PDF p. 9: confirm that the study was not preregistered and that the exam analysis was added afterward.
+8. Find where the manuscript is posted and its posting date, because the document prints neither (PDF pp. 1-2).
+9. Appendix Table B6, Panel A, PDF p. 39: joint p = 0.98 for earlier AI assignments in the quiz column.
+10. Section 4.3, PDF p. 12: a later exam tested the topic again in 780 of the 1,737 cases, and the authors tagged the exam questions and scored the students on them.
+
+**Li (2026).** Estimates `li_2026__est181` to `li_2026__est183` (3 rows). Local PDF `Li (2026) - Scaffold or Crutch LLM-Assisted Practice in Vocational Education.pdf`. Source: Computers 2026, 15, 827 (MDPI), https://doi.org/10.3390/computers15110827. Received: 15 October 2026. Revised: 6 November 2026. Accepted: 8 November 2026. Published: 13 November 2026 (p. 1). The printed page number equals the PDF page number.
+
+1. Table 3, p. 16: marginal training effect -4.12 [-7.04, -1.20], d = -0.31 [-0.53, -0.09], p = 0.006, cluster-robust SE 1.52 and p = 0.030, wild bootstrap p = 0.114, randomization p = 0.208 and 0.333, multilevel -4.03 (SE 2.39, p = 0.136).
+2. Table 2, p. 15: training effect with test = none is 6.79 [2.82, 10.76], d = 0.49 [0.20, 0.78], p = 0.001, and the multilevel coefficient at no test access is 6.86 (SE 3.58, p = 0.095).
+3. Table 2, p. 15: confirm that the cluster-robust, wild bootstrap and randomization panels cover only the marginal effects and the interaction, and give no result for the test = none contrast.
+4. Figure 1C, p. 8: cell sizes at the retest (63, 59, 60, 54) and the class labels in each cell (A2 and B3, A1 and B4, A4 and B1, A3 and B2), which were read from the image.
+5. Section 4.6, p. 21: the pooled raw SDs are 13.87 (immediate) and 13.34 (delayed), and the delayed arm sizes are 122 and 114.
+6. Supplementary Data S1, listed on p. 26 and not in the project file: use the anonymized dataset to obtain the raw mean and SD of each cell at each test, and class-level inference for the test = none contrast.
+7. Sections 3.1 and 5.4, pp. 8-9 and 24: confirm the school level of the institution and choose the population category and the learning domain.
+8. Table 4, p. 18: far transfer is -3.99 points, d = -0.27 [-0.49, -0.05], p = 0.016, Holm p = 0.049, cluster-robust p = 0.040, randomization p = 0.104, n = 236, with no multilevel result.
+9. Section 4.6, p. 21: the tipping point is +5.0 points, the extreme bounds are -12.67 and +6.19 points, and the class-level minimum detectable effect of the delayed training contrast is 4.95 points.
+
+**Hahn et al. (2026).** Estimates `hahn_etal_2026__est184` to `hahn_etal_2026__est187` (4 rows). Local PDF `Hahn et al (2026) - AI Support Worked Examples and Scripts in Physics.pdf`. Source: arXiv preprint, arXiv:2611.28951v1 [physics.ed-ph], 21 Nov 2026 (stamp on p. 1). No journal, DOI, or received/accepted date is printed.
+
+1. Sect. 4.1.1, p. 16: posttest means and SDs are 0.74 ± 0.19 (chatbot, IG1), 0.72 ± 0.19 (static, IG2) and 0.67 ± 0.18 (script, CG), and the posttest ANOVA gives p = .34.
+2. Sect. 4.1.1, p. 17: follow-up means and SDs are 0.72 ± 0.16 (IG1), 0.81 ± 0.13 (IG2) and 0.65 ± 0.13 (CG), with F(2, 54) = 5.76 and p = .005.
+3. Sect. 3.2, p. 13, and Table 1 with note a, p. 14: group sizes are 29, 28 and 29 at pretest and posttest, and 21, 20 and 16 at follow-up.
+4. Confirm that the values after the ± sign are standard deviations, because the paper does not define the sign (the figure captions on pp. 16 and 18 say that the error bars are 1 SEM).
+5. Sect. 3.1.1, pp. 6-7, and Limitations, p. 27: nine self-selected recitation groups were randomized, three per condition, and the analyses do not account for the groups.
+6. Sect. 3.1.1, p. 7, and p. 8: the paper gives no statement about AI or devices during the posttest or the follow-up test.
+7. Sect. 3.1.2, p. 8, and Appendix A.2, pp. 34-35: the model is Qwen3-30B-A3B-Instruct-2507 on ChatAI, and the prompt forbids the solution of the target problem.
+8. Check on arXiv whether a later version or a journal version of 2611.28951 changes the numbers, and confirm the license there.
+9. The data are not public, and deidentified data may be available from the corresponding author on request (p. 29): ask for the recitation group of each student, to compute SEs that account for the groups.
+
+**Yang et al. (2026).** Estimates `yang_etal_2026__est188` to `yang_etal_2026__est190` (3 rows). Local PDF `Yang, Wang et al (2026) - AI-Assisted PBL-CBL for Post-Herpetic Neuralgia.pdf`. Source: BMC Medical Education (2026) 26:1149, https://doi.org/10.1186/s12909-026-09489-w. Received 22 January 2026, accepted 18 May 2026, published online 22 May 2026 (p. 7). Journal article, open access.
+
+1. Table 2, p. 4: theory test 87.35 ± 5.66 (AI group) and 84.67 ± 4.05 (control), n = 60 each, t = 2.98, P < 0.01.
+2. Table 2, p. 4: clinical skills examination 90.12 ± 3.47 (AI group) and 88.23 ± 3.94 (control), n = 60 each, t = 2.79, P < 0.01.
+3. Results text, p. 4: 95% CI 0.87-4.49 and d = 0.54 for the theory test, and 95% CI 0.55-3.23 and d = 0.51 for the clinical skills examination.
+4. Table 3, p. 5, row Total Score: 32.16 ± 1.87 (AI group) and 30.87 ± 1.15 (control), t = 4.55, P < 0.0001, and the control domain means add up to 30.78.
+5. Page 4: the paper names the Mini-CEX as the primary outcome and the theory test, clinical skills examination and satisfaction as secondary outcomes.
+6. Page 2: the only statement about blinding is "allocation concealment and assessor blinding implemented to control bias"; confirm that pages 3-4 do not say which scorers were blinded.
+7. Pages 3-4: the theory test is "a closed book test", the Mini-CEX took place "under supervised clinical conditions", and no sentence mentions AI during any test.
+8. Page 2: the paper describes the participants as interns and does not state their degree level; confirm the coding as Undergraduate.
+9. Table 1, p. 4: average grade in basic medical courses 88.24 ± 3.82 (AI group) and 89.10 ± 3.34 (control), t = 1.31, P > 0.05.
+10. Satisfaction analysis, p. 5: 120 questionnaires distributed and 120 valid responses collected.
+
+**Yang et al. (2025).** Estimates `yang_etal_2025__est191` to `yang_etal_2025__est194` (4 rows). Local PDF `Yang et al (2025) - Easy Come Easy Go LLM Chatbot in Search-as-Learning.pdf`. Source: arXiv preprint, arXiv:2410.01396v2 [cs.HC], 18 Dec 2025 (stamp on p. 1). No journal, conference or DOI is printed.
+
+1. Table 5, last row, p. 14, and the text on p. 15: Book 4.83 (SD 1.67), Search Engine 5.55 (SD 1.27), Chatbot 5.80 (SD 1.55), F(2,272)=9.59, p < .001, with post-hoc pairs Chatbot > Book *** and Search Engine > Book **.
+2. Table 6, p. 15, retention columns: Book 1.62(0.88), 1.57(0.98), 1.67(0.74); Search engine 1.89(0.85), 1.66(0.93), 1.69(0.76); Chatbot 1.85(0.78), 1.66(0.89), 1.76(0.78).
+3. Section 5.4, p. 16: adjusted two-week means Book 5.16, Search Engine 5.15, Chatbot 5.05, and covariate F(1, 272) = 96.78, p < .001.
+4. Confirm that no page prints an unadjusted two-week total, an SD of that total, or the number of participants at the two-week test (pp. 9-11, 15-16).
+5. Confirm that the paper does not say where the tests were taken, whether they were supervised, or whether ChatGPT was unavailable (pp. 8-11), and decide whether the Lab code is right for a study run through a browser extension.
+6. Figure 1, p. 4: read the color of each cell in the sequence table and confirm that the six groups use three tool orders (book-search-chatbot, search-chatbot-book, chatbot-book-search).
+7. Ask the authors for the two-week total means and SDs by condition and the correlations between conditions, because the delayed effects and all SEs are approximate without them (pp. 14-16).
+8. Section 3.2.3, p. 8: the mean screening score is 0.55 (SD 0.68), with Kruskal-Wallis H = 0.675 and p = 0.70 across the condition orders.
+
+**Veng and Rutherford (2026).** Estimates `veng_and_rutherford_2026__est195` to `veng_and_rutherford_2026__est198` (4 rows). No hosted copy. The atlas links to https://doi.org/10.1007/s40692-026-00415-z. Source: Journal of Computers in Education, volume 14, article number 1 (2027). Received 24 July 2026, revised 15 October 2026, accepted 04 November 2026, published 12 December 2026, version of record 12 December 2026. DOI https://doi.org/10.1007/s40692-026-00415-z (section 'About this article').
+
+1. Table 7: final comprehension is 95.43 (SD 51.23, n = 31) for Treatment, 69.50 (SD 13.84, n = 33) for AC and 72.03 (SD 13.80, n = 28) for BAU. Confirm that the Treatment SD of 51.23 is what the page prints.
+2. Tables 8 and 10: Treatment vs. BAU is b = 26.73, SE 9.24, p = 0.004, with CI [9.63, 46.06] in Table 8 and [4.61, 48.86] in Table 10. Treatment vs. AC is b = 28.10, SE 8.97, p = 0.002, CI [6.60, 49.59].
+3. Results, 'RQ1a', text after Table 10: g = 0.688 (Treatment vs. BAU), g = 0.750 (Treatment vs. AC) and g = -0.098 (AC vs. BAU).
+4. Arm sizes 31, 33 and 28 in Table 2, Table 7 and Figure 3, and the count of 93 enrolled, 1 dropped, 92 analyzed in Methods, 'Participants'.
+5. AI during the test: confirm that no sentence in Methods or in the limitations says whether phones, computers or AI tools were allowed or banned in the in-person sessions.
+6. Online Supplement (DOCX, not opened): read Tables S5 to S8 and Figure S1 for the estimates without the outlier and with English proficiency as a covariate.
+7. Workshop: confirm in Methods, 'Procedure and data collection', and in the third limitation that only the chatbot group attended the 60-minute workshop.
+8. Registration: search the published PDF and the supplement for a registration or pre-registration number.
+9. Tables 7 and 13: the vocabulary means are 71.69 (SD 35.68, n = 31), 93.15 (SD 36.29, n = 33) and 93.09 (SD 31.85, n = 28), and the adjusted coefficients are -9.77 (SE 5.92, p = 0.102) for Treatment and 5.05 (SE 5.76, p = 0.383) for Active control.
+10. Tables 7 and 13: recompute the SE of the adjusted vocabulary difference between the chatbot group and the questionnaire group (5.63 points, 0.1544 in SD units), which the atlas calculated from printed summary statistics, or ask the authors for the covariance of the two coefficients.
+
+**Wen et al. (2026).** Source: journal version of record, Journal of Medical Internet Research 28:e90938 (DOI 10.2196/90938), PubMed Central copy PMC13673176 version 1, local PDF `Wen et al (2026) - GenAI VR Dental Skill Training.pdf`. Estimate `wen_etal_2026__est129`.
+
+1. Results, p. 7, and the abstract, p. 1: control mean 67.39 (SD 16, n = 61), GenAI-assisted mean 77.25 (SD 11.86, n = 62), difference 9.86 (95% CI 4.81 to 14.91), Welch t(110.56) = 3.88, d = 0.70, P < .001.
+2. The derivations: pooled SD 14.066, d = 0.701, SE 0.186 from the large-sample formula, CI 0.337 to 1.065.
+3. The sample: 129 recruited (p. 3), 6 excluded at eye-tracking calibration, 123 randomized within three pretest strata and analyzed (p. 6). The CONSORT diagram (Figure 3, p. 7) is an image and was not transcribed; check it, and Table S1 of Multimedia Appendix 3, against these counts.
+4. The comparison type. The atlas codes the row as AI versus active control, so it stays out of the default pool: the control group received answers from on-site professional instructors and the GenAI group received ChatGPT-4.0 feedback instead (p. 3). Huang et al. (2025), from the same group, is AI versus business-as-usual because there ChatGPT was added to the same videos. Confirm or change this.
+5. AI during the test. The paper says "No AI usage was permitted outside the designated learning tasks" (p. 3) but does not say that ChatGPT was unavailable during the operation test. The atlas codes the outcome as taken without AI, a design inference.
+6. Human involvement in the AI arm. Research assistants audited the ChatGPT outputs during training for safety and errors (abstract and p. 4), and ChatGPT usage was not recorded (Limitations, p. 16). Decide whether the coding notes say enough about this.
+7. Whether the operation test was taken on the VR simulator or on a physical model. The paper describes a 30-minute practical operation test scored by two blinded experts (p. 3) but does not name the medium.
 
 **Maier et al. (2026).** Source: arXiv 2609.20143 v1, local PDF `Maier et al (2026) - Designing Against Deskilling.pdf`.
 
@@ -104,7 +336,7 @@ Every record for the October 2026 papers carries this sentence in its provenance
 1. Section 2.4 (p. 7) and SI Tables 4, 8, 9, and 11 (pp. 18 to 23): ramp coefficient -0.0260 (SE 0.0125, p = 0.037; two-way SE 0.0121), cumulative odds ratio 0.75 over eleven quarters (bootstrap CI 0.56 to 0.98), randomization inference p = 0.056 unstratified and 0.027 stratified, N = 6,698 responses on 66 items.
 2. Section 2.5 (p. 8) and Section 3.1.1 (p. 9): non-proctored coefficient +0.0561 (p = 0.021), an 85 percent increase in the odds, N = 3,223. The paper prints no SE or CI for it.
 3. The decision to keep the odds ratios raw. The paper prints no baseline proportions (Figure 4 shows them only as a chart), so the atlas makes no SD conversion. Ask the authors for the proportions by item type and period if a standardized effect is wanted.
-4. The design. No student's AI use is observed, and AI access is not assigned: the contrast is item type by time, as in Hausman et al. (2025). Confirm that this meets the atlas rule for quasi-experiments with an outcome assessed without AI.
+4. The design. No student's AI use is observed, and AI access is not assigned: the contrast is item type by time, as in Hausman et al. (2026). Confirm that this meets the atlas rule for quasi-experiments with an outcome assessed without AI.
 5. The count of people. The paper reports item-level responses only. Each 30-question session carries one randomly assigned extra item, which suggests about one response per session, but the paper does not say so.
 6. Three details in the paper do not match the retention sample as described. SI Table 10 applies a floor of 100 attempts per item-quarter cell to a sample that averages about 4.6 responses per cell. SI Table 6 lists placebo breaks in 2018 and 2019 for data that start in 2020 Q3. The text reports 2.61 percent per quarter and 25.0 percent, which correspond to a coefficient of -0.0261. Ask the authors or check a later version.
 7. The timing code. The rows are coded as delayed because the outcome comes from a retake of the placement test after a preparation period. The paper does not report the interval.
@@ -166,6 +398,31 @@ Release `2026-11-11.1` changed these rows after the human rounds. Release `2026-
 **Rows that repeat a main row's data.** Confirm the three reclassifications: Fischer Table 1, column (1) pools the arms of column (2); LearnLM Table C.7 instruments the same assignment as the ITT estimate of Table C.4; De Simone's total score covers the English, AI knowledge, and digital skills sections (Section 2.3).
 
 **Titles and author lists.** The same release replaced 17 working labels with the titles printed on the linked PDFs (Ba, Barcaui, Bassner, Bastani, Dai, De Simone, Fischer, Gan, Henkel, Hou, Huang, Kavadella, Kazemitabaar, Kestin, LearnLM 2025, LearnLM 2026, Wang) and completed five author lists (Fischer, Kim, Kumar, Liu, Shen and Tamkin). The list is `PRINTED_TITLES` in `code/build_website_data.py`. Check each against the first page of its PDF. Henkel's PDF prints "AI- Math Tutor" with a stray space; the atlas uses the title of the published version, "AI-Math Tutor".
+
+### Published versions (release `2026-12-23.1`, Claude)
+
+Three venue lines now name the published version. Crossref confirmed each one on November 11, 2026. No estimate changed, and the linked PDFs are the same files as before.
+
+| Paper | New venue line | Linked PDF |
+| --- | --- | --- |
+| Henkel et al. (2024) | AIED 2024 (Springer CCIS 2150, pp. 373-381) | Authors' manuscript in the Springer format |
+| Hausman et al. (2026), shown as 2025 until this release | The Review of Corporate Finance Studies (2026), 15(4), 1014-1056 | CESifo WP 11843 (April 2025) |
+| Wiles et al. (2026) | Nature Human Behaviour (2026), DOI 10.1038/s41562-026-02566-6 | 2024 working paper, "GenAI as an Exoskeleton" |
+
+**Hausman, Rigbi, and Weisburd.** DOI 10.1093/rcfs/cfag009, published online July 28, 2026. The 11 rows and the table numbers in their notes come from the working paper. Claude compared them with the article's web page through an automated page reader, so a person should repeat the check on the article PDF.
+
+1. Ten rows match the article. Working-paper Table 2 is article Table 3 (est11, est12). Table 3 is Table 5 (sg1 to sg4). Table 4 is Table 7 (est13, sg6). Table 5 is Table 8 (est10, sg7).
+2. The large-course row (sg5: +1.671, SE 0.453, N 435,675) is in working-paper Table 3. The reader did not find it in article Table 5, which lists gender, age, course level, STEM, business, senior professor, and standardized grading. The article mentions large courses under Appendix Table A4. Check that table, then keep or drop sg5.
+3. Decide whether to replace the linked PDF with the article and renumber the tables in the notes.
+
+**Wiles et al.** Published online October 26, 2026, with no volume or pages yet. The article is paywalled. Claude read only its abstract, which reports the same analytic sample as the working paper (487 consultants).
+
+1. Compare the four rows (working-paper Tables B3 and B7) with the article.
+2. Add the volume and pages to the venue line when the journal assigns them.
+
+**Henkel et al.** DOI 10.1007/978-3-031-64315-6_34. The chapter is paywalled. Compare Section 4.1 (d = 0.36) with the published chapter.
+
+**Other working-paper entries.** A Crossref title search on November 11, 2026 found no journal or proceedings version for the other 21 entries whose venue line names a working paper, preprint, or report. A search by title misses a paper that changed its title on publication, as Wiles did. The search did find three more working-paper series: NBER Working Paper 35621 for Oreopoulos, Liut, Sungu, and Low; NBER Working Paper 35620 for Oreopoulos and Low; and an Inter-American Development Bank version of Cruces et al. (DOI 10.18235/0014578, October 30, 2026). De Simone et al. is World Bank Policy Research Working Paper 11125 (DOI 10.1596/1813-9450-11125); its venue line says only "Working paper".
 
 ## How to record a verification
 

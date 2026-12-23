@@ -15,6 +15,7 @@ const papers = json("src/papers.json");
 const estimates = json("src/estimates.json");
 const metadata = json("src/evidence_metadata.json");
 const pin = json("code/sources/contractor-reyes-2026-09.json");
+const additions = json("code/sources/additions-2026-12.json");
 const byId = new Map(estimates.map(row => [row.estimate_id, row]));
 const byPaper = new Map(papers.map(row => [row.paper_key, row]));
 let checks = 0;
@@ -168,12 +169,28 @@ check(!byPaper.has("kalam_etal_2025") && !estimates.some(item => item.paper_key 
 // plus three papers (6 rows, 4 standardized) added on October 5, 2026,
 // plus Asirvatham (14 standardized point estimates) added on October 24, 2026.
 // Campos adds 27 school-level estimates. Adaptive learning stays separate.
-check(papers.length === 44 && estimates.length === 211, "Dataset counts changed: expected 44 papers and 211 estimate rows");
-check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 181,
+// Wen et al. adds 1 standardized row (extracted on November 24, 2026).
+// The December 23, 2026 additions add 17 papers (69 rows, 66 standardized).
+check(papers.length === 62 && estimates.length === 281, "Dataset counts changed: expected 62 papers and 281 estimate rows");
+check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 248,
   "Available standardized effects must be counted separately from estimate records");
+// Four December 2026 studies have no hosted copy. Their records name the source
+// that was read, and the checks below pin its link and its reviewed bytes.
+const externalSources = new Map(additions.papers.filter(item => !item.source.hosted)
+  .map(item => [item.paper_key, item.source]));
+check(externalSources.size === 4, "Four December 2026 studies are linked and not hosted");
 for (const [id, annotation] of Object.entries(metadata.estimates)) {
   if (annotation.provenance?.review_status !== "reviewed") continue;
   const document = annotation.provenance.source_document;
+  const external = externalSources.get(id.split("__")[0]);
+  if (external) {
+    // One study was read as HTML, so it has no file hash.
+    check(document === external.document && annotation.provenance.source_url === external.url &&
+      (external.pdf_sha256 ? annotation.provenance.source_version.includes(external.pdf_sha256)
+        : /read as HTML/.test(annotation.provenance.source_version)),
+      `${id}: source without a hosted copy changed`);
+    continue;
+  }
   // The NBER PDF stays on the publisher's site. Pin its reviewed bytes and URL.
   if (id.startsWith("campos_etal_2026__")) {
     check(document === "NBER Working Paper 36146" &&
@@ -248,8 +265,11 @@ near(row("oreopoulos_and_low_2026__est107").effect_size_sd, .05, "Khanmigo poole
 check(!filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) }).some(item => item.paper_key === "oreopoulos_and_low_2026"),
   "Bundled Khanmigo rows must not enter the AI-versus-business-as-usual pool");
 check(filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)), comparisonType: "ai_bundled" }).map(item => item.estimate_id).join() ===
-  "oreopoulos_and_low_2026__est107,barrera_osorio_and_munoz_morales_2026__est114",
-  "The bundled view holds exactly the Khanmigo and Bogota main rows");
+  ["oreopoulos_and_low_2026__est107", "barrera_osorio_and_munoz_morales_2026__est114", "ali_etal_2025__est168",
+    "gu_etal_2026__est173", "gu_etal_2026__est174", "yang_etal_2026__est188", "yang_etal_2026__est189",
+    "yang_etal_2026__est190", "veng_and_rutherford_2026__est195", "veng_and_rutherford_2026__est196",
+    "veng_and_rutherford_2026__est197", "veng_and_rutherford_2026__est198"].join(),
+  "The bundled view holds exactly the Khanmigo and Bogota main rows and the ten December 2026 rows");
 for (const [suffix, effect, se, n] of [["est108", .171, .087, 520], ["est109", .071, .080, 654]]) {
   const actual = row(`cruces_etal_2026__${suffix}`);
   near(actual.effect_size_sd, effect, `Cruces ${suffix} follow-up effect`, 1e-9);
@@ -291,6 +311,82 @@ check(bogotaIntact.is_subgroup === true && bogotaIntact.comparison_type === "ai_
 check(!filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) })
   .some(item => ["barrera_osorio_and_munoz_morales_2026", "rismanchian_etal_2026"].includes(item.paper_key)),
   "Bundled Bogota rows and observational Rismanchian rows must not enter the default pool");
+
+// November 24, 2026 addition: Wen et al., JMIR 28:e90938, Results p. 7.
+const wen = row("wen_etal_2026__est129");
+const wenD = (77.25 - 67.39) / pooledSd(62, 11.86, 61, 16);
+near(wen.effect_size_sd, wenD, "Wen operation test d from the printed means and SDs", 1e-4);
+near(wen.se, dSe(wenD, 62, 61), "Wen operation test SE", 1e-4);
+check(wen.n_total === 123 && wen.n_treatment === 62 && wen.n_control === 61 && wen.outcome_with_ai === false &&
+  wen.outcome_timing === "immediate", "Wen analyzed counts, AI-at-test flag, or timing changed");
+check(wen.comparison_type === "ai_vs_active" &&
+  !filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) }).some(item => item.paper_key === "wen_etal_2026") &&
+  filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)), comparisonType: "ai_vs_active" }).some(item => item.estimate_id === wen.estimate_id),
+  "Wen compares ChatGPT with on-site instructors: AI vs active control, outside the default pool");
+
+// December 23, 2026 additions: 17 studies registered from
+// code/sources/additions-2026-12.json. A row marked "means" is recomputed here
+// from the printed arm means, SDs and group sizes. A row marked "pinned" holds
+// an adjusted, model-based or printed effect and is held to the reviewed source
+// record. See docs/ra-verification-queue.md for the checks awaiting human review.
+const decemberKeys = new Set(additions.papers.map(item => item.paper_key));
+const decemberRows = estimates.filter(item => decemberKeys.has(item.paper_key));
+check(additions.papers.length === 17 && decemberRows.length === 69 &&
+  decemberRows.filter(item => Number.isFinite(item.effect_size_sd)).length === 66 &&
+  decemberRows.filter(item => item.is_subgroup === true).length === 8,
+  "December 2026 additions: study, row, standardized-effect or secondary-row counts changed");
+let recomputed = 0;
+for (const source of additions.papers) {
+  const paper = byPaper.get(source.paper_key);
+  check(paper && paper.design_class === source.design_class && paper.pdf_url === source.source.url &&
+    paper.pdf_filename === source.paper_metadata.pdf_filename && paper.n_total === source.corrections.n_total &&
+    paper.n_estimates === source.estimates.length, `${source.paper_key}: study record differs from the reviewed source`);
+  for (const expected of source.estimates) {
+    const actual = row(expected.estimate_id);
+    for (const field of ["effect_size_sd", "se", "ci_lower", "ci_upper", "n_total", "n_treatment", "n_control"]) {
+      check(actual[field] === expected[field], `${expected.estimate_id}: ${field} differs from the reviewed source`);
+    }
+    check(actual.paper_key === source.paper_key && actual.comparison_type === expected.comparison_type &&
+      actual.outcome_timing === expected.outcome_timing && actual.outcome_with_ai === false &&
+      (actual.is_subgroup === true) === expected.is_subgroup &&
+      (!expected.is_subgroup || actual.subgroup === expected.subgroup),
+      `${expected.estimate_id}: comparison, timing, AI-at-test flag or secondary-row status changed`);
+    if (expected.derivation === "means") {
+      const p = expected.printed;
+      const d = (p.mean_t - p.mean_c) / pooledSd(p.n_t, p.sd_t, p.n_c, p.sd_c);
+      near(actual.effect_size_sd, d, `${expected.estimate_id} d from the printed means and SDs`, 1e-4);
+      if (expected.se_from_printed) {
+        const se = dSe(d, p.n_t, p.n_c);
+        near(actual.se, se, `${expected.estimate_id} SE from the printed group sizes`, 1e-4);
+        near(actual.ci_lower, d - 1.96 * se, `${expected.estimate_id} lower CI`, 2e-4);
+        near(actual.ci_upper, d + 1.96 * se, `${expected.estimate_id} upper CI`, 2e-4);
+      } else {
+        check(actual.se === null && actual.ci_lower === null && actual.ci_upper === null,
+          `${expected.estimate_id}: groups were assigned and the paper prints no group-level SE, so the row has none`);
+      }
+      recomputed++;
+    } else if (expected.derivation === "raw_only") {
+      check(actual.effect_size_sd === null && actual.se === null && actual.ci_lower === null && actual.ci_upper === null,
+        `${expected.estimate_id}: the paper prints no SD, so the row stays raw`);
+    } else {
+      check(expected.derivation === "pinned" && Number.isFinite(actual.effect_size_sd),
+        `${expected.estimate_id}: unknown derivation`);
+    }
+  }
+}
+check(recomputed === 44, "December 2026 additions: 44 rows are recomputed from printed means and SDs");
+const decemberDefault = filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) })
+  .filter(item => decemberKeys.has(item.paper_key));
+check(decemberDefault.every(item => item.comparison_type === "ai_vs_bau" && item.is_subgroup !== true),
+  "December 2026 additions: only main AI-versus-business-as-usual rows enter the default view");
+check(decemberRows.filter(item => item.comparison_type === "ai_bundled").length === 10 &&
+  ["ali_etal_2025", "gu_etal_2026", "yang_etal_2026", "veng_and_rutherford_2026"].every(key =>
+    decemberRows.filter(item => item.paper_key === key).every(item => item.comparison_type === "ai_bundled")),
+  "Ali, Gu, Yang (2026) and Veng test AI together with another change: all their rows are ai_bundled");
+check(decemberRows.filter(item => item.paper_key === "hahn_etal_2026").every(item => !isPoolableEstimate(item)) &&
+  decemberRows.filter(item => item.paper_key === "wang_etal_2026" && item.outcome_timing === "delayed")
+    .every(item => item.effect_size_sd === null),
+  "Hahn rows have no SE, and the Wang (2026) exam rows have no standardized effect");
 
 // Asirvatham: Appendix Tables A.7, A.9-A.11, August 2026 PDF.
 const asirvatham = estimates.filter(e => e.paper_key === "asirvatham_etal_2026");
@@ -369,6 +465,17 @@ check(byPaper.get("liu_etal_2026").authors_full === "Grace Liu, Brian Christian,
   byPaper.get("kim_etal_2025").authors_full === "Donggwan Kim, Dmitry Mitrofanov, Qingsong Wen, Tianlong Xu" &&
   byPaper.get("kumar_etal_2023").authors_full === "Harsh Kumar, David M. Rothschild, Daniel G. Goldstein, Jake M. Hofman" &&
   byPaper.get("fischer_etal_2025").authors_full === "Mira Fischer, Holger A. Rau, Rainer Michael Rilke", "Author lists must match the linked PDFs");
+// Venue lines name the published version (Crossref, November 11, 2026). The
+// Hausman and Wiles numbers still come from the linked working papers.
+check(byPaper.get("henkel_etal_2024").venue === "AIED 2024 (Springer CCIS 2150, pp. 373-381)" && byPaper.get("henkel_etal_2024").year === 2024,
+  "Henkel is published in the AIED 2024 proceedings");
+check(byPaper.get("hausman_etal_2025").venue === "The Review of Corporate Finance Studies (2026), 15(4), 1014-1056" &&
+  byPaper.get("hausman_etal_2025").year === 2026 && /CESifo WP 11843/.test(byPaper.get("hausman_etal_2025").coding_notes),
+  "Hausman is published in RCFS (2026), and its notes must name the working paper behind the numbers");
+check(byPaper.get("wiles_etal_2024").venue === "Nature Human Behaviour (2026), DOI 10.1038/s41562-026-02566-6" &&
+  byPaper.get("wiles_etal_2024").year === 2026 && /2024 working paper/.test(byPaper.get("wiles_etal_2024").coding_notes),
+  "Wiles is published in Nature Human Behaviour (2026), and its notes must name the working paper behind the numbers");
+check(papers.every(paper => !/forthcoming/i.test(paper.venue || "")), "A venue line still says forthcoming");
 
 assert.equal(failures.length, 0, failures.join("\n"));
 console.log(`All ${checks} numerical audit checks passed (${papers.length} papers, ${estimates.length} estimates).`);
