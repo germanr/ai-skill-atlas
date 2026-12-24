@@ -170,9 +170,10 @@ check(!byPaper.has("kalam_etal_2025") && !estimates.some(item => item.paper_key 
 // plus Asirvatham (14 standardized point estimates) added on October 24, 2026.
 // Campos adds 27 school-level estimates. Adaptive learning stays separate.
 // Wen et al. adds 1 standardized row (extracted on November 24, 2026).
-// The December 23, 2026 additions add 17 papers (69 rows, 66 standardized).
-check(papers.length === 62 && estimates.length === 281, "Dataset counts changed: expected 62 papers and 281 estimate rows");
-check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 248,
+// The December 23, 2026 additions add 21 papers (84 rows, 75 standardized):
+// 17 papers with release 2026-12-23.3 and four with release 2026-12-23.5.
+check(papers.length === 66 && estimates.length === 296, "Dataset counts changed: expected 66 papers and 296 estimate rows");
+check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 257,
   "Available standardized effects must be counted separately from estimate records");
 // Three December 2026 studies have no hosted copy. Their records name the source
 // that was read, and the checks below pin its link and its reviewed bytes.
@@ -274,8 +275,8 @@ check(filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.pa
   ["oreopoulos_and_low_2026__est107", "barrera_osorio_and_munoz_morales_2026__est114", "ali_etal_2025__est168",
     "gu_etal_2026__est173", "gu_etal_2026__est174", "yang_etal_2026__est188", "yang_etal_2026__est189",
     "yang_etal_2026__est190", "veng_and_rutherford_2026__est195", "veng_and_rutherford_2026__est196",
-    "veng_and_rutherford_2026__est197", "veng_and_rutherford_2026__est198"].join(),
-  "The bundled view holds exactly the Khanmigo and Bogota main rows and the ten December 2026 rows");
+    "veng_and_rutherford_2026__est197", "veng_and_rutherford_2026__est198", "zhao_etal_2026__est211"].join(),
+  "The bundled view holds exactly the Khanmigo and Bogota main rows and the eleven December 2026 rows");
 for (const [suffix, effect, se, n] of [["est108", .171, .087, 520], ["est109", .071, .080, 654]]) {
   const actual = row(`cruces_etal_2026__${suffix}`);
   near(actual.effect_size_sd, effect, `Cruces ${suffix} follow-up effect`, 1e-9);
@@ -330,15 +331,16 @@ check(wen.comparison_type === "ai_vs_active" &&
   filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)), comparisonType: "ai_vs_active" }).some(item => item.estimate_id === wen.estimate_id),
   "Wen compares ChatGPT with on-site instructors: AI vs active control, outside the default pool");
 
-// December 23, 2026 additions: 17 studies registered from
-// code/sources/additions-2026-12.json. A row marked "means" is recomputed here
+// December 23, 2026 additions: 21 studies registered from
+// code/sources/additions-2026-12.json (17 with release 2026-12-23.3 and four
+// with release 2026-12-23.5). A row marked "means" is recomputed here
 // from the printed arm means, SDs and group sizes. A row marked "pinned" holds
 // an adjusted, model-based or printed effect and is held to the reviewed source
 // record. See docs/ra-verification-queue.md for the checks awaiting human review.
 const decemberKeys = new Set(additions.papers.map(item => item.paper_key));
 const decemberRows = estimates.filter(item => decemberKeys.has(item.paper_key));
-check(additions.papers.length === 17 && decemberRows.length === 69 &&
-  decemberRows.filter(item => Number.isFinite(item.effect_size_sd)).length === 66 &&
+check(additions.papers.length === 21 && decemberRows.length === 84 &&
+  decemberRows.filter(item => Number.isFinite(item.effect_size_sd)).length === 75 &&
   decemberRows.filter(item => item.is_subgroup === true).length === 8,
   "December 2026 additions: study, row, standardized-effect or secondary-row counts changed");
 let recomputed = 0;
@@ -380,19 +382,33 @@ for (const source of additions.papers) {
     }
   }
 }
-check(recomputed === 44, "December 2026 additions: 44 rows are recomputed from printed means and SDs");
+check(recomputed === 53, "December 2026 additions: 53 rows are recomputed from printed means and SDs");
 const decemberDefault = filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) })
   .filter(item => decemberKeys.has(item.paper_key));
 check(decemberDefault.every(item => item.comparison_type === "ai_vs_bau" && item.is_subgroup !== true),
   "December 2026 additions: only main AI-versus-business-as-usual rows enter the default view");
-check(decemberRows.filter(item => item.comparison_type === "ai_bundled").length === 10 &&
-  ["ali_etal_2025", "gu_etal_2026", "yang_etal_2026", "veng_and_rutherford_2026"].every(key =>
+check(decemberRows.filter(item => item.comparison_type === "ai_bundled").length === 11 &&
+  ["ali_etal_2025", "gu_etal_2026", "yang_etal_2026", "veng_and_rutherford_2026", "zhao_etal_2026"].every(key =>
     decemberRows.filter(item => item.paper_key === key).every(item => item.comparison_type === "ai_bundled")),
-  "Ali, Gu, Yang (2026) and Veng test AI together with another change: all their rows are ai_bundled");
+  "Ali, Gu, Yang (2026), Veng and Zhao test AI together with another change: all their rows are ai_bundled");
 check(decemberRows.filter(item => item.paper_key === "hahn_etal_2026").every(item => !isPoolableEstimate(item)) &&
   decemberRows.filter(item => item.paper_key === "wang_etal_2026" && item.outcome_timing === "delayed")
     .every(item => item.effect_size_sd === null),
   "Hahn rows have no SE, and the Wang (2026) exam rows have no standardized effect");
+// The four studies of release 2026-12-23.5. Asher: neither the paper nor its
+// preregistration names a primary score, so the three posttest scores are main
+// rows for each of three pairs of arms. Yan, Zhao and Kumar (2024) print no SD
+// of the test score, so their rows carry a raw difference only.
+const asherRows = decemberRows.filter(item => item.paper_key === "asher_etal_2026");
+check(asherRows.length === 9 && asherRows.filter(item => item.comparison_type === "ai_vs_bau").length === 6 &&
+  asherRows.filter(item => item.comparison_type === "ai_design").length === 3 &&
+  asherRows.every(item => item.is_subgroup !== true && isPoolableEstimate(item)),
+  "Asher: three posttest scores for three pairs of arms, all main rows with a standardized effect");
+const rawOnlyKeys = ["yan_etal_2025", "zhao_etal_2026", "kumar_etal_2024"];
+check(rawOnlyKeys.map(key => decemberRows.filter(item => item.paper_key === key).length).join() === "3,1,2" &&
+  decemberRows.filter(item => rawOnlyKeys.includes(item.paper_key))
+    .every(item => item.effect_size_sd === null && item.se === null && item.is_subgroup !== true),
+  "Yan, Zhao and Kumar (2024): six main rows without a standardized effect");
 
 // Asirvatham: Appendix Tables A.7, A.9-A.11, August 2026 PDF.
 const asirvatham = estimates.filter(e => e.paper_key === "asirvatham_etal_2026");

@@ -31,6 +31,10 @@ Confirm the distinction between the 1,053-student regression sample and each con
 
 | Paper | Added | By | Status |
 | --- | --- | --- | --- |
+| Asher et al. (2026), Turning Errors into Successes: Designing LLM Tutoring Around Scaffolded Error Correction | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Yan et al. (2025), The effects of generative AI agents and scaffolding on enhancing students' comprehension of visual learning analytics | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Zhao et al. (2026), Scaffolded AI-Supported Problem-Based Learning for Medical Interns: Exploratory Retrospectively Registered Randomized Controlled Evaluation With a Voluntary Feasibility Follow-Up | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Kumar et al. (2024), Supporting Self-Reflection at Scale with Large Language Models: Insights from Randomized Field Experiments in Classrooms | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
 | Stadler et al. (2024), Cognitive ease at a cost: LLMs reduce mental effort but compromise depth in student scientific inquiry | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
 | Akgun and Toker (2025), Short-Term Gains, Long-Term Gaps: The Impact of GenAI and Search Technologies on Retention | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
 | Kosar et al. (2024), Computer Science Education in ChatGPT Era: Experiences from an Experiment in a Programming Course for Novice Programmers | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
@@ -62,7 +66,59 @@ Confirm the distinction between the 1,053-student regression sample and each con
 
 ### What to check for each new paper
 
-Every record for the October 2026 papers carries this sentence in its provenance notes, with its own extraction date (2026-10-03 or 2026-10-05): "Extracted and checked by Claude (model) against the linked PDF on 2026-10-03; not yet verified by a human research assistant." The checks below are the ones a person should do before that sentence is removed. The Wen et al. (2026) records carry the same sentence with the date 2026-11-24. The records of the 17 studies added on December 23, 2026 carry it with the date 2026-12-23. For the three studies with no hosted copy, the sentence names "the source PDF" in place of "the linked PDF". For Veng and Rutherford (2026), it names "the publisher's HTML full text": the two readers worked from that page, and release `2026-12-23.4` added the PDF.
+Every record for the October 2026 papers carries this sentence in its provenance notes, with its own extraction date (2026-10-03 or 2026-10-05): "Extracted and checked by Claude (model) against the linked PDF on 2026-10-03; not yet verified by a human research assistant." The checks below are the ones a person should do before that sentence is removed. The Wen et al. (2026) records carry the same sentence with the date 2026-11-24. The records of the 21 studies added on December 23, 2026 carry it with the date 2026-12-23 (17 studies with release `2026-12-23.3` and four with release `2026-12-23.5`). For the three studies with no hosted copy, the sentence names "the source PDF" in place of "the linked PDF". For Veng and Rutherford (2026), it names "the publisher's HTML full text": the two readers worked from that page, and release `2026-12-23.4` added the PDF.
+
+The four studies below entered with release `2026-12-23.5`: Asher et al. (2026), Yan et al. (2025), Zhao et al. (2026) and Kumar et al. (2024). The process and the source record are the same as for the 17 studies that follow them. Three of the four have no standardized effect, because their papers do not print the SDs that a standardized effect needs. Each list gives the checks that the two readers left for a person. Page numbers are PDF pages unless the item says otherwise.
+
+**Asher et al. (2026).** Estimates `asher_etal_2026__est199` to `asher_etal_2026__est207` (9 rows). Local PDF `Asher et al (2026) - LLM Tutoring Around Scaffolded Error Correction.pdf`. Source: arXiv preprint 2611.20061, version 1 (15 November 2026), with the Supplementary Material in the same file (PDF pp. 41-52). The PDF prints the date and no journal, preprint server, arXiv identifier or DOI. The identifier and the version come from the arXiv record, and the file has the same SHA-256 as the PDF of version 1 that arXiv served on 2026-12-23. Page rule for this file: printed page = PDF page minus 2 for PDF pp. 3-40. PDF pp. 1-2 and 41-52 carry no printed page number.
+
+1. Table S2, PDF p. 43, row 4: correct-answer 0.41 (SD 0.37, n = 101), personalized 0.42 (SD 0.39, n = 100), Socratic 0.54 (SD 0.36, n = 99). Row 5 (pretest-aligned): 0.66 (0.45), 0.60 (0.48), 0.66 (0.45). Row 6 (challenge): 0.46 (0.41), 0.36 (0.41), 0.42 (0.40).
+2. Table S3, PDF p. 44, and the contrast weights on PDF p. 18: confirm that the paper prints no test for any of the three pairs entered here.
+3. Participants, PDF pp. 9-10: 470 screened out for a correct answer, 10 excluded for the keystroke check, 5 excluded for finishing in under 6 minutes, 400 in the final sample.
+4. Data repository named on PDF p. 1 (https://github.com/the-oak-lab/scaffolded-error-correction): compute the arm means and SDs with more decimals, because rounding moves d by up to about 0.04.
+5. Preregistration named on PDF p. 1 (https://osf.io/vfa6w): confirm that it names no primary posttest score (it says that near and far transfer are examined separately), and compare its exclusion rules with the two rules of PDF p. 10 (the keystroke-based check and the 6-minute limit). Claude read the registration on the OSF site on 2026-12-23 and found no primary score and no 6-minute rule in it.
+6. Data repository: check whether the 15 excluded participants and those who left early are recorded by arm, because the paper gives only the final arm sizes (PDF p. 10).
+7. Posttest conditions, PDF p. 16: confirm that the paper says nothing about supervision, calculators, AI or other help during the test.
+8. Source of the PDF: arXiv 2611.20061, version 1 of 15 November 2026, with the license CC BY 4.0 on the arXiv record. The PDF prints none of these, so confirm them on the arXiv page.
+9. Data repository named on PDF p. 1: check which responses the keystroke-based check for AI-assisted cheating covered (practice, chat or posttest), because PDF p. 10 does not say.
+
+**Yan et al. (2025).** Estimates `yan_etal_2025__est208` to `yan_etal_2025__est210` (3 rows). Local PDF `Yan et al (2025) - GenAI Agents and Scaffolding for Visual Learning Analytics.pdf`. Source: Published journal article (Elsevier typeset version): Computers & Education 234 (2025) 105322. DOI https://doi.org/10.1016/j.compedu.2025.105322. Received 16 November 2024; received in revised form 8 April 2025; accepted 10 April 2025; available online 26 April 2025 (p. 1). No issue number is printed. PDF page numbers equal the printed page numbers.
+
+1. Check the omnibus test on p. 16: H(2) = 10.62, n = 117, p = .005, eta squared = 0.08.
+2. Check the two pairwise tests on p. 16: proactive vs storytelling U = 967.5, p = .007, r = 0.30, and proactive vs passive U = 1119.0, p = .003, r = 0.31.
+3. Check the post-intervention medians and IQRs on p. 16: proactive 6.0 (1.0), passive 5.0 (2.0), storytelling 5.0 (2.0).
+4. Confirm on pp. 15-17 that the paper prints no mean or SD for the post-intervention score and no pairwise test for passive agents against storytelling.
+5. Check the sample on pp. 12-13: 141 responses, 24 excluded for incomplete writing tasks, 117 analyzed, with 36, 41 and 40 by arm and no exclusions by arm.
+6. Check the test conditions on p. 11: the support was removed in the post-intervention phase, and the questions were answered in Qualtrics without any form of support.
+7. Check the regression on p. 16 (β = 0.55, SE = 0.25, t = 2.52, p = 0.013, F(5, 93) = 7.11) and the outlier removal on p. 14.
+8. Decide the learning domain: the test measures reading of data charts about a nursing simulation (Table 2, p. 21), and this record uses Mixed.
+9. Check the participants on p. 13: 77 undergraduate, 21 graduate, 13 vocational and 6 doctoral students, and the regions 51, 28, 25, 5, 4 and 4.
+10. Confirm on p. 11 and in Fig. 6 (p. 10) that random assignment came after the pre-intervention task and its questions.
+
+**Zhao et al. (2026).** Estimate `zhao_etal_2026__est211`. Local PDF `Zhao, Wu et al (2026) - Scaffolded AI-Supported PBL for Medical Interns.pdf`. Source: JMIR Medical Education 2026, vol. 12, article e95039. Submitted 10.Mar.2026; final revised version received 03.Aug.2026; accepted 11.Aug.2026; published 03.Sep.2026 (p. 15). DOI 10.2196/95039 (pp. 2, 15). URL https://mededu.jmir.org/2026/1/e95039. No issue number is printed in the citation. PDF page numbers and printed page numbers are the same (1 to 15).
+
+1. Results, p. 7, and abstract, p. 1: posttest median difference 8.25 (95% CI 6.60 to 11.60), P = .001, Cliff's delta 0.506 (95% CI 0.21 to 0.76).
+2. Results, p. 7: gain difference 6.60 (95% CI 1.60 to 14.95), P = .01, pretest P = .56, and control median gain 6.70 (95% CI 0.10 to 10.05), P = .006.
+3. All pages and Figure 4, p. 7: confirm that no mean, SD or posttest median of the test scores is printed by arm.
+4. Arm sizes: 26 and 26 randomized, all 52 analyzed as assigned (p. 6 and Figure 3, p. 7).
+5. Study Design, p. 5: the 40-minute orientation went only to the MAPLE-CR group, and the self-study session lasted 2 hours.
+6. AI during the test: open Checklist 1 and Multimedia Appendix 3, which are linked on p. 13 and are not in the PDF, and look for the room, the supervision and the access to MAPLE-CR or other AI during the posttest.
+7. Registration: ChiCTR2500115799 was registered on December 31, 2025 (p. 6), and the experiment took place on December 19, 2025 (p. 5).
+8. Estimator: ask the authors for arm means and SDs and for the estimator behind 8.25, because the abstract names Hodges-Lehmann (p. 1) and the Results say only "between-group median difference" (p. 7).
+9. Multimedia Appendix 4 ("Additional experimental and follow-up results", linked on p. 13) is not in the PDF: open it and look for means, SDs or medians of the test scores by arm.
+10. Data Availability, p. 12: the authors offer the deidentified data on reasonable request, so ask the corresponding author for the pretest and posttest scores by arm.
+
+**Kumar et al. (2024).** Estimates `kumar_etal_2024__est212` to `kumar_etal_2024__est213` (2 rows). Local PDF `Kumar et al (2024) - Self-Reflection at Scale with Large Language Models - arXiv Preprint.pdf`. Source: arXiv preprint, stamp on PDF p. 1: "arXiv:2406.07571v1 [cs.CY] 1 Jun 2024" (version 1). The running header on pp. 2-13 reads "Preprint, February 2024, Toronto". No journal, conference or DOI of the paper itself is printed. The PDF pages carry no printed page numbers, so every page reference in this record is a PDF page. The paper was later published in the Proceedings of the Eleventh ACM Conference on Learning @ Scale (DOI 10.1145/3657604.3662042, pp. 86-97, named in the arXiv record and in Crossref). That version was not read, and its numbers can differ.
+
+1. Section 4.2.1, p. 9: check the means 68.30 (questionnaire), 66.91 (chatbot) and 62.25 (slides), and the test F(2, 105) = 0.94, p = 0.394, Eta2 = 0.02.
+2. Section 4.2.1 and Figure 5, p. 9: confirm that the paper prints no standard deviations, no arm sizes and no pairwise tests, and that the caption does not define the error bars.
+3. Section 4.1.2, p. 9: check 1068 enrolled students and 112 students who clicked the link.
+4. Pages 2, 8 and 9: compare the two versions of when the random assignment happened.
+5. Section 4.1, p. 8: confirm the words "offline proctored exam" and that the paper says nothing about AI access at the exam.
+6. Appendix A.2, p. 13, and Section 4.1.1, p. 9: compare the date of use (April 2023) with the semester of the study (Fall 2023).
+7. Ask the authors for the SD and the number of exam scores of each arm in Study 2, because the paper does not print them (p. 9).
+8. Page 1: confirm the arXiv identifier and version. The PDF prints no license, and the arXiv record gives CC BY 4.0 (read by Claude on 2026-12-23), so confirm the license on the arXiv page.
+9. Section 4, p. 8: confirm the sentence "Unlike the first study, no LLM tutor support was available to complete the tasks" and that the paper does not mention public AI tools during the assignment.
 
 The 17 studies below entered with release `2026-12-23.3`. One Claude agent extracted each study, and a second Claude agent checked every value against the source. The source record is `code/sources/additions-2026-12.json`. Each list gives the checks that the two readers left for a person. Page numbers are PDF pages unless the item says otherwise.
 

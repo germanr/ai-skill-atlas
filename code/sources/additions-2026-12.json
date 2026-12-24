@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "Seventeen studies entered on December 23, 2026. One Claude agent extracted each study from its source, and a second Claude agent checked the extraction against the source. No human research assistant has verified these records. The builder registers the studies from this file and checks the appended workbook rows against it. 'derivation' says how each stored effect was obtained: 'means' (Cohen's d from the printed arm means, SDs and group sizes in 'printed'), 'pinned' (an adjusted, model-based or printed effect; see the derivation notes in src/evidence_metadata.json), or 'raw_only' (no standardized effect).",
+  "description": "Twenty-one studies entered on December 23, 2026: seventeen with release 2026-12-23.3 and four with release 2026-12-23.5 (Asher et al. 2026, Yan et al. 2025, Zhao et al. 2026 and Kumar et al. 2024). One Claude agent extracted each study from its source, and a second Claude agent checked the extraction against the source. No human research assistant has verified these records. The builder registers the studies from this file and checks the appended workbook rows against it. 'derivation' says how each stored effect was obtained: 'means' (Cohen's d from the printed arm means, SDs and group sizes in 'printed'), 'pinned' (an adjusted, model-based or printed effect; see the derivation notes in src/evidence_metadata.json), or 'raw_only' (no standardized effect).",
   "extraction_date": "2026-12-23",
   "papers": [
     {
@@ -2321,6 +2321,516 @@
           "subgroup": null,
           "derivation": "pinned",
           "learning_domain": "Language"
+        }
+      ]
+    },
+    {
+      "paper_name": "Asher et al. (2026)",
+      "paper_key": "asher_etal_2026",
+      "design_class": "online_rct",
+      "paper_metadata": {
+        "authors_full": "Michael W. Asher, Meng Cao, Paulo F. Carvalho",
+        "venue": "arXiv preprint 2611.20061 (v1, November 2026)",
+        "country": "USA",
+        "country_emoji": "🇺🇸",
+        "population_category": "Adults general",
+        "lab_vs_field": "Online",
+        "incentives": "$4 for the full session of about 20 minutes, and $1 for those who answered the screening question correctly and did not continue. No performance-based payment is reported",
+        "learning_domain_primary": "Math",
+        "summary": "An online RCT with 400 adults in the United States compares four kinds of feedback after practice problems on constraint equations: the correct answer, a fixed explanation that Gemini 3.5 Flash wrote in advance, a personalized explanation by Gemini 3.5 Flash, and a Socratic chat with Gemini 3.5 Flash. The Socratic group scored about 0.36 SD above correct-answer feedback and 0.32 SD above personalized explanations on three practice-aligned posttest questions, and neither AI arm scored above correct-answer feedback on the pretest-aligned question or the challenge question.",
+        "image_keywords": "online math practice, constraint equations, fence diagram, AI tutor chat, adult learners",
+        "pdf_filename": "Asher et al (2026) - LLM Tutoring Around Scaffolded Error Correction.pdf"
+      },
+      "corrections": {
+        "pdf_url": "https://arxiv.org/abs/2611.20061",
+        "n_total": 400,
+        "quality_flags": "Four-arm online RCT with individual assignment. The nine rows cover three posttest scores and three pairs of arms. The paper and its preregistration name no primary score. Correct-answer feedback has no AI content, so its six comparisons are coded as AI versus business as usual. The three Socratic versus personalized rows have AI in both arms and are coded as AI design. The explanatory arm has no row, because the atlas has not decided how to code fixed text that a language model wrote in advance. Scorers were blind to condition. All rows share participants. Practice time differed by arm. Numbers extracted by Claude from the arXiv preprint (v1) on 2026-12-23; not yet verified by a human research assistant."
+      },
+      "summary": {
+        "setup": "Randomized controlled trial with adults in the United States recruited on Prolific. Only people who failed a screening question on constraint equations continued. The final sample has 400 participants with a mean age of 39.6. In one online session, all participants attempted the same three practice problems about fences, and the arms differed only in the feedback. The correct-answer group (101) saw whether the equation was right and the correct equation. The explanatory group (100) also saw a fixed explanation and a diagram, made in advance by Gemini 3.5 Flash and Claude Opus 5. The personalized group (100) saw the same content and, after an error, a short explanation of that error written in real time by Gemini 3.5 Flash. The Socratic group (99) chatted with a Gemini 3.5 Flash tutor that withheld the answer, asked scaffolded questions, and confirmed and explained a correct equation. Participants then completed a questionnaire and, immediately after it, a five-item posttest without feedback.",
+        "empirical_strategy": "The authors randomly assigned individuals to four arms and preregistered the study (https://osf.io/vfa6w). The outcomes are three posttest scores, each a share of possible points with partial credit: three practice-aligned questions (near transfer), one pretest-aligned question and one challenge question (both far transfer). Two research team members who were blind to condition scored all responses, with 98 percent agreement. The authors regress each outcome on three planned contrasts, the pretest score and their interactions. These contrasts pool arms, so the paper prints no test for the pairs entered here. The atlas computes Cohen's d from the printed arm means and SDs with the pooled SD of the two arms, and the SE from the large-sample formula.",
+        "key_results": "On the practice-aligned questions the mean share of points was 0.54 with Socratic tutoring, 0.42 with personalized explanations and 0.41 with correct-answer feedback. On the pretest-aligned question the means were 0.66, 0.60 and 0.66, and on the challenge question 0.42, 0.36 and 0.46. The explanatory arm, which has no row, scored 0.48, 0.64 and 0.41 on the three scores. The Socratic group scored 0.24 SD above the two explanation-only groups combined on the practice-aligned questions (t(392) = 1.98, p = .048). No contrast was significant on the other two questions (p = .185 or higher). The paper prints no test for the pairs of arms entered here. The Socratic session took 13.3 minutes, against 6.8 minutes with correct-answer feedback and 7.3 minutes with personalized explanations. The test came right after one short session, two of the three scores rest on one question each, and the paper reports neither supervision of the test nor exclusions by arm."
+      },
+      "source": {
+        "document": "Asher et al (2026) - LLM Tutoring Around Scaffolded Error Correction.pdf",
+        "url": "https://arxiv.org/abs/2611.20061",
+        "hosted": true,
+        "pdf_sha256": "acf9f19eb0cdd6e06847c13c2a2c1a6511b13f6bfdb3a74501e644ee267c709b"
+      },
+      "estimates": [
+        {
+          "estimate_id": "asher_etal_2026__est199",
+          "row_id": "practice_socratic_vs_correct",
+          "outcome": "Three practice-aligned posttest questions (near transfer), more difficult versions of the three practice problems, taken online in the same session after a questionnaire. Share of possible points (0 to 1), with 3 points per question and partial credit of 1 or 2 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": 0.3561,
+          "se": 0.1425,
+          "ci_lower": 0.0767,
+          "ci_upper": 0.6355,
+          "n_total": 200,
+          "n_treatment": 99,
+          "n_control": 101,
+          "study_label": "Asher et al., practice-aligned posttest (Socratic AI tutor vs correct-answer feedback)",
+          "comparison_type": "ai_vs_bau",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.54,
+            "sd_t": 0.36,
+            "n_t": 99,
+            "mean_c": 0.41,
+            "sd_c": 0.37,
+            "n_c": 101
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est200",
+          "row_id": "practice_personalized_vs_correct",
+          "outcome": "Three practice-aligned posttest questions (near transfer), more difficult versions of the three practice problems, taken online in the same session after a questionnaire. Share of possible points (0 to 1), with 3 points per question and partial credit of 1 or 2 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": 0.0263,
+          "se": 0.1411,
+          "ci_lower": -0.2502,
+          "ci_upper": 0.3028,
+          "n_total": 201,
+          "n_treatment": 100,
+          "n_control": 101,
+          "study_label": "Asher et al., practice-aligned posttest (personalized AI explanation vs correct-answer feedback)",
+          "comparison_type": "ai_vs_bau",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.42,
+            "sd_t": 0.39,
+            "n_t": 100,
+            "mean_c": 0.41,
+            "sd_c": 0.37,
+            "n_c": 101
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est201",
+          "row_id": "practice_socratic_vs_personalized",
+          "outcome": "Three practice-aligned posttest questions (near transfer), more difficult versions of the three practice problems, taken online in the same session after a questionnaire. Share of possible points (0 to 1), with 3 points per question and partial credit of 1 or 2 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": 0.3197,
+          "se": 0.1427,
+          "ci_lower": 0.04,
+          "ci_upper": 0.5993,
+          "n_total": 199,
+          "n_treatment": 99,
+          "n_control": 100,
+          "study_label": "Asher et al., practice-aligned posttest (Socratic AI tutor vs personalized AI explanation)",
+          "comparison_type": "ai_design",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.54,
+            "sd_t": 0.36,
+            "n_t": 99,
+            "mean_c": 0.42,
+            "sd_c": 0.39,
+            "n_c": 100
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est202",
+          "row_id": "pretest_socratic_vs_correct",
+          "outcome": "One pretest-aligned posttest question (far transfer), a fence with a missing side. It has the objective of the screening pretest, which the practice session did not teach. Taken online in the same session after a questionnaire. Share of the 3 possible points (0 to 1) with partial credit of 1 or 2 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": 0.0,
+          "se": 0.1414,
+          "ci_lower": -0.2772,
+          "ci_upper": 0.2772,
+          "n_total": 200,
+          "n_treatment": 99,
+          "n_control": 101,
+          "study_label": "Asher et al., pretest-aligned posttest item (Socratic AI tutor vs correct-answer feedback)",
+          "comparison_type": "ai_vs_bau",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.66,
+            "sd_t": 0.45,
+            "n_t": 99,
+            "mean_c": 0.66,
+            "sd_c": 0.45,
+            "n_c": 101
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est203",
+          "row_id": "pretest_personalized_vs_correct",
+          "outcome": "One pretest-aligned posttest question (far transfer), a fence with a missing side. It has the objective of the screening pretest, which the practice session did not teach. Taken online in the same session after a questionnaire. Share of the 3 possible points (0 to 1) with partial credit of 1 or 2 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": -0.129,
+          "se": 0.1412,
+          "ci_lower": -0.4058,
+          "ci_upper": 0.1478,
+          "n_total": 201,
+          "n_treatment": 100,
+          "n_control": 101,
+          "study_label": "Asher et al., pretest-aligned posttest item (personalized AI explanation vs correct-answer feedback)",
+          "comparison_type": "ai_vs_bau",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.6,
+            "sd_t": 0.48,
+            "n_t": 100,
+            "mean_c": 0.66,
+            "sd_c": 0.45,
+            "n_c": 101
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est204",
+          "row_id": "pretest_socratic_vs_personalized",
+          "outcome": "One pretest-aligned posttest question (far transfer), a fence with a missing side. It has the objective of the screening pretest, which the practice session did not teach. Taken online in the same session after a questionnaire. Share of the 3 possible points (0 to 1) with partial credit of 1 or 2 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": 0.1289,
+          "se": 0.1419,
+          "ci_lower": -0.1492,
+          "ci_upper": 0.4071,
+          "n_total": 199,
+          "n_treatment": 99,
+          "n_control": 100,
+          "study_label": "Asher et al., pretest-aligned posttest item (Socratic AI tutor vs personalized AI explanation)",
+          "comparison_type": "ai_design",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.66,
+            "sd_t": 0.45,
+            "n_t": 99,
+            "mean_c": 0.6,
+            "sd_c": 0.48,
+            "n_c": 100
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est205",
+          "row_id": "challenge_socratic_vs_correct",
+          "outcome": "One challenge posttest question (far transfer) that combines several objectives: a fence with two missing sides, different costs per foot and a gate. Taken online in the same session after a questionnaire. Share of the 4 possible points (0 to 1) with partial credit of 1 to 3 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": -0.0987,
+          "se": 0.1415,
+          "ci_lower": -0.3761,
+          "ci_upper": 0.1786,
+          "n_total": 200,
+          "n_treatment": 99,
+          "n_control": 101,
+          "study_label": "Asher et al., challenge posttest item (Socratic AI tutor vs correct-answer feedback)",
+          "comparison_type": "ai_vs_bau",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.42,
+            "sd_t": 0.4,
+            "n_t": 99,
+            "mean_c": 0.46,
+            "sd_c": 0.41,
+            "n_c": 101
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est206",
+          "row_id": "challenge_personalized_vs_correct",
+          "outcome": "One challenge posttest question (far transfer) that combines several objectives: a fence with two missing sides, different costs per foot and a gate. Taken online in the same session after a questionnaire. Share of the 4 possible points (0 to 1) with partial credit of 1 to 3 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": -0.2439,
+          "se": 0.1416,
+          "ci_lower": -0.5214,
+          "ci_upper": 0.0336,
+          "n_total": 201,
+          "n_treatment": 100,
+          "n_control": 101,
+          "study_label": "Asher et al., challenge posttest item (personalized AI explanation vs correct-answer feedback)",
+          "comparison_type": "ai_vs_bau",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.36,
+            "sd_t": 0.41,
+            "n_t": 100,
+            "mean_c": 0.46,
+            "sd_c": 0.41,
+            "n_c": 101
+          },
+          "se_from_printed": true
+        },
+        {
+          "estimate_id": "asher_etal_2026__est207",
+          "row_id": "challenge_socratic_vs_personalized",
+          "outcome": "One challenge posttest question (far transfer) that combines several objectives: a fence with two missing sides, different costs per foot and a gate. Taken online in the same session after a questionnaire. Share of the 4 possible points (0 to 1) with partial credit of 1 to 3 points, scored by two members of the research team blind to condition",
+          "outcome_timing": "immediate",
+          "effect_size_sd": 0.1481,
+          "se": 0.142,
+          "ci_lower": -0.1301,
+          "ci_upper": 0.4264,
+          "n_total": 199,
+          "n_treatment": 99,
+          "n_control": 100,
+          "study_label": "Asher et al., challenge posttest item (Socratic AI tutor vs personalized AI explanation)",
+          "comparison_type": "ai_design",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "means",
+          "printed": {
+            "mean_t": 0.42,
+            "sd_t": 0.4,
+            "n_t": 99,
+            "mean_c": 0.36,
+            "sd_c": 0.41,
+            "n_c": 100
+          },
+          "se_from_printed": true
+        }
+      ]
+    },
+    {
+      "paper_name": "Yan et al. (2025)",
+      "paper_key": "yan_etal_2025",
+      "design_class": "online_rct",
+      "paper_metadata": {
+        "authors_full": "Lixiang Yan, Roberto Martinez-Maldonado, Yueqiao Jin, Vanessa Echeverria, Mikaela Milesi, Jie Fan, Linxuan Zhao, Riordan Alfredo, Xinyu Li, Dragan Gašević",
+        "venue": "Computers & Education, 234, 105322",
+        "country": "Global",
+        "country_emoji": "🌍",
+        "population_category": "University (mixed)",
+        "lab_vs_field": "Online",
+        "incentives": "Participants were compensated £8 (p. 10). No performance-based payment is reported.",
+        "learning_domain_primary": "Mixed",
+        "summary": "An online RCT with 117 health, medical and nursing students compares two GPT-4o chat agents, one passive and one proactive, with annotated charts (data storytelling) as support for reading learning analytics charts. After the support was removed, the median score on six questions was 6.0 with the proactive agent and 5.0 in each of the other two arms (Mann-Whitney p = .007 against data storytelling and p = .003 against the passive agent).",
+        "image_keywords": "data visualisation, learning analytics dashboard, AI chatbot, nursing simulation, online experiment",
+        "pdf_filename": "Yan et al (2025) - GenAI Agents and Scaffolding for Visual Learning Analytics.pdf"
+      },
+      "corrections": {
+        "pdf_url": "https://doi.org/10.1016/j.compedu.2025.105322",
+        "n_total": 117,
+        "quality_flags": "Three-arm online RCT with individual random assignment and a pre-intervention, intervention and post-intervention phase. Data storytelling gives participants designed support, so the two comparisons with it are coded as AI versus active control. The comparison of the two agents is coded as AI design, because both arms use GPT-4o. The paper does not mention blinding. Known weaknesses: 24 incomplete responses excluded without a count by arm, an immediate six-item test with a ceiling, no reported control for outside help, and no printed means or standard deviations. Numbers extracted by Claude from the journal version of record on 2026-12-23; not yet verified by a human research assistant."
+      },
+      "summary": {
+        "setup": "Randomized controlled trial on Qualtrics and a custom website with higher education students recruited on Prolific. The study was structured to take one hour. Participants analyzed charts about nursing teamwork in a healthcare simulation: a bar chart, a social network and a ward map. They did three writing tasks of 100 to 150 words, one before, one during and one after the intervention. Each task used different data and was followed by six multiple-choice questions with four choices and the option 'I am not sure'. During the second task, 36 participants saw charts with data storytelling elements such as titles and annotations. Another 41 could ask questions to a passive GPT-4o agent. The other 40 worked with a proactive GPT-4o agent that asked scaffolding questions and gave feedback. The third task had no support in any arm. The outcome is the score on the six questions that followed it, in the same session.",
+        "empirical_strategy": "After the first task, participants were randomly assigned to one of three conditions. The paper does not describe the assignment method. The outcome is the correct score on six multiple-choice questions, from 0 to 6, with a correction for guessing. The questions have fixed answers, and the paper does not name a scorer. The authors compare the three arms with a Kruskal-Wallis test and then pairs of arms with Mann-Whitney U tests and the Holm-Bonferroni method. They also run OLS regressions with visualisation literacy and its interactions with the arms. The paper prints medians and interquartile ranges. It prints no arm means or standard deviations for this outcome, so the atlas computes no Cohen's d.",
+        "key_results": "The post-intervention scores differed across arms (H(2) = 10.62, p = .005, eta squared = 0.08). The median was 6.0 (IQR 1.0) with the proactive agent and 5.0 (IQR 2.0) in each other arm. The proactive agent did better than data storytelling (U = 967.5, p = .007, r = 0.30) and the passive agent (U = 1119.0, p = .003, r = 0.31). No test compares the passive agent with data storytelling. Scores on the supported second task did not differ significantly across arms, although the abstract says that the proactive agent's benefits persisted beyond the intervention. Pre-intervention scores and all success times did not differ significantly. An OLS model gives 0.55 (SE 0.25, t = 2.52) for the proactive agent. It implies 99 cases, and the printed coefficient, SE and t do not agree. The test was immediate, and the proactive arm's median equals the maximum. No arm did the second task without support."
+      },
+      "source": {
+        "document": "Yan et al (2025) - GenAI Agents and Scaffolding for Visual Learning Analytics.pdf",
+        "url": "https://doi.org/10.1016/j.compedu.2025.105322",
+        "hosted": true,
+        "pdf_sha256": "ddd5abdca8109766f2e9f400f337e8164d4a0bda53bc0ac28f6c15064b58e6ba"
+      },
+      "estimates": [
+        {
+          "estimate_id": "yan_etal_2025__est208",
+          "row_id": "post_proactive_vs_storytelling",
+          "outcome": "Correct score on six multiple-choice questions about three new charts, answered after the post-intervention writing task with the support removed (0 to 6, corrected for guessing, fixed answers, scorer not named)",
+          "outcome_timing": "immediate",
+          "effect_size_sd": null,
+          "se": null,
+          "ci_lower": null,
+          "ci_upper": null,
+          "n_total": 76,
+          "n_treatment": 40,
+          "n_control": 36,
+          "study_label": "Yan et al., chart comprehension after support (proactive AI agent vs data storytelling)",
+          "comparison_type": "ai_vs_active",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "raw_only"
+        },
+        {
+          "estimate_id": "yan_etal_2025__est209",
+          "row_id": "post_passive_vs_storytelling",
+          "outcome": "Correct score on six multiple-choice questions about three new charts, answered after the post-intervention writing task with the support removed (0 to 6, corrected for guessing, fixed answers, scorer not named)",
+          "outcome_timing": "immediate",
+          "effect_size_sd": null,
+          "se": null,
+          "ci_lower": null,
+          "ci_upper": null,
+          "n_total": 77,
+          "n_treatment": 41,
+          "n_control": 36,
+          "study_label": "Yan et al., chart comprehension after support (passive AI agent vs data storytelling)",
+          "comparison_type": "ai_vs_active",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "raw_only"
+        },
+        {
+          "estimate_id": "yan_etal_2025__est210",
+          "row_id": "post_proactive_vs_passive",
+          "outcome": "Correct score on six multiple-choice questions about three new charts, answered after the post-intervention writing task with the support removed (0 to 6, corrected for guessing, fixed answers, scorer not named)",
+          "outcome_timing": "immediate",
+          "effect_size_sd": null,
+          "se": null,
+          "ci_lower": null,
+          "ci_upper": null,
+          "n_total": 81,
+          "n_treatment": 40,
+          "n_control": 41,
+          "study_label": "Yan et al., chart comprehension after support (proactive vs passive AI agent)",
+          "comparison_type": "ai_design",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "raw_only"
+        }
+      ]
+    },
+    {
+      "paper_name": "Zhao et al. (2026)",
+      "paper_key": "zhao_etal_2026",
+      "design_class": "field_rct",
+      "paper_metadata": {
+        "authors_full": "Zhengqi Zhao, Baijing Wu, Shuyuan Tian, Haigen Hu, Pengyi Hao",
+        "venue": "JMIR Medical Education, 12, e95039",
+        "country": "China",
+        "country_emoji": "🇨🇳",
+        "population_category": "Professional",
+        "lab_vs_field": "Field",
+        "incentives": "Not reported (participation was voluntary, p. 6)",
+        "learning_domain_primary": "Medicine",
+        "summary": "An RCT with 52 first-year medical interns at a teaching hospital in China compares one session with MAPLE-CR, a multi-agent case tutor built on a language model, against self-study of the same case. The MAPLE-CR group scored higher on a 30-item knowledge test right after the session (median difference 8.25 points of 100, 95 percent CI 6.60 to 11.60, P = .001, Cliff's delta 0.506).",
+        "image_keywords": "medical interns, problem-based learning, lung cancer case, multi-agent AI tutor, teaching hospital, China",
+        "pdf_filename": "Zhao, Wu et al (2026) - Scaffolded AI-Supported PBL for Medical Interns.pdf"
+      },
+      "corrections": {
+        "pdf_url": "https://doi.org/10.2196/95039",
+        "n_total": 52,
+        "quality_flags": "Two-arm RCT with individual 1:1 assignment (26 MAPLE-CR, 26 self-study). The row is coded as AI bundled with other support because the AI arm also received a 40-minute orientation, and the paper itself describes the comparison as the effect of the integrated package. Participants knew their arm. Scoring was automatic and used no group information. The registration is retrospective, and the paper reports no prior sample size calculation. The article prints no arm means or SDs, so the entry carries the printed median difference. The interns are hospital trainees, coded as Professional. Numbers extracted by Claude from the journal version of record on 2026-12-23; not yet verified by a human research assistant."
+      },
+      "summary": {
+        "setup": "Randomized controlled trial with 52 first-year postgraduate medical interns at Tongde Hospital in Zhejiang Province, China, on December 19, 2025. All interns took a pretest at the same time in an on-site computer laboratory. The groups then sat in separate classrooms and worked on the same case, a lung mass diagnosed as lung adenocarcinoma. The MAPLE-CR group (26 interns) received a 40-minute orientation to the platform and then worked alone for up to 2 hours with a tutor agent and simulated peer agents. Interns who finished early reviewed the transcript until the session ended. The trial did not use the platform's case recommendation function. The control group (26 interns) studied expert-reviewed materials on the same case for 2 hours and received no orientation. Both groups then took the posttest at the same time. The test was a parallel form with 30 multiple-choice items. Research team members monitored the classrooms and gave no teaching.",
+        "empirical_strategy": "Individual interns were assigned 1:1 with a computer-generated sequence prepared by a researcher not otherwise involved in the trial. Allocation was concealed until the pretest was complete. The outcome is the posttest score, the percentage of correct answers on 30 single-best-answer items, scored automatically against a fixed key. The authors compare the arms with a two-sided Mann-Whitney U test and report a median difference and Cliff's delta. They repeat the comparison for the pretest-to-posttest gain. All 52 interns are analyzed as assigned. The trial was registered on December 31, 2025, 12 days after the experiment. The registration named broad outcome domains related to clinical reasoning ability and knowledge mastery. The authors describe the analyses as exploratory or descriptive.",
+        "key_results": "The MAPLE-CR group scored higher on the posttest than the self-study group. The median difference is 8.25 points of 100 (95 percent CI 6.60 to 11.60, Mann-Whitney P = .001). Cliff's delta is 0.506 (95 percent CI 0.21 to 0.76). The median difference in gains is 6.60 points (95 percent CI 1.60 to 14.95, P = .01). Pretest scores did not differ significantly (P = .56). The self-study group also improved, with a median gain of 6.70 points (P = .006). In a follow-up without a control group, 18 MAPLE-CR interns had median gains of 13.40 to 20.00 points within a session. The article prints no mean, standard deviation or median of the test scores by arm. Only the MAPLE-CR group received the 40-minute orientation, so total structured time differed. The study covers one case, one hospital and one immediate test. The authors did no prior sample size calculation, and they registered the trial after they ran it."
+      },
+      "source": {
+        "document": "Zhao, Wu et al (2026) - Scaffolded AI-Supported PBL for Medical Interns.pdf",
+        "url": "https://doi.org/10.2196/95039",
+        "hosted": true,
+        "pdf_sha256": "2b00509e21d854f117a9efb7732ab50081840b7246658fa49a6e9aa5c57fdfa9"
+      },
+      "estimates": [
+        {
+          "estimate_id": "zhao_etal_2026__est211",
+          "row_id": "post_maple_vs_selfstudy",
+          "outcome": "Knowledge posttest right after the session (30 single-best-answer multiple-choice items, a parallel form of the pretest, percentage of correct answers from 0 to 100, scored automatically against a fixed answer key)",
+          "outcome_timing": "immediate",
+          "effect_size_sd": null,
+          "se": null,
+          "ci_lower": null,
+          "ci_upper": null,
+          "n_total": 52,
+          "n_treatment": 26,
+          "n_control": 26,
+          "study_label": "Zhao et al., knowledge posttest (MAPLE-CR tutor with orientation vs self-study)",
+          "comparison_type": "ai_bundled",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "raw_only"
+        }
+      ]
+    },
+    {
+      "paper_name": "Kumar et al. (2024)",
+      "paper_key": "kumar_etal_2024",
+      "design_class": "field_rct",
+      "paper_metadata": {
+        "authors_full": "Harsh Kumar, Ruiwei Xiao, Benjamin Lawson, Ilya Musabirov, Jiakai Shi, Xinyuan Wang, Huayin Luo, Joseph Jay Williams, Anna Rafferty, John Stamper, Michael Liut",
+        "venue": "ACM L@S 2024 (DOI 10.1145/3657604.3662042)",
+        "country": "Canada",
+        "country_emoji": "🇨🇦",
+        "population_category": "Undergraduate",
+        "lab_vs_field": "Field",
+        "incentives": "Not reported for Study 2. The reflection activity was optional",
+        "learning_domain_primary": "Coding",
+        "summary": "A three-arm RCT in a first-year programming course in Canada compares reflection with a GPT-3.5 chatbot, a reflection questionnaire, and a review of key lecture slides among 112 students who opened an optional activity. Two weeks later, mean exam scores were 66.91 (chatbot), 68.30 (questionnaire) and 62.25 (slides), and the three arms did not differ significantly (p = 0.394).",
+        "image_keywords": "programming students, Python assignment, self-reflection, chatbot, lecture slides, Canada",
+        "pdf_filename": "Kumar et al (2024) - Self-Reflection at Scale with Large Language Models - arXiv Preprint.pdf"
+      },
+      "corrections": {
+        "pdf_url": "https://arxiv.org/abs/2406.07571",
+        "n_total": 112,
+        "quality_flags": "Three-arm RCT in a course. Students reflected with a chatbot, reflected in a questionnaire, or reviewed lecture slides. Both comparison arms did a study activity on the same topic without AI, so both rows are AI versus active control. The rows share the chatbot arm, so they are not independent. The paper does not report blinding. Study 1 has no row, because every student in it had access to a language-model tutor for the assignment, and its contrast is reflection with a language model against no reflection. The proceedings version (Learning at Scale 2024) was not read. Numbers extracted by Claude from the arXiv preprint (v1) on 2026-12-23; not yet verified by a human research assistant."
+      },
+      "summary": {
+        "setup": "This entry covers Study 2 of the paper. The study took place in an introduction to computer programming course at a research-intensive institution in Canada in Fall 2023. In week 9, students programmed four Python functions on file input/output and nested lists. The course gave them no language-model tutor for this task, and the paper does not say whether they used public AI tools. The assignment document ended with a link to an optional reflection activity. Of 1068 enrolled students, 112 opened it. One group reflected in a chat with a GPT-3.5-Turbo chatbot. The chatbot asked about prior knowledge, the implications of the concepts, and the challenges of the assignment. A second group answered three open-ended questions on the same themes in a web form. A third group reviewed key slides from the lecture. Two weeks later, students attempted similar problems in an offline proctored exam. Students also rated their confidence before and after the activity.",
+        "empirical_strategy": "The study randomly assigned students to one of three activities. The paper says in two places that this happened when a student opened the link (pp. 2 and 8), and in one place that it happened at the beginning of the assignment (p. 9). The analysis includes only the students who opened the link. The outcome is the score on the assignment topic in a proctored exam two weeks later. The paper does not say who scored the exam. The authors compare the three arms with one omnibus F test. They print each arm mean and no standard deviations, arm sizes or pairwise tests. The atlas therefore enters the raw difference of the printed means and no standardized effect.",
+        "key_results": "The mean exam score was 66.91 in the chatbot group, 68.30 in the questionnaire group and 62.25 in the slides group. The three groups did not differ significantly (F(2, 105) = 0.94, p = 0.394, eta squared = 0.02). The degrees of freedom imply 108 exam scores from the 112 participants. The authors found no change in self-confidence. The paper prints no standard deviations or arm sizes, and it does not define the error bars in its figure, so the precision of each comparison cannot be stated. Only 10.48 percent of the enrolled students opened the activity, and they chose to do so. The abstract says that both reflection groups performed better than the slides group, while the results section calls this difference \"apparent (but not significant)\". In Study 1 of the paper, students who reflected with a language model scored 57.27 on a proctored exam two weeks later, and students without reflection scored 53.99 (p = 0.1008)."
+      },
+      "source": {
+        "document": "Kumar et al (2024) - Self-Reflection at Scale with Large Language Models - arXiv Preprint.pdf",
+        "url": "https://arxiv.org/abs/2406.07571",
+        "hosted": true,
+        "pdf_sha256": "2fb8ebc8cf0fe79190090e3a78bddfaf715e0e0dfdeced29a66c8e0e210de304"
+      },
+      "estimates": [
+        {
+          "estimate_id": "kumar_etal_2024__est212",
+          "row_id": "exam_llm_vs_questionnaire",
+          "outcome": "Score in an offline proctored exam two weeks later, with problems similar to the assignment (file input/output and nested lists in Python). The Figure 5 caption calls it the score on the assignment topic, and Section 4.2.1 calls it the final exam score. Figure 5 shows a score axis from 0 to 100. The paper does not say who scored the exam",
+          "outcome_timing": "delayed",
+          "effect_size_sd": null,
+          "se": null,
+          "ci_lower": null,
+          "ci_upper": null,
+          "n_total": null,
+          "n_treatment": null,
+          "n_control": null,
+          "study_label": "Kumar et al., programming exam after two weeks (chatbot reflection vs questionnaire)",
+          "comparison_type": "ai_vs_active",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "raw_only"
+        },
+        {
+          "estimate_id": "kumar_etal_2024__est213",
+          "row_id": "exam_llm_vs_slides",
+          "outcome": "Score in an offline proctored exam two weeks later, with problems similar to the assignment (file input/output and nested lists in Python). The Figure 5 caption calls it the score on the assignment topic, and Section 4.2.1 calls it the final exam score. Figure 5 shows a score axis from 0 to 100. The paper does not say who scored the exam",
+          "outcome_timing": "delayed",
+          "effect_size_sd": null,
+          "se": null,
+          "ci_lower": null,
+          "ci_upper": null,
+          "n_total": null,
+          "n_treatment": null,
+          "n_control": null,
+          "study_label": "Kumar et al., programming exam after two weeks (chatbot reflection vs slide review)",
+          "comparison_type": "ai_vs_active",
+          "outcome_with_ai": false,
+          "is_subgroup": false,
+          "subgroup": null,
+          "derivation": "raw_only"
         }
       ]
     }
