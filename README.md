@@ -143,6 +143,12 @@ In a paper with several studies, `estimates_not_covered` lists the estimates fro
 
 The coding covers the timing of the registration only. We did not compare the registered outcomes and analyses with those in each paper.
 
+An analysis plan can be newer than the registration, and the note of the study gives the dates where the registry shows it. Oreopoulos and Low registered in April 2024 and added the analysis plan document on May 14, 2026, after the last testing period in the paper (April 13 to May 8, 2026). Franco et al. added theirs on December 4, 2024, one day after the start date in the record, and the paper gives no session dates. The record of the LearnLM Team (2026) had a plan on September 18, 2025, and the authors uploaded a new one on January 27, 2026, after data collection ended. The analysis plans of Wiles et al. and Asirvatham et al. are not public, and the record of Cruces et al. has no plan document. All six studies count as preregistered, because each registration predates the data. Release `2026-12-23.7` added the notes on the three plan documents and on Yano et al.
+
+The OSF record of Yano et al. describes one experiment with 40 participants and does not mention the reference lists of Experiment 2. The paper says that both of its experiments followed the registered protocol, so both rows count, and the note of the study says what the record describes.
+
+The search for the 28 experiments that report no registration was a general web search and, depending on the study, a search of the AEA RCT Registry, ClinicalTrials.gov or OSF. It did not include the Chinese Clinical Trial Registry, which refused the script. Six of the 28 experiments ran in China.
+
 The URL parameter is `registration`, with the values `preregistered` and `not_preregistered`. The joined CSV has `preregistered` for each estimate, and the study's `preregistration_status`, `preregistration_registry`, `preregistration_id`, `preregistration_date`, `preregistration_url` and `preregistration_note`. `scripts/smoke.mjs` checks the fields of every study record, and `scripts/audit-smoke.mjs` pins the counts and the cases above.
 
 ## Pooling, titles, and standard errors (November 2026)

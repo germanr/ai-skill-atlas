@@ -556,6 +556,20 @@ for (const [key, date] of [["chung_etal_2025", "2025-02-15"], ["fischer_etal_202
   check(byPaper.get(key).preregistered === true && registeredOn(key)[0] === date, `${key}: AsPredicted record dated ${date}`);
 }
 check(/February 17, 2025/.test(byPaper.get("chung_etal_2025").preregistration_note), "Chung et al.: the note gives the first module week");
+// Three records at the AEA RCT Registry have an analysis plan document that is newer than the registration
+// (read in the registry's version pages on December 23, 2026). The studies count, and their notes give the dates.
+check(["oreopoulos_and_low_2026", "franco_etal_2026", "learnlm_team_2026"].every(key => byPaper.get(key).preregistered === true) &&
+  /May 14, 2026/.test(byPaper.get("oreopoulos_and_low_2026").preregistration_note) &&
+  /December 4, 2024/.test(byPaper.get("franco_etal_2026").preregistration_note) &&
+  /September 18, 2025/.test(byPaper.get("learnlm_team_2026").preregistration_note) &&
+  /January 27, 2026/.test(byPaper.get("learnlm_team_2026").preregistration_note),
+  "Oreopoulos and Low, Franco et al. and the LearnLM Team (2026): the note gives the date of the analysis plan document");
+// The OSF record of Yano et al. describes one experiment, and the paper applies it to both.
+check(byPaper.get("yano_etal_2025").preregistered === true && /one experiment/.test(byPaper.get("yano_etal_2025").preregistration_note) &&
+  byPaper.get("yano_etal_2025").preregistration_not_covered.length === 0,
+  "Yano et al.: both rows count, and the note says that the record describes one experiment");
+const notedStudies = papers.filter(paper => paper.preregistration_note);
+check(notedStudies.length === 19, `Expected 19 studies with a preregistration note, found ${notedStudies.length}`);
 // The paper withholds its registration number, and the atlas does not print it.
 check(byPaper.get("asirvatham_etal_2026").preregistered === true && registration("asirvatham_etal_2026").length === 1 &&
   registration("asirvatham_etal_2026")[0].identifier === null && registration("asirvatham_etal_2026")[0].url === null &&
