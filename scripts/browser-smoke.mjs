@@ -8,7 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { CSV_METADATA_COLUMNS, flattenEstimateMetadata } from "../src/evidence-metadata.mjs";
-import { randomEffectsMean } from "../src/shared.mjs";
+import { preregisteredEstimateIds, randomEffectsMean } from "../src/shared.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const papers = JSON.parse(readFileSync(join(root, "src/papers.json"), "utf8"));
@@ -21,6 +21,7 @@ const studentKeys = new Set(papers.filter(p => !["Adults general", "Professional
 const primary = estimates.filter(e => studentKeys.has(e.paper_key) && !e.is_subgroup && !e.outcome_with_ai && (e.comparison_type || "ai_vs_bau") === "ai_vs_bau");
 const defaultRows = primary.filter(e => e.design_class !== "observational");
 const observationalRows = primary.filter(e => e.design_class === "observational");
+const preregisteredIds = preregisteredEstimateIds(papers, estimates);
 const hasInterval = e => e.effect_size_sd != null && (e.se > 0 || (e.ci_lower != null && e.ci_upper != null));
 const idsOf = rows => rows.map(e => e.estimate_id);
 const sameMembers = (actual, expected, message) => assert.deepEqual([...actual].sort(), [...expected].sort(), message);
@@ -399,6 +400,77 @@ async function main() {
     }
     await filter("Timing", "All timings");
     await eventually(async () => sameMembers(await tableIDs(), idsOf(defaultRows), "All timings did not restore the default sample"), "All timings did not update");
+  });
+
+  await test("registration filter splits the default records, reaches the link and the CSV, and resets", async () => {
+    await home();
+    await page.getByRole("button", { name: "Table", exact: true }).click();
+    const byRegistration = new Map();
+    for (const [label, value, phrase] of [["Preregistered", "preregistered", "· preregistered studies ·"], ["Not preregistered", "not_preregistered", "· studies not preregistered ·"]]) {
+      await filter("Registration", label);
+      const expected = defaultRows.filter(row => preregisteredIds.has(row.estimate_id) === (value === "preregistered"));
+      assert.ok(expected.length > 0, `The checked-in data lack ${value} records`);
+      await eventually(async () => sameMembers(await tableIDs(), idsOf(expected), `${label} selected the wrong records`), `${label} did not update`);
+      byRegistration.set(value, await tableIDs());
+      assert.equal(new URL(page.url()).searchParams.get("registration"), value, "The address lacks the registration choice");
+      assert.ok((await page.getByTestId("view-scope").innerText()).includes(phrase), "Current view does not name the registration choice");
+      await page.getByRole("button", { name: "Reset all (1)", exact: true }).waitFor();
+      const exported = await readDownload(page, "↓ CSV (filtered)");
+      checkCSV(exported, expected);
+      for (const row of exported) {
+        assert.equal(row.preregistered, String(value === "preregistered"), `${row.estimate_id}: CSV preregistered flag is wrong`);
+        assert.equal(row.preregistration_status, paperByKey.get(row.paper_key).preregistration_status, "CSV registration status changed");
+        assert.equal(new URL(row.view_url).searchParams.get("registration"), value, "CSV view URL dropped the registration choice");
+        assert.equal(JSON.parse(row.selection).registrationMode, value);
+      }
+    }
+    assert.ok(byRegistration.get("preregistered").every(id => !byRegistration.get("not_preregistered").includes(id)), "Registration groups overlap");
+    sameMembers([...byRegistration.get("preregistered"), ...byRegistration.get("not_preregistered")], idsOf(defaultRows), "Registration groups do not recover the default records");
+    // The full export keeps every record and carries the flag for each one.
+    const full = await readDownload(page, "↓ CSV (full dataset)");
+    checkCSV(full, estimates);
+    for (const row of full) assert.equal(row.preregistered, String(preregisteredIds.has(row.estimate_id)), `${row.estimate_id}: full CSV preregistered flag is wrong`);
+    // A shared link opens the same choice, and Reset returns to all studies.
+    const shared = page.url();
+    await home();
+    await page.goto(shared, { waitUntil: "domcontentloaded" });
+    await page.locator("#evidence").waitFor();
+    assert.equal(await page.locator('[aria-label="Registration filter"]').getByRole("button", { name: "Not preregistered", exact: true }).getAttribute("aria-pressed"), "true", "The link did not restore the registration choice");
+    await page.getByRole("button", { name: /Reset all/ }).click();
+    await eventually(async () => {
+      assert.equal(new URL(page.url()).searchParams.get("registration"), null, "Reset left the registration choice in the address");
+      assert.equal(await page.locator('[aria-label="Registration filter"]').getByRole("button", { name: "All studies", exact: true }).getAttribute("aria-pressed"), "true", "Reset did not return to all studies");
+    }, "Reset did not clear the registration filter");
+    // The study record names the registry record of a preregistered study, with its link and date.
+    const fact = page.getByTestId("preregistration");
+    const openRecord = async paper => {
+      await page.goto(`${homeURL.href}?paper=${paper.paper_key}`, { waitUntil: "domcontentloaded" });
+      await fact.waitFor();
+      return (await fact.innerText()).replace(/\s+/g, " ").trim();
+    };
+    const oneRecord = paper => paper.preregistration_records.length === 1 && paper.preregistration_records[0].url &&
+      paper.preregistration_records[0].registered_on;
+    const sample = papers.find(paper => paper.preregistered && oneRecord(paper));
+    assert.ok(sample, "The data lack a preregistered study with one dated registry record");
+    const sampleRecord = sample.preregistration_records[0];
+    const sampleText = await openRecord(sample);
+    assert.ok(sampleText.startsWith(`Yes: ${sampleRecord.registry} ${sampleRecord.identifier} (registered `), `The study record does not name the registration: ${sampleText}`);
+    assert.ok(sampleText.includes(String(Number(sampleRecord.registered_on.slice(0, 4)))), "The study record lacks the registration year");
+    assert.equal(await fact.getByRole("link").getAttribute("href"), sampleRecord.url, "The study record links to another registration");
+    // A registration made after data collection began reads as a No, with the record and the reason.
+    const late = papers.find(paper => paper.preregistration_status === "registered_late" && oneRecord(paper));
+    assert.ok(late, "The data lack a late registration");
+    const lateText = await openRecord(late);
+    assert.ok(lateText.startsWith(`No. Registered after data collection began: ${late.preregistration_records[0].registry} ${late.preregistration_records[0].identifier}`), `The study record does not flag the late registration: ${lateText}`);
+    assert.ok(lateText.endsWith(late.preregistration_note), "The study record lacks the note on the late registration");
+    assert.equal(await fact.getByRole("link").getAttribute("href"), late.preregistration_records[0].url);
+    // A paper that reports a preregistration without a findable record is not confirmed, and it has no link.
+    const unverified = papers.find(paper => paper.preregistration_status === "reported_unverified");
+    assert.ok(unverified, "The data lack an unverified report");
+    assert.equal(await openRecord(unverified), `Not confirmed. ${unverified.preregistration_note}`);
+    assert.equal(await fact.getByRole("link").count(), 0, "An unverified report must not link to a record");
+    const silent = papers.find(paper => paper.preregistration_status === "not_reported");
+    assert.equal(await openRecord(silent), "The paper reports none.");
   });
 
   const sharedExpected = defaultRows.filter(row => row.learning_domain === "General knowledge" &&

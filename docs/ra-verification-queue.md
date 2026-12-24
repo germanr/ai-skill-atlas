@@ -480,6 +480,20 @@ Three venue lines now name the published version. Crossref confirmed each one on
 
 **Other working-paper entries.** A Crossref title search on November 11, 2026 found no journal or proceedings version for the other 21 entries whose venue line names a working paper, preprint, or report. A search by title misses a paper that changed its title on publication, as Wiles did. The search did find three more working-paper series: NBER Working Paper 35621 for Oreopoulos, Liut, Sungu, and Low; NBER Working Paper 35620 for Oreopoulos and Low; and an Inter-American Development Bank version of Cruces et al. (DOI 10.18235/0014578, October 30, 2026). De Simone et al. is World Bank Policy Research Working Paper 11125 (DOI 10.1596/1813-9450-11125); its venue line says only "Working paper".
 
+## Part C. Preregistration coding (release `2026-12-23.6`, Claude)
+
+`code/sources/preregistration.json` codes whether each study was preregistered. Two Claude agents read each paper independently, and we read the registry records by script on December 23, 2026. No human research assistant has verified the coding. The README section on the preregistration filter gives the rules.
+
+For each of the 27 studies with a registry record, open the record and compare its date with the study dates in the entry. These cases need a person:
+
+1. **Oreopoulos et al. (2026).** Confirm that AEARCTR-0018315 is the record of this experiment and that AEARCTR-0018678, the number in the paper, is the record of a later trial. The pre-analysis plan of April 9, 2026 does not say whether the authors had seen the outcome data by then.
+2. **Barrera-Osorio and Muñoz-Morales.** The record is dated January 26, 2026, after the midline tests that the paper reports and before the endline. Code the study again when a version with endline results replaces the hosted paper.
+3. **Chung et al.** The record is dated February 15, 2025. The paper says that the government launched the program in January 2025, and its schedule (page 67) begins on February 17. Confirm that the students of the analysis sample produced no data before February 15. The paper says that the launch for the senior students moved earlier than planned, and it leaves these students out of its sample.
+4. **Barcaui, and Ates.** Each paper reports a preregistration and names no record. Ask the authors for the record.
+5. **Wen et al.** The paper gives no study dates, so the status rests on the registry, which marks the registration as prospective. The same registry marks two late registrations as prospective (Gan, Zhao).
+6. **Fischer et al., and Maier et al.** Each paper gives the month of the experiment and no days. The record's statement that no data had been collected decides the status.
+7. **Preprints.** Several source files are preprints or working papers. A published version can carry a registration statement that the source file lacks. Start with Ali et al. and Fan et al. (2024): each source file is the preprint of a published article.
+
 ## How to record a verification
 
 When an RA has checked a paper, edit `src/evidence_metadata.json`: remove the "not yet verified by a human research assistant" sentence from each of the paper's provenance notes, add "Verified by [name] on [date]" with any corrections applied, and move the paper out of Part A above. Metadata edits do not need an editorial receipt; changes to effect sizes, SEs, Ns, or classifications do go through the normal release process described in the README.

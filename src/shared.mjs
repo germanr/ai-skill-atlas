@@ -9,13 +9,32 @@ export const isPlottableEstimate = (e) =>
   Number.isFinite(e.effect_size_sd) && (isPoolableEstimate(e) ||
     (Number.isFinite(e.ci_lower) && Number.isFinite(e.ci_upper) && e.ci_lower <= e.ci_upper));
 
+// Preregistration is coded once for each study, in papers.json. A paper can
+// report a preregistered experiment next to a study that was not registered,
+// so the study record lists the estimates that its registration leaves out.
+export const isPreregisteredEstimate = (estimate, paper) =>
+  paper?.preregistered === true &&
+  !(paper.preregistration_not_covered || []).includes(estimate.estimate_id);
+
+export function preregisteredEstimateIds(papers, estimates) {
+  const paperByKey = new Map(papers.map(paper => [paper.paper_key, paper]));
+  return new Set(estimates
+    .filter(estimate => isPreregisteredEstimate(estimate, paperByKey.get(estimate.paper_key)))
+    .map(estimate => estimate.estimate_id));
+}
+
 // The browse view contains full-sample effects. Subgroup effects remain in
 // study records and the full export, where they cannot enter the pooled mean.
+// registrationMode needs preregisteredIds (see preregisteredEstimateIds).
 export function filterEstimates(estimates, {
   paperKeys, designMode = "rct", comparisonType = "ai_vs_bau",
   outcomeMode = "without_ai", activeDomains = new Set(), timingMode = "all",
+  registrationMode = "all", preregisteredIds = null,
 }) {
   const designClasses = { lab: "lab_rct", field: "field_rct", online: "online_rct", obs: "observational" };
+  if (registrationMode !== "all" && !(preregisteredIds instanceof Set)) {
+    throw new Error("filterEstimates: the registration filter needs preregisteredIds.");
+  }
   return estimates.filter(e => {
     const design = e.design_class || "field_rct";
     return paperKeys.has(e.paper_key) && e.is_subgroup !== true &&
@@ -23,6 +42,7 @@ export function filterEstimates(estimates, {
       (e.comparison_type || "ai_vs_bau") === comparisonType &&
       (outcomeMode !== "without_ai" || e.outcome_with_ai !== true) &&
       (timingMode === "all" || e.outcome_timing === timingMode) &&
+      (registrationMode === "all" || preregisteredIds.has(e.estimate_id) === (registrationMode === "preregistered")) &&
       (activeDomains.size === 0 || activeDomains.has(e.learning_domain));
   });
 }

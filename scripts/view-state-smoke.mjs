@@ -20,7 +20,7 @@ assert.equal(parseViewState("?view=table", options).state.view, "table");
 const chosen = {
   designMode: "field", sampleMode: "all", activeDomains: ["Math", "Language"],
   activePopulations: ["High school", "Undergraduate"], comparisonType: "ai_vs_active",
-  outcomeMode: "all", timingMode: "delayed", search: "Contractor and Reyes & learning",
+  outcomeMode: "all", timingMode: "delayed", registrationMode: "preregistered", search: "Contractor and Reyes & learning",
   sortBy: "author", view: "table", plotSort: "precision", section: "creativity", paperKey,
 };
 const originalUrl = new URL("https://aiskillatlas.org/atlas/?utm_source=seminar#evidence");
@@ -36,9 +36,9 @@ assert(shared.includes("utm_source=seminar"));
 assert.equal(originalUrl.href, "https://aiskillatlas.org/atlas/?utm_source=seminar#evidence");
 assert.equal(serializeViewState(parsed.state, shared, options), shared);
 
-const invalid = parseViewState("?design=invalid&sample=none&comparison=none&outcome=none&timing=later&sort=title&view=grid&plotSort=size&section=unknown&paper=missing&domain=Math&domain=Unknown&population=Undergraduate&population=Unknown", options);
+const invalid = parseViewState("?design=invalid&sample=none&comparison=none&outcome=none&timing=later&registration=yes&sort=title&view=grid&plotSort=size&section=unknown&paper=missing&domain=Math&domain=Unknown&population=Undergraduate&population=Unknown", options);
 assert.deepEqual(invalid.state, { ...VIEW_DEFAULTS, activeDomains: ["Math"], activePopulations: ["Undergraduate"] });
-assert.deepEqual(new Set(invalid.invalidParams), new Set(["design", "sample", "comparison", "outcome", "timing", "sort", "view", "plotSort", "section", "paper", "domain", "population"]));
+assert.deepEqual(new Set(invalid.invalidParams), new Set(["design", "sample", "comparison", "outcome", "timing", "registration", "sort", "view", "plotSort", "section", "paper", "domain", "population"]));
 
 const duplicate = parseViewState("?design=lab&design=field&view=table&view=chart&q=Math&q=Coding&domain=Math,Language&domain=Math", options);
 assert.equal(duplicate.state.designMode, "rct");
@@ -51,6 +51,11 @@ assert.deepEqual(parseViewState("?domain=&population=&view=", options).invalidPa
 // A selected report and its return destination retain every active filter.
 const reportUrl = serializeViewState({ paperKey }, shared, options);
 assert.equal(parseViewState(reportUrl, options).state.timingMode, "delayed");
+assert.equal(parseViewState(reportUrl, options).state.registrationMode, "preregistered");
+assert.equal(new URL(reportUrl, "https://atlas.invalid/").searchParams.get("registration"), "preregistered");
+// A link made before the registration filter existed opens with all studies.
+assert.equal(parseViewState("?timing=delayed&design=field", options).state.registrationMode, "all");
+assert.ok(!serializeViewState({ registrationMode: "all" }, "/", options).includes("registration"));
 const returned = serializeViewState({ paperKey: null, section: "learning" }, reportUrl, options);
 const returnState = parseViewState(returned, options).state;
 assert.equal(returnState.paperKey, null);
@@ -78,7 +83,8 @@ assert.deepEqual(parseViewState("?sort=n", options).invalidParams, ["sort"]);
 const choices = {
   designMode: ["rct", "lab", "field", "online", "obs"], sampleMode: ["students", "nonstudents", "all"],
   comparisonType: ["ai_vs_bau", "ai_vs_active", "ai_design", "ai_bundled"], outcomeMode: ["without_ai", "all"],
-  timingMode: ["all", "immediate", "delayed"], sortBy: ["effect", "year", "author"],
+  timingMode: ["all", "immediate", "delayed"], registrationMode: ["all", "preregistered", "not_preregistered"],
+  sortBy: ["effect", "year", "author"],
   view: ["chart", "table"], plotSort: ["effect", "precision", "year"], section: ["learning", "creativity"],
 };
 for (const [field, values] of Object.entries(choices)) {

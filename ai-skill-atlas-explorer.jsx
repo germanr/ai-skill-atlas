@@ -3,7 +3,7 @@ import RELATED_STUDIES from "./src/related-studies.json";
 import PAPERS_RAW from "./src/papers.json";
 import ESTIMATES_RAW from "./src/estimates.json";
 import CREATIVITY_DATA from "./src/creativity_papers.json";
-import { randomEffectsMean, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate } from "./src/shared.mjs";
+import { randomEffectsMean, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate, preregisteredEstimateIds } from "./src/shared.mjs";
 import RELEASE from "./src/release.json";
 import RELEASE_INDEX from "./public/releases/index.json";
 import EVIDENCE_METADATA from "./src/evidence_metadata.json";
@@ -66,6 +66,8 @@ const POPULATION_ORDER = [
 // as a student sample.
 const NON_STUDENT_POPULATIONS = new Set(["Adults general", "Professional"]);
 const isStudentPaper = (p) => !NON_STUDENT_POPULATIONS.has(p.population_category);
+// Estimates of studies registered before their outcome data (see src/shared.mjs).
+const PREREGISTERED_IDS = preregisteredEstimateIds(PAPERS_RAW, ESTIMATES_RAW);
 // Related studies have stable detail links but never enter the evidence arrays.
 const STUDY_RECORDS = [...PAPERS_RAW, ...RELATED_STUDIES];
 const VIEW_OPTIONS = {
@@ -1218,6 +1220,36 @@ function RelatedStudies({ onSelect, search = "" }) {
   );
 }
 
+// The study record's line on preregistration (code/sources/preregistration.json).
+// Related studies carry no coding and get no line.
+const registrationDate = iso => new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+
+function registrationFact(paper) {
+  const status = paper.preregistration_status;
+  if (!status) return null;
+  const records = (paper.preregistration_records || []).map((record, i) => {
+    const name = [record.registry, record.identifier].filter(Boolean).join(" ");
+    const detail = [record.part, record.registered_on && `registered ${registrationDate(record.registered_on)}`].filter(Boolean).join(", ");
+    return (
+      <React.Fragment key={i}>
+        {i > 0 ? "; " : ""}
+        {record.url
+          ? <a href={record.url} target="_blank" rel="noreferrer" style={{ color: C.accent, textDecoration: "underline" }}>{name}</a>
+          : name}
+        {detail ? ` (${detail})` : ""}
+      </React.Fragment>
+    );
+  });
+  const lead = {
+    preregistered: <>Yes: {records}.</>,
+    registered_late: <>No. Registered after data collection began: {records}.</>,
+    reported_unverified: "Not confirmed.",
+    none_stated: "No. The paper says that the study was not preregistered.",
+    not_reported: "The paper reports none.",
+  }[status];
+  return <span data-testid="preregistration">{lead}{paper.preregistration_note ? ` ${paper.preregistration_note}` : ""}</span>;
+}
+
 function ReportCard({ paper, estimates, onBack }) {
   const headingRef = useRef(null);
   const myEstsAll = paper.estimates ?? estimates.filter(e => e.paper_key === paper.paper_key);
@@ -1263,6 +1295,7 @@ function ReportCard({ paper, estimates, onBack }) {
     ["Population", paper.population_category],
     ["Setting", [paper.lab_vs_field, paper.setting_detail].filter(Boolean).join(" — ")],
     ["Study design", paper.study_design],
+    ["Preregistration", registrationFact(paper)],
     ["Study sample", studySample(paper)],
     ["Sample notes", studyMetadata(paper).sample.notes],
     ["Recruited participants", studyMetadata(paper).sample.recruited_n == null ? null : fmt(studyMetadata(paper).sample.recruited_n)],
@@ -1459,6 +1492,7 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
     (b.year || 0) - (a.year || 0) || (a.authors_short || "").localeCompare(b.authors_short || "")
   );
   const nStandardized = estimates.filter(e => Number.isFinite(e.effect_size_sd)).length;
+  const nPreregistered = papers.filter(p => p.preregistered === true).length;
 
   const h2 = {
     fontFamily: F.serif, fontSize: 23, fontWeight: 650, color: C.ink,
@@ -1599,6 +1633,7 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
             ["Pooling.", "Each study enters the pooled mean once. Only studies with eligible estimates contribute. When a study has several estimates in the current view, we first combine them into one by inverse-variance weighting, which treats them as independent. The pooled mean is the DerSimonian and Laird (1986) random-effects estimate across studies. The shaded band in the forest plot is its 95 percent confidence interval, which accounts for between-study heterogeneity."],
             ["Default view.", "The default forest plot and pooled estimate include randomized experiments with student samples, outcomes measured without AI access, and the AI vs business-as-usual comparison. The Design, Sample, Outcome, and Comparison filters add the rest."],
             ["Design.", "Each study is a lab, field, or online randomized experiment, or an observational study that relies on plausibly exogenous variation in access to AI."],
+            ["Preregistration.", `A study counts as preregistered when a public registration record of the study predates the collection of its data. A record made during data collection counts when it says that the authors had not yet examined the data. A study does not count when the dates in the paper or in the record show that data collection began before the registration, or when the paper reports a preregistration and we could not find the record. In a paper with several studies, the estimates from a study that the paper calls not preregistered do not count. By this rule, ${nPreregistered} of the ${papers.length} studies are preregistered. Each study record names the registry and the record with its date, and explains the cases that needed a judgment. We did not compare the registered outcomes and analyses with those in the paper. Claude (model) coded the registrations from the papers and the registry records on December 23, 2026. A human research assistant has not yet verified the coding.`],
             ["Samples.", "The samples include students from elementary school through university, adults from online panels, and professionals."],
             ["Outcomes measured with AI.", "Some studies measure the outcome while participants still have AI access, for example the score on the practice exercise itself. These outcomes measure performance with AI rather than learning."],
             ["Outcome timing.", "Immediate and Delayed follow each study's own timing. The two categories are broad and do not correspond to a common follow-up interval. Comparing the immediate and delayed subsets does not measure how much learning fades, because the two subsets contain different studies."],
@@ -1673,6 +1708,7 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
               ["is_subgroup / subgroup", "Whether the row is a secondary row, left out of the forest plot and the pooled estimates, and its label: a subgroup, or a row that repeats data from a main row."],
               ["coding_notes", "How we computed derived quantities, such as back-calculated standard errors, and design features that matter for interpretation."],
               ["design_class", "lab_rct, field_rct, or online_rct for randomized experiments by setting, or observational for studies without random assignment."],
+              ["preregistered", "Whether the estimate comes from a preregistered study, as defined under Methods. False for an estimate from a part of the paper that the registration does not cover."],
             ].map(dictRow)}
           </div>
           <details style={{ marginTop: 14 }}>
@@ -1684,6 +1720,8 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
                 ["sample_review_status", "Whether the sample definition was checked, and whether the check used local coding or the primary source."],
                 ["source_document / locator", "Source document and the page, table, or analysis output that supports the estimate. Blank fields are unreviewed."],
                 ["source_version / review_date", "Version of the source document and date of the metadata check. Both are separate from the release date."],
+                ["preregistration_status", "preregistered, registered_late (the registration came after data collection began), reported_unverified (the paper reports a preregistration and we found no record), none_stated (the paper says that the study was not preregistered), or not_reported."],
+                ["preregistration_registry / id / date / url / note", "The registry, the record's identifier, the date the authors submitted the record, its link, and our note on the case. A study with several records lists them with semicolons between them."],
                 ["release_id / selection", "The atlas release and the filter choices behind an export. A full export says that it covers the full dataset."],
               ].map(dictRow)}
             </div>
@@ -1991,6 +2029,7 @@ function AppInner() {
   const [comparisonType, setComparisonType] = useState(initialView.state.comparisonType);
   const [outcomeMode, setOutcomeMode] = useState(initialView.state.outcomeMode);
   const [timingMode, setTimingMode] = useState(initialView.state.timingMode);
+  const [registrationMode, setRegistrationMode] = useState(initialView.state.registrationMode);
   const [sortBy, setSortBy] = useState(initialView.state.sortBy);
   const [view, setView] = useState(initialView.state.view);
   const [plotSort, setPlotSort] = useState(initialView.state.plotSort);
@@ -1999,8 +2038,8 @@ function AppInner() {
   const [manualLink, setManualLink] = useState("");
   const viewState = useMemo(() => ({
     section, paperKey: selectedPaper?.paper_key || null, search, designMode, sampleMode,
-    activeDomains, activePopulations, comparisonType, outcomeMode, timingMode, sortBy, view, plotSort,
-  }), [section, selectedPaper, search, designMode, sampleMode, activeDomains, activePopulations, comparisonType, outcomeMode, timingMode, sortBy, view, plotSort]);
+    activeDomains, activePopulations, comparisonType, outcomeMode, timingMode, registrationMode, sortBy, view, plotSort,
+  }), [section, selectedPaper, search, designMode, sampleMode, activeDomains, activePopulations, comparisonType, outcomeMode, timingMode, registrationMode, sortBy, view, plotSort]);
 
   // Replacing the current browse entry avoids one Back step per keystroke.
   // A study opens a separate history entry containing the same selection.
@@ -2035,6 +2074,7 @@ function AppInner() {
       setComparisonType(state.comparisonType);
       setOutcomeMode(state.outcomeMode);
       setTimingMode(state.timingMode);
+      setRegistrationMode(state.registrationMode);
       setSortBy(state.sortBy);
       setView(state.view);
       setPlotSort(state.plotSort);
@@ -2174,8 +2214,11 @@ function AppInner() {
 
   const filteredEstimates = useMemo(() => {
     const paperKeys = new Set(filteredPapers.map(p => p.paper_key));
-    return filterEstimates(estimates, { paperKeys, designMode, comparisonType, outcomeMode, activeDomains, timingMode });
-  }, [filteredPapers, estimates, designMode, comparisonType, outcomeMode, activeDomains, timingMode]);
+    return filterEstimates(estimates, {
+      paperKeys, designMode, comparisonType, outcomeMode, activeDomains, timingMode,
+      registrationMode, preregisteredIds: PREREGISTERED_IDS,
+    });
+  }, [filteredPapers, estimates, designMode, comparisonType, outcomeMode, activeDomains, timingMode, registrationMode]);
 
   const papersWithEstimates = useMemo(() => {
     const keysInView = new Set(filteredEstimates.map(e => e.paper_key));
@@ -2222,7 +2265,8 @@ function AppInner() {
 
   const nActiveFilters = activeDomains.size + activePopulations.size + (search.trim() ? 1 : 0)
     + (designMode !== "rct" ? 1 : 0) + (sampleMode !== "students" ? 1 : 0)
-    + (comparisonType !== "ai_vs_bau" ? 1 : 0) + (outcomeMode !== "without_ai" ? 1 : 0) + (timingMode !== "all" ? 1 : 0);
+    + (comparisonType !== "ai_vs_bau" ? 1 : 0) + (outcomeMode !== "without_ai" ? 1 : 0) + (timingMode !== "all" ? 1 : 0)
+    + (registrationMode !== "all" ? 1 : 0);
   const resetFilters = () => {
     setDesignMode("rct");
     setSampleMode("students");
@@ -2231,6 +2275,7 @@ function AppInner() {
     setComparisonType("ai_vs_bau");
     setOutcomeMode("without_ai");
     setTimingMode("all");
+    setRegistrationMode("all");
     setSearch("");
     setInvalidParams([]);
   };
@@ -2255,10 +2300,11 @@ function AppInner() {
   const omittedPlotCount = filteredEstimates.length - plottedEstimates.length;
   const selection = {
     designMode, sampleMode, activeDomains: [...activeDomains], activePopulations: [...activePopulations],
-    comparisonType, outcomeMode, timingMode, search, view, plotSort, sortBy,
+    comparisonType, outcomeMode, timingMode, registrationMode, search, view, plotSort, sortBy,
   };
   const scopeDescription = [
     { rct: "All randomized experiments", lab: "Lab experiments", field: "Field experiments", online: "Online experiments", obs: "Observational studies" }[designMode],
+    { all: null, preregistered: "preregistered studies", not_preregistered: "studies not preregistered" }[registrationMode],
     { students: "student samples", nonstudents: "non-student samples", all: "all samples" }[sampleMode],
     activeDomains.size ? [...activeDomains].join(" / ") : "all learning domains",
     activePopulations.size ? [...activePopulations].join(" / ") : null,
@@ -2317,6 +2363,17 @@ function AppInner() {
               ]}
               active={new Set([designMode])}
               onToggle={(v) => setDesignMode(v)}
+              isRadio
+            />
+            <FilterRow
+              label="Registration"
+              options={[
+                { value: "all",               label: "All studies" },
+                { value: "preregistered",     label: "Preregistered" },
+                { value: "not_preregistered", label: "Not preregistered" },
+              ]}
+              active={new Set([registrationMode])}
+              onToggle={setRegistrationMode}
               isRadio
             />
             <FilterRow

@@ -3,7 +3,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { randomEffectsMean, aggregateByStudy, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate } from "../src/shared.mjs";
+import { randomEffectsMean, aggregateByStudy, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, preregisteredEstimateIds } from "../src/shared.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const papers = JSON.parse(readFileSync(join(root, "src", "papers.json"), "utf-8"));
@@ -32,6 +32,42 @@ for (const p of papers) {
   const n = estimates.filter(e => e.paper_key === p.paper_key).length;
   check(p.n_estimates === n, `${p.paper_key}: n_estimates ${p.n_estimates} != actual ${n}`);
 }
+
+// ── preregistration: one coded record for each study ───────────────────────
+const REGISTRATION_STATUSES = new Set(["preregistered", "registered_late", "reported_unverified", "none_stated", "not_reported"]);
+const REGISTRATION_RECORD_KEYS = ["registry", "identifier", "url", "registered_on", "part"];
+const idsOfPaper = key => estimates.filter(e => e.paper_key === key).map(e => e.estimate_id);
+for (const p of papers) {
+  const key = p.paper_key;
+  const status = p.preregistration_status;
+  check(REGISTRATION_STATUSES.has(status), `${key}: missing or invalid preregistration_status`);
+  check(p.preregistered === (status === "preregistered"), `${key}: preregistered flag disagrees with its status`);
+  const records = p.preregistration_records;
+  check(Array.isArray(records), `${key}: preregistration_records must be a list`);
+  check((records.length > 0) === ["preregistered", "registered_late"].includes(status),
+    `${key}: registration records go with the statuses preregistered and registered_late only`);
+  for (const record of records) {
+    check(JSON.stringify(Object.keys(record)) === JSON.stringify(REGISTRATION_RECORD_KEYS), `${key}: unexpected fields in a registration record`);
+    check(typeof record.registry === "string" && record.registry.length > 0, `${key}: a registration record names its registry`);
+    check(record.url === null || /^https:\/\/\S+$/.test(record.url), `${key}: a registration link is not an https link`);
+    check(record.registered_on === null || (/^\d{4}-\d{2}-\d{2}$/.test(record.registered_on) &&
+      !Number.isNaN(Date.parse(`${record.registered_on}T00:00:00Z`))), `${key}: registered_on is not a date`);
+  }
+  const note = p.preregistration_note;
+  check(note === null || (typeof note === "string" && note.trim().length > 0), `${key}: preregistration_note must be text or null`);
+  check(!["registered_late", "reported_unverified"].includes(status) || note !== null, `${key}: the status ${status} needs a note`);
+  const leftOut = p.preregistration_not_covered;
+  check(Array.isArray(leftOut) && leftOut.every(id => idsOfPaper(key).includes(id)) && (leftOut.length === 0 ||
+    (p.preregistered === true && leftOut.length < idsOfPaper(key).length)),
+    `${key}: preregistration_not_covered must list some, not all, estimates of a preregistered study`);
+  check(leftOut.length === 0 || note !== null, `${key}: a partly registered study needs a note`);
+}
+const preregisteredIds = preregisteredEstimateIds(papers, estimates);
+const paperOf = new Map(papers.map(p => [p.paper_key, p]));
+check(estimates.every(e => preregisteredIds.has(e.estimate_id) === isPreregisteredEstimate(e, paperOf.get(e.paper_key))),
+  "preregisteredEstimateIds disagrees with isPreregisteredEstimate");
+check(estimates.every(e => !("preregistered" in e)), "preregistration is stored on study records, never on estimate rows");
+check(preregisteredIds.size > 0 && preregisteredIds.size < estimates.length, "the registration filter needs both groups in the data");
 
 // CI consistency where fully populated (0.02 tolerance for rounded inputs)
 for (const e of estimates) {
@@ -145,8 +181,28 @@ for (const designMode of ["rct", "lab", "field", "online", "obs"]) {
     check(immediate.length + delayed.length === slice.length, `${designMode}/${comparisonType}: timing partitions do not recover all records`);
     const partitionIds = new Set([...immediate, ...delayed].map(e => e.estimate_id));
     check(partitionIds.size === slice.length && slice.every(e => partitionIds.has(e.estimate_id)), `${designMode}/${comparisonType}: timing partitions changed membership`);
+    // The registration filter splits the same records into two groups.
+    const withPlan = filterEstimates(estimates, { paperKeys, designMode, comparisonType, outcomeMode: "all", registrationMode: "preregistered", preregisteredIds });
+    const withoutPlan = filterEstimates(estimates, { paperKeys, designMode, comparisonType, outcomeMode: "all", registrationMode: "not_preregistered", preregisteredIds });
+    check(withPlan.every(e => preregisteredIds.has(e.estimate_id)), `${designMode}/${comparisonType}: preregistered filter includes an unregistered estimate`);
+    check(withoutPlan.every(e => !preregisteredIds.has(e.estimate_id)), `${designMode}/${comparisonType}: not-preregistered filter includes a registered estimate`);
+    const registrationIds = new Set([...withPlan, ...withoutPlan].map(e => e.estimate_id));
+    check(registrationIds.size === slice.length && slice.every(e => registrationIds.has(e.estimate_id)), `${designMode}/${comparisonType}: registration groups do not recover all records`);
   }
 }
+// With "all" the filter needs no id set and changes nothing. Any other choice needs the set.
+check(filterEstimates(estimates, { paperKeys, registrationMode: "all" }).length === filterEstimates(estimates, { paperKeys }).length,
+  "registration 'all' must not change the default view");
+let refused = false;
+try { filterEstimates(estimates, { paperKeys, registrationMode: "preregistered" }); } catch { refused = true; }
+check(refused, "the registration filter must refuse to run without the preregistered ids");
+// A registration can leave out part of a paper: Lehmann's field study (Study 1)
+// was not registered, and its two preregistered experiments were.
+const lehmann = paperOf.get("lehmann_etal_2024");
+check(lehmann.preregistered === true && lehmann.preregistration_not_covered.length === 2 &&
+  lehmann.preregistration_not_covered.every(id => estimates.find(e => e.estimate_id === id).design_class === "observational") &&
+  estimates.filter(e => e.paper_key === "lehmann_etal_2024" && e.design_class !== "observational").every(e => preregisteredIds.has(e.estimate_id)),
+  "Lehmann: the registration covers the two experiments and leaves out the field study");
 
 // ── ciOf fallbacks ──────────────────────────────────────────────────────────
 const c1 = ciOf({ effect_size_sd: 0.5, se: 0.1, ci_lower: null, ci_upper: null });

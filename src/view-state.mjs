@@ -6,6 +6,7 @@ const SCALARS = Object.freeze({
   comparisonType: { key: "comparison", values: ["ai_vs_bau", "ai_vs_active", "ai_design", "ai_bundled"], fallback: "ai_vs_bau" },
   outcomeMode: { key: "outcome", values: ["without_ai", "all"], fallback: "without_ai" },
   timingMode: { key: "timing", values: ["all", "immediate", "delayed"], fallback: "all" },
+  registrationMode: { key: "registration", values: ["all", "preregistered", "not_preregistered"], fallback: "all" },
   sortBy: { key: "sort", values: ["effect", "year", "author"], fallback: "effect" },
   view: { key: "view", values: ["chart", "table"], fallback: "chart" },
   plotSort: { key: "plotSort", values: ["effect", "precision", "year"], fallback: "effect" },

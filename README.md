@@ -41,6 +41,7 @@ The learning builder reads these inputs:
 - `code/build_website_data.py`: paper metadata, summaries, verified corrections, exclusions, additional estimates, and classification rules.
 - `code/estimand_method.json`: estimation-method and estimand labels, keyed by estimate ID.
 - `code/sources/asirvatham-2026-08.json`: reviewed source coefficients, sample definitions, and 14 learning-section estimates from the August 2026 paper. `code/audit/asirvatham_learning.do` calculates the two AI contrasts for each outcome and divides them by the reported full-sample SDs. The builder checks these against the appended workbook rows and the PDF hash.
+- `code/sources/preregistration.json`: the preregistration coding, one entry for each study. The builder stops when a study has no entry.
 
 `papers_for_website.xlsx` is an output, not an input. The builder overwrites its `papers` and `estimates` sheets, along with `src/papers.json` and `src/estimates.json`. Edits made only to that workbook or to generated JSON will not survive a rebuild.
 
@@ -71,7 +72,7 @@ The related research section uses `src/related-studies.json`. It includes Ma et 
 ## Adding a new paper
 
 1. Append the paper's estimate rows to `meta_analysis.xlsx`. Preserve existing row order: generated estimate IDs use the source row index, and correction tables refer to those IDs.
-2. Add the paper's metadata, design classification, summary, and any needed corrections to `code/build_website_data.py`. Add curated estimates to `literature_effects.csv` and the builder's matching rules when appropriate. Add estimand and method labels to `code/estimand_method.json`.
+2. Add the paper's metadata, design classification, summary, and any needed corrections to `code/build_website_data.py`. Add curated estimates to `literature_effects.csv` and the builder's matching rules when appropriate. Add estimand and method labels to `code/estimand_method.json`. Code the study's preregistration in `code/sources/preregistration.json`, by the rules in the section on the preregistration filter below.
 3. Add the PDF to `public/pdfs/`, using the filename in the paper metadata. Use a new filename for a revised document so older release records keep their original source.
 4. Add source and sample annotations to `src/evidence_metadata.json`. Rebuild, run the checks above, and inspect the new paper, estimates, units, links, and counts.
 5. Create a new release, verify it, and run the production build. Commit and push to `main` only when ready to publish.
@@ -117,6 +118,32 @@ Asher et al. ran an online experiment with 400 adults. It compares correct-answe
 The six rows of the other three studies have no standardized effect, because the papers print no SD of the test score. Yan et al. print medians and rank tests, Zhao et al. print a median difference with its interval, and Kumar et al. print arm means without SDs or group sizes. The row notes give the printed numbers. Zhao et al. also print an approximate Cohen's d of 0.97, which they converted from Cliff's delta. The atlas does not store it as the effect. Zhao's row is coded `ai_bundled`, because only the AI arm received a 40-minute orientation. The entry of Kumar et al. covers Study 2 of the paper. Its venue line names the conference version (Learning at Scale 2024). Its numbers come from the arXiv preprint, which is the hosted file.
 
 All four studies have a source PDF under a Creative Commons Attribution license, and the files are in `public/pdfs/`. The PDFs of Asher et al. and Kumar et al. print no license. Their license comes from the arXiv record.
+
+## Preregistration filter (release `2026-12-23.6`)
+
+The Registration filter splits the records by whether their study was preregistered. `code/sources/preregistration.json` holds the coding, one entry for each study. The builder copies it to the study records in `src/papers.json`, in the fields `preregistered`, `preregistration_status`, `preregistration_records`, `preregistration_note` and `preregistration_not_covered`. The estimate rows do not change. A changed estimate row counts as revised in a release, and a revised row needs reviewed sample and source metadata, which most older rows lack. `isPreregisteredEstimate` in `src/shared.mjs` therefore derives an estimate's status from its study record.
+
+A study has one of five statuses:
+
+- `preregistered`: a public registration record of the study predates the collection of its data. A record made during data collection counts when it says that the authors had not accessed or examined the data (Kreijkes et al., and Wang et al. 2025).
+- `registered_late`: the study has a record, and the dates in the paper or in the record show that data collection began before the registration.
+- `reported_unverified`: the paper says that the study was preregistered, it names no record, and our search found none (Barcaui, Ates).
+- `none_stated`: the paper says that the study was not preregistered.
+- `not_reported`: the paper reports no registration. For each of the 28 experiments in this group we also searched the web and found no registration. We ran no search for the six observational studies.
+
+The filter option "Preregistered" selects the first status, and "Not preregistered" selects the other four. On December 23, 2026 the five statuses have 20, 7, 2, 3 and 34 studies.
+
+Two Claude agents read each paper independently, in the version that the atlas hosts or links. The two readings agree on what each of the 66 papers says. We then opened the registry records and compared their dates with the study dates. When a paper gives no dates, the record's own statement about existing data decides. The 27 registered studies have 30 records, and 29 of them carry a date. Each date was read in the registry, in the World Health Organization copy of a Chinese Clinical Trial Registry record, or, for Lira et al., in the authors' compiled file of their AsPredicted records. AsPredicted prints its dates in Pacific Time. The record without a date is that of Asirvatham et al.: the paper withholds the registration number, so the atlas prints neither the number nor the date. No human research assistant has verified the coding.
+
+Chung et al. write that the government launched the program in January 2025. Their AsPredicted record is dated February 15, 2025, two days before the first module week in the paper's schedule, and it says that no data had been collected. The study counts as preregistered, and its note on the site gives both dates.
+
+Seven registrations are late. Five are trial registrations of medical-education studies, submitted after the study ended (Huang et al.; Wang, Fan et al.; Luo et al.; Zhao et al.) or after its first test (Gan et al.). Luo et al. call their registration prospective. The ClinicalTrials.gov record was first submitted on January 3, 2024, and the trial ran from November 14 to December 7, 2023. Oreopoulos et al. (2026) print AEARCTR-0018678, the record of a later trial. The record that describes their experiment, AEARCTR-0018315, and its pre-analysis plan are dated April 9, 2026, after the two experiment weeks. The record of Barrera-Osorio and Muñoz-Morales is dated January 26, 2026, after the midline tests of November 2025 that the paper reports.
+
+In a paper with several studies, `estimates_not_covered` lists the estimates from a study that the paper calls not preregistered. Lehmann et al. is the one case: the two rows of the field study (Study 1) are not covered, and the rows of the two laboratory experiments are.
+
+The coding covers the timing of the registration only. We did not compare the registered outcomes and analyses with those in each paper.
+
+The URL parameter is `registration`, with the values `preregistered` and `not_preregistered`. The joined CSV has `preregistered` for each estimate, and the study's `preregistration_status`, `preregistration_registry`, `preregistration_id`, `preregistration_date`, `preregistration_url` and `preregistration_note`. `scripts/smoke.mjs` checks the fields of every study record, and `scripts/audit-smoke.mjs` pins the counts and the cases above.
 
 ## Pooling, titles, and standard errors (November 2026)
 

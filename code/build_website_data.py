@@ -39,6 +39,7 @@ OWN_SOURCE = SITE / "code" / "sources" / "contractor-reyes-2026-09.json"
 BASSNER_PRECISION = SITE / "code" / "audit" / "bassner_gain_precision.csv"
 ASIRVATHAM_SOURCE = SITE / "code" / "sources" / "asirvatham-2026-08.json"
 ADDITIONS_SOURCE = SITE / "code" / "sources" / "additions-2026-12.json"
+PREREGISTRATION_SOURCE = SITE / "code" / "sources" / "preregistration.json"
 
 # ── helpers ────────────────────────────────────────────────────────────────
 
@@ -2648,6 +2649,74 @@ def register_additions(meta):
             ESTIMATE_OVERRIDES[estimate_id] = override
 
 
+PREREGISTRATION_STATUSES = ("preregistered", "registered_late", "reported_unverified", "none_stated", "not_reported")
+PREREGISTRATION_RECORD_KEYS = ("registry", "identifier", "url", "registered_on", "part")
+
+
+def attach_preregistration(papers_df, estimates_df):
+    """Add each study's preregistration coding to the paper rows.
+
+    code/sources/preregistration.json holds one entry for each study: what
+    the paper reports, the registry records, and whether a record predates
+    the data. Every study needs an entry, so a new study stops the build
+    until it is coded. The fields go on the paper rows only. The estimate
+    rows stay unchanged, and the site derives an estimate's status from its
+    study.
+    """
+    source = json.loads(PREREGISTRATION_SOURCE.read_text(encoding="utf-8"))
+    entries = {entry["paper_key"]: entry for entry in source["studies"]}
+    if len(entries) != len(source["studies"]):
+        raise ValueError("preregistration.json: a study is listed twice")
+    keys = set(papers_df["paper_key"])
+    if set(entries) != keys:
+        raise ValueError("preregistration.json and the studies differ: "
+                         f"not coded {sorted(keys - set(entries))}, unknown {sorted(set(entries) - keys)}")
+    ids_by_paper = estimates_df.groupby("paper_key")["estimate_id"].apply(set).to_dict()
+    cleaned = {}
+    for key, entry in entries.items():
+        status = entry["status"]
+        if status not in PREREGISTRATION_STATUSES:
+            raise ValueError(f"{key}: unknown preregistration status {status!r}")
+        records = []
+        for record in entry.get("records", []):
+            if set(record) - set(PREREGISTRATION_RECORD_KEYS):
+                raise ValueError(f"{key}: unknown registration record field {sorted(set(record) - set(PREREGISTRATION_RECORD_KEYS))}")
+            row = {name: (record.get(name) or None) for name in PREREGISTRATION_RECORD_KEYS}
+            if not row["registry"]:
+                raise ValueError(f"{key}: a registration record names its registry")
+            if row["url"] and not row["url"].startswith("https://"):
+                raise ValueError(f"{key}: a registration link starts with https://")
+            if row["registered_on"]:
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["registered_on"]):
+                    raise ValueError(f"{key}: registered_on is a date such as 2025-04-14")
+                pd.Timestamp(row["registered_on"])
+            records.append(row)
+        has_record = status in ("preregistered", "registered_late")
+        if has_record != bool(records):
+            raise ValueError(f"{key}: registration records go with the statuses preregistered and registered_late only")
+        note = (entry.get("note") or "").strip()
+        if status in ("registered_late", "reported_unverified") and not note:
+            raise ValueError(f"{key}: the status {status} needs a note that gives the reason")
+        left_out = list(entry.get("estimates_not_covered", []))
+        if left_out and status != "preregistered":
+            raise ValueError(f"{key}: estimates_not_covered applies to preregistered studies only")
+        if not set(left_out) <= ids_by_paper.get(key, set()) or len(set(left_out)) != len(left_out):
+            raise ValueError(f"{key}: estimates_not_covered names an unknown or repeated estimate")
+        if left_out and set(left_out) == ids_by_paper[key]:
+            raise ValueError(f"{key}: the registration covers none of the study's estimates")
+        if left_out and not note:
+            raise ValueError(f"{key}: a partly preregistered study needs a note that names the part left out")
+        cleaned[key] = {"status": status, "records": records, "note": note or None, "left_out": left_out}
+
+    papers_df["preregistered"] = papers_df["paper_key"].map(lambda key: cleaned[key]["status"] == "preregistered")
+    papers_df["preregistration_status"] = papers_df["paper_key"].map(lambda key: cleaned[key]["status"])
+    papers_df["preregistration_records"] = papers_df["paper_key"].map(lambda key: cleaned[key]["records"])
+    papers_df["preregistration_note"] = papers_df["paper_key"].map(lambda key: cleaned[key]["note"])
+    papers_df["preregistration_not_covered"] = papers_df["paper_key"].map(lambda key: cleaned[key]["left_out"])
+    n_yes = int(papers_df["preregistered"].sum())
+    print(f"Preregistration attached: {n_yes}/{len(papers_df)} studies preregistered")
+
+
 # ── main build ─────────────────────────────────────────────────────────────
 
 def build(*, json_only: bool = False, output_dir: Path | None = None):
@@ -2966,6 +3035,9 @@ def build(*, json_only: bool = False, output_dir: Path | None = None):
     papers_df["design_class"] = papers_df["paper_key"].map(
         lambda k: DESIGN_CLASS.get(k, DESIGN_CLASS_DEFAULT)
     )
+
+    # ── attach preregistration (paper rows only; estimate rows unchanged) ──
+    attach_preregistration(papers_df, estimates_df)
 
     # ── public schema: factual coding notes only ──────────────────────────
     # The internal High/Medium/Low quality_label stays in meta_analysis.xlsx

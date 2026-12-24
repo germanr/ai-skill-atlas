@@ -499,5 +499,87 @@ check(byPaper.get("wiles_etal_2024").venue === "Nature Human Behaviour (2026), D
   "Wiles is published in Nature Human Behaviour (2026), and its notes must name the working paper behind the numbers");
 check(papers.every(paper => !/forthcoming/i.test(paper.venue || "")), "A venue line still says forthcoming");
 
+// ── Preregistration coding (code/sources/preregistration.json) ─────────────
+// One entry for each study. The study records must repeat the source exactly,
+// and the facts below were read in the papers and in the registry records on
+// December 23, 2026.
+const registrationSource = json("code/sources/preregistration.json");
+const registrationEntries = new Map(registrationSource.studies.map(entry => [entry.paper_key, entry]));
+check(registrationSource.studies.length === papers.length && registrationEntries.size === papers.length &&
+  papers.every(paper => registrationEntries.has(paper.paper_key)), "preregistration.json needs exactly one entry for each study");
+check(JSON.stringify(Object.keys(registrationSource.statuses)) ===
+  JSON.stringify(["preregistered", "registered_late", "reported_unverified", "none_stated", "not_reported"]),
+  "preregistration.json must define the five statuses");
+for (const paper of papers) {
+  const entry = registrationEntries.get(paper.paper_key);
+  if (!entry) continue;
+  check(paper.preregistration_status === entry.status && paper.preregistered === (entry.status === "preregistered") &&
+    JSON.stringify(paper.preregistration_records) === JSON.stringify(entry.records) &&
+    paper.preregistration_note === (entry.note || null) &&
+    JSON.stringify(paper.preregistration_not_covered) === JSON.stringify(entry.estimates_not_covered),
+    `${paper.paper_key}: the study record differs from preregistration.json`);
+  check(typeof entry.evidence?.paper === "string" && entry.evidence.paper.length > 20 &&
+    (entry.records.length === 0 || typeof entry.evidence.record === "string"),
+    `${paper.paper_key}: the preregistration entry must say what the paper and the record show`);
+}
+const registrationCounts = {};
+for (const paper of papers) registrationCounts[paper.preregistration_status] = (registrationCounts[paper.preregistration_status] || 0) + 1;
+assert.deepEqual(registrationCounts, { preregistered: 20, registered_late: 7, reported_unverified: 2, none_stated: 3, not_reported: 34 });
+const registration = key => byPaper.get(key).preregistration_records;
+const registeredOn = key => registration(key).map(record => record.registered_on);
+// A registry record that predates the intervention.
+check(byPaper.get("contractor_reyes_2026").preregistered === true && registration("contractor_reyes_2026")[0].identifier === "AEARCTR-0015806" &&
+  registeredOn("contractor_reyes_2026")[0] === "2025-04-14", "Contractor and Reyes: registered on April 14, 2025, before the intervention of April 21");
+// Registered during data collection, and the record says that the data were unexamined.
+check(byPaper.get("kreijkes_etal_2026").preregistered === true && registeredOn("kreijkes_etal_2026")[0] === "2024-04-18" &&
+  byPaper.get("wang_etal_2025").preregistered === true && registeredOn("wang_etal_2025")[0] === "2024-04-15" &&
+  /not examined|had not examined/.test(byPaper.get("kreijkes_etal_2026").preregistration_note) &&
+  /had not accessed/.test(byPaper.get("wang_etal_2025").preregistration_note),
+  "Kreijkes and Wang (2025) registered during data collection and count because their records say the data were unexamined");
+// Trial registrations submitted after the study, whatever the paper calls them.
+for (const [key, date] of [["luo_etal_2025", "2024-01-03"], ["wang_fan_etal_2025", "2024-12-27"], ["huang_etal_2025", "2025-04-14"],
+  ["gan_etal_2024", "2023-05-24"], ["zhao_etal_2026", "2025-12-31"]]) {
+  check(byPaper.get(key).preregistration_status === "registered_late" && registeredOn(key)[0] === date,
+    `${key}: a trial registration dated ${date}, after data collection began`);
+}
+// The paper prints the number of a later trial. The matching record is dated after the experiment.
+check(byPaper.get("oreopoulos_etal_2026").preregistration_status === "registered_late" &&
+  registration("oreopoulos_etal_2026")[0].identifier === "AEARCTR-0018315" && registeredOn("oreopoulos_etal_2026")[0] === "2026-04-09" &&
+  /AEARCTR-0018678/.test(byPaper.get("oreopoulos_etal_2026").preregistration_note),
+  "Oreopoulos et al. (2026): the matching record is AEARCTR-0018315, registered on April 9, 2026");
+check(byPaper.get("barrera_osorio_and_munoz_morales_2026").preregistration_status === "registered_late" &&
+  registeredOn("barrera_osorio_and_munoz_morales_2026")[0] === "2026-01-26",
+  "Barrera-Osorio and Muñoz-Morales: registered on January 26, 2026, after the midline tests that the paper reports");
+// AsPredicted records read on December 23, 2026. Each says that no data had been collected.
+// Chung's record is dated two days before the first module week of the program schedule.
+for (const [key, date] of [["chung_etal_2025", "2025-02-15"], ["fischer_etal_2025", "2025-02-02"], ["maier_etal_2026", "2026-08-03"]]) {
+  check(byPaper.get(key).preregistered === true && registeredOn(key)[0] === date, `${key}: AsPredicted record dated ${date}`);
+}
+check(/February 17, 2025/.test(byPaper.get("chung_etal_2025").preregistration_note), "Chung et al.: the note gives the first module week");
+// The paper withholds its registration number, and the atlas does not print it.
+check(byPaper.get("asirvatham_etal_2026").preregistered === true && registration("asirvatham_etal_2026").length === 1 &&
+  registration("asirvatham_etal_2026")[0].identifier === null && registration("asirvatham_etal_2026")[0].url === null &&
+  registration("asirvatham_etal_2026")[0].registered_on === null &&
+  !/AEARCTR-\d/.test(JSON.stringify(registrationEntries.get("asirvatham_etal_2026"))),
+  "Asirvatham et al.: preregistered, and the withheld registration number stays out of the atlas");
+const allRegistrations = papers.flatMap(paper => paper.preregistration_records.map(record => [paper.paper_key, record]));
+check(allRegistrations.length === 30 && allRegistrations.every(([key, record]) =>
+  key === "asirvatham_etal_2026" || (record.identifier && record.url && record.registered_on)),
+  "Each of the 30 registration records has an identifier, a link and a date, except the withheld record of Asirvatham et al.");
+// A reported preregistration without a record does not count.
+check(["barcaui_2025", "ates_2026"].every(key => byPaper.get(key).preregistration_status === "reported_unverified" &&
+  registration(key).length === 0 && byPaper.get(key).preregistered === false),
+  "Barcaui and Ates report a preregistration that we could not find");
+// One registration for each of Lehmann's two experiments. The field study is not covered.
+check(registration("lehmann_etal_2024").map(record => record.part).join("|") === "Study 2|Study 3" &&
+  JSON.stringify(byPaper.get("lehmann_etal_2024").preregistration_not_covered) ===
+    JSON.stringify(["lehmann_etal_2024__est32", "lehmann_etal_2024__est35"]) &&
+  registration("lira_etal_2025").map(record => record.part).join("|") === "Study 2|Study 3|Study 4",
+  "Lehmann and Lira: one registration for each preregistered study");
+const preregisteredRows = estimates.filter(e => byPaper.get(e.paper_key).preregistered === true &&
+  !byPaper.get(e.paper_key).preregistration_not_covered.includes(e.estimate_id));
+check(preregisteredRows.length === 96 && new Set(preregisteredRows.map(e => e.paper_key)).size === 20,
+  `Expected 96 estimates from 20 preregistered studies, found ${preregisteredRows.length}`);
+
 assert.equal(failures.length, 0, failures.join("\n"));
 console.log(`All ${checks} numerical audit checks passed (${papers.length} papers, ${estimates.length} estimates).`);
