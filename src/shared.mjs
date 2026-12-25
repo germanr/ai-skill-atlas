@@ -107,6 +107,99 @@ export function ciOf(e) {
   return { lo, hi };
 }
 
+// ─── Row labels of the forest plot ───
+
+// The data builder makes some labels from the first 40 characters of the outcome
+// text. Put the rest of the outcome back, so that the display chooses where to
+// cut a label and marks the cut.
+export function fullStudyLabel(e) {
+  const label = e.study_label || e.paper_key || "";
+  const outcome = e.outcome || "";
+  const stem = outcome.slice(0, 40).trimEnd();
+  return outcome.length > 40 && label.endsWith(stem) ? label + outcome.slice(stem.length) : label;
+}
+
+// Cut a text to at most max characters, at the end of a word where that keeps
+// most of the text, and mark the cut.
+export function cutAtWord(text, max) {
+  if (text.length <= max) return text;
+  let head = text.slice(0, max - 1);
+  if (!/\s/.test(text[max - 1])) {
+    const space = head.lastIndexOf(" ");
+    if (space >= max * 0.6) head = head.slice(0, space);
+  }
+  return head.replace(/[\s,;:·([–—-]+$/, "") + "…";
+}
+
+const commonPrefixLength = (texts) => {
+  let n = 0;
+  while (n < texts[0].length && texts.every(text => text[n] === texts[0][n])) n += 1;
+  return n;
+};
+// The start of the word that holds position n.
+const wordStart = (text, n) => text.lastIndexOf(" ", Math.max(0, n - 1)) + 1;
+const groupsOf = (texts) => {
+  const groups = new Map();
+  texts.forEach((text, i) => groups.set(text, [...(groups.get(text) || []), i]));
+  return [...groups.values()].filter(members => members.length > 1);
+};
+const beforeParenthesis = (text) => (text.indexOf(" (") >= 4 ? text.slice(0, text.indexOf(" (")) : text);
+// A closing parenthesis with no opening one is the end of a cut-off pair.
+const closeOnly = (text) => (text.endsWith(")") && !text.includes("(") ? text.slice(0, -1) : text);
+
+// For records with the same label: the first field whose values all differ,
+// shortened to the part that tells the records apart.
+const LABEL_TIE_FIELDS = ["treatment", "outcome", "control", "subgroup", "outcome_timing"];
+function tieBreakers(records, max) {
+  for (const field of LABEL_TIE_FIELDS) {
+    const values = records.map(record => String(record[field] ?? "").trim());
+    if (values.some(value => !value) || new Set(values).size < values.length) continue;
+    const start = wordStart(values[0], commonPrefixLength(values));
+    for (const candidate of [values.map(beforeParenthesis), values.map(value => value.slice(start))]) {
+      const short = candidate.map(value => cutAtWord(closeOnly(value), max));
+      if (short.every(Boolean) && new Set(short).size === short.length) return short;
+    }
+  }
+  const counts = records.map(record => record.n_total);
+  if (counts.every(Number.isFinite) && new Set(counts).size === counts.length) {
+    return counts.map(n => `n = ${n.toLocaleString("en-US")}`);
+  }
+  return records.map((_, k) => `row ${k + 1}`);
+}
+
+// One label for each row of the forest plot, at most maxChars long. No two rows
+// of one view get the same label: records with one label get the text that
+// tells them apart, and labels that differ only after the cut keep their end.
+export function chartRowLabels(rows, maxChars = 64) {
+  const full = rows.map(fullStudyLabel);
+  const extra = new Array(rows.length).fill("");
+  const tieMax = Math.max(10, Math.min(22, Math.floor(maxChars * 0.38)));
+  for (const members of groupsOf(full)) {
+    const breakers = tieBreakers(members.map(i => rows[i]), tieMax);
+    members.forEach((i, k) => { extra[i] = breakers[k]; });
+  }
+  const labels = full.map((text, i) => (extra[i]
+    ? `${cutAtWord(text, Math.max(10, maxChars - extra[i].length - 3))} · ${extra[i]}`
+    : cutAtWord(text, maxChars)));
+
+  const tailMax = Math.max(10, Math.min(30, Math.floor(maxChars / 2)));
+  for (const members of groupsOf(labels)) {
+    const texts = members.map(i => full[i]);
+    if (new Set(texts).size < texts.length) continue;
+    const start = wordStart(texts[0], commonPrefixLength(texts));
+    for (const i of members) {
+      const tail = cutAtWord(closeOnly(full[i].slice(start)), tailMax);
+      const head = cutAtWord(full[i].slice(0, start).trimEnd(), Math.max(8, maxChars - tail.length - 3)).replace(/…$/, "");
+      labels[i] = `${head.replace(/[\s,;:·([–—-]+$/, "")} … ${tail}`;
+    }
+  }
+  // Last resort: number the rows that still read the same.
+  for (const members of groupsOf(labels)) {
+    members.forEach((i, k) => { labels[i] = `${cutAtWord(labels[i], maxChars - 4)} (${k + 1})`; });
+  }
+  return labels;
+}
+
 // Turn a human author list ("A, B, & C" or "Xu, X., Qiao, L.") into a valid
 // BibTeX author field ("A and B and C" / "Xu, X. and Qiao, L.").
 export function bibtexAuthors(s) {

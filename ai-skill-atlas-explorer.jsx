@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef, useId } from "react";
-import RELATED_STUDIES from "./src/related-studies.json";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useId } from "react";
 import PAPERS_RAW from "./src/papers.json";
 import ESTIMATES_RAW from "./src/estimates.json";
 import CREATIVITY_DATA from "./src/creativity_papers.json";
-import { randomEffectsMean, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate, preregisteredEstimateIds } from "./src/shared.mjs";
+import { randomEffectsMean, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate, preregisteredEstimateIds, chartRowLabels, fullStudyLabel, cutAtWord } from "./src/shared.mjs";
 import RELEASE from "./src/release.json";
 import RELEASE_INDEX from "./public/releases/index.json";
 import EVIDENCE_METADATA from "./src/evidence_metadata.json";
@@ -16,10 +15,18 @@ const fmt = (n) => (n == null ? "—" : n.toLocaleString());
 const fmtSD = (n) => (n == null ? "—" : (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2));
 const fmtSE = (n) => (n == null ? "—" : n.toFixed(3));
 const fmtCI = (lo, hi) => (lo == null || hi == null ? "—" : `[${fmtSD(lo)}, ${fmtSD(hi)}]`);
-const studyMetadata = (paper) => paper.metadata ?? resolveStudyMetadata(paper, EVIDENCE_METADATA);
-const estimateMetadata = (estimate, paper) => estimate.metadata ?? resolveEstimateMetadata(estimate, paper, EVIDENCE_METADATA);
+const studyMetadata = (paper) => resolveStudyMetadata(paper, EVIDENCE_METADATA);
+const estimateMetadata = (estimate, paper) => resolveEstimateMetadata(estimate, paper, EVIDENCE_METADATA);
 const studySample = (paper) => formatSample(studyMetadata(paper).sample);
 const estimateSample = (estimate, paper) => formatSample(estimateMetadata(estimate, paper).sample);
+// Short labels for the lines that summarize a study. The study record has the full design text.
+const DESIGN_LABEL = { field_rct: "Field experiment", lab_rct: "Lab experiment", online_rct: "Online experiment", observational: "Observational study" };
+const designLabel = (paper) => (paper.lab_vs_field === "Mixed" ? "Mixed designs" : DESIGN_LABEL[paper.design_class] || null);
+// Null when the paper does not name the country.
+const knownCountry = (paper) => (/^not (stated|reported)$/i.test(paper.country || "") ? null : paper.country || null);
+const SITE_TITLE = "The AI and Human Skill Atlas";
+// False on a phone or a tablet, where a pointer cannot rest over a chart row.
+const CAN_HOVER = typeof window === "undefined" || !window.matchMedia || window.matchMedia("(hover: hover)").matches;
 const releaseDate = () => new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${RELEASE.date}T00:00:00Z`));
 const releaseMonth = () => new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${RELEASE.date}T00:00:00Z`));
 
@@ -68,12 +75,10 @@ const NON_STUDENT_POPULATIONS = new Set(["Adults general", "Professional"]);
 const isStudentPaper = (p) => !NON_STUDENT_POPULATIONS.has(p.population_category);
 // Estimates of studies registered before their outcome data (see src/shared.mjs).
 const PREREGISTERED_IDS = preregisteredEstimateIds(PAPERS_RAW, ESTIMATES_RAW);
-// Related studies have stable detail links but never enter the evidence arrays.
-const STUDY_RECORDS = [...PAPERS_RAW, ...RELATED_STUDIES];
 const VIEW_OPTIONS = {
   domains: [...new Set(ESTIMATES_RAW.map(e => e.learning_domain).filter(Boolean))],
   populations: [...new Set(PAPERS_RAW.map(p => p.population_category).filter(Boolean))],
-  paperKeys: STUDY_RECORDS.map(p => p.paper_key),
+  paperKeys: PAPERS_RAW.map(p => p.paper_key),
 };
 const parseCurrentView = () => parseViewState(window.location.href, {
   ...VIEW_OPTIONS, defaultView: window.innerWidth < 640 ? "table" : "chart",
@@ -111,7 +116,10 @@ button { font: inherit; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes drawIn { from { opacity: 0; transform: scaleX(0.96); } to { opacity: 1; transform: scaleX(1); } }
 .hover-row:hover { background: ${C.paperDeep} !important; }
-.plot-scroll { overflow-x: auto; }
+.est-table th:first-child, .est-table td:first-child { position: sticky; left: 0; box-shadow: 1px 0 0 ${C.ruleSoft}; }
+.est-table th:first-child { z-index: 3 !important; }
+.est-table td:first-child { z-index: 1; background: ${C.paperHi}; }
+.est-table tr.hover-row:hover td:first-child { background: ${C.paperDeep}; }
 @media (max-width: 1000px) {
   .hero-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
   .hero-pooled { border-left: none !important; padding-left: 0 !important; border-top: 1px solid ${C.rule}; padding-top: 22px !important; }
@@ -127,6 +135,7 @@ button { font: inherit; }
   .grid-cards { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
   .nav-links { gap: 12px !important; }
   .toolbar { flex-direction: column; align-items: stretch !important; }
+  .est-table th:first-child, .est-table td:first-child { min-width: 150px !important; width: 150px; max-width: 150px; }
 }
 @media (max-width: 460px) {
   .grid-cards { grid-template-columns: 1fr !important; }
@@ -333,7 +342,8 @@ function StripPlot({ estimates, pooled, height = 92 }) {
 // Hero
 // ────────────────────────────────────────────────────────────────────────────
 function Hero({ papers, estimates, defaultEstimates, pooled }) {
-  const nCountries = new Set(papers.map(p => p.country).filter(c => c && !/^not stated$/i.test(c))).size;
+  // A study without a stated country adds no location. England is part of the UK.
+  const nCountries = new Set(papers.map(knownCountry).filter(Boolean).map(country => (country === "England" ? "UK" : country))).size;
   const nStandardized = estimates.filter(e => Number.isFinite(e.effect_size_sd)).length;
 
   const stat = (label, value) => (
@@ -437,7 +447,7 @@ function Hero({ papers, estimates, defaultEstimates, pooled }) {
         {stat("Study locations", fmt(nCountries))}
       </div>
       <p style={{ fontSize: 11.5, color: C.ink3, lineHeight: 1.6, marginTop: 9 }}>
-        Counts cover the full learning dataset, including secondary records. Only {fmt(nStandardized)} of {fmt(estimates.length)} records have a standardized effect; fewer have an uncertainty interval. Study locations count distinct country and multi-country entries. Sample counts may refer to people, sessions, or other observations, so they are not added together.
+        Counts cover the full learning dataset, including secondary records. Only {fmt(nStandardized)} of {fmt(estimates.length)} records have a standardized effect; fewer have an uncertainty interval. Study locations count distinct country and multi-country entries. A study that names no country adds none. Sample counts may refer to people, sessions, or other observations, so they are not added together.
       </p>
     </section>
   );
@@ -493,7 +503,7 @@ function FilterRow({ label, options, active, onToggle, colorMap, isRadio, last }
             style={{
               background: "none", border: "none", color: C.ink3, fontSize: 10.5,
               cursor: "pointer", fontFamily: F.mono, textDecoration: "underline",
-              letterSpacing: "0.06em", padding: "4px 6px", textTransform: "uppercase",
+              letterSpacing: "0.06em", padding: "6px", lineHeight: "14px", textTransform: "uppercase",
             }}>clear</button>
         )}
       </div>
@@ -535,10 +545,75 @@ function OverflowArrow({ x, y, direction, color, size = 6, opacity = 1, stroke }
   return <polygon points={`${x},${y} ${baseX},${y - size * 0.65} ${baseX},${y + size * 0.65}`} fill={color} opacity={opacity} stroke={stroke} strokeWidth={stroke ? 1.5 : 0} />;
 }
 
-function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode = "effect" }) {
+const MIN_PLOT_W = 280;      // the narrowest plot; a narrower box scrolls sideways
+const ZEBRA = "#F7F6F3";     // every second row
+const ROW_HOVER = "#EDEBE6"; // the row under the pointer
+
+// A row label on at most two lines of at most lineChars characters.
+const twoLines = (label, lineChars) => {
+  if (label.length <= lineChars) return [label];
+  let at = label.lastIndexOf(" ", lineChars);
+  if (at < lineChars * 0.5) at = lineChars;
+  return [label.slice(0, at).trimEnd(), cutAtWord(label.slice(at).trimStart(), lineChars)];
+};
+
+// Width in px of a row label in the site's font, at the weight of the row under the
+// pointer, which is the widest. Measured on a canvas.
+let labelRuler = null;
+const labelWidth = (text) => {
+  if (labelRuler === null) labelRuler = document.createElement("canvas").getContext("2d") || false;
+  if (!labelRuler) return text.length * 5.9;
+  labelRuler.font = `600 11px ${F.sans}`;
+  return labelRuler.measureText(text).width;
+};
+
+// The row labels of a plot, cut so that none is wider than `space` px in the real font. The
+// limit starts from the average letter width and goes down until no label is too wide and
+// no two rows read the same. Stacked rows may use two lines.
+function fitRowLabels(rows, stacked, space) {
+  let chars = Math.min(70, Math.floor(space / 5.2));
+  for (;;) {
+    const labels = chartRowLabels(rows, stacked ? 2 * chars - 20 : chars);
+    const lines = labels.map(label => (stacked ? twoLines(label, chars) : [label]));
+    const fits = lines.every(pair => pair.every(line => labelWidth(line) <= space));
+    const distinct = new Set(lines.map(pair => pair.join(" "))).size === lines.length;
+    if (chars <= 16 || (fits && distinct)) return { labels, lines };
+    chars -= 1;
+  }
+}
+
+function ForestPlot({ estimates, papers, onSelectPaper, sortMode = "effect" }) {
   const [hovered, setHovered] = useState(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
   const clipId = `forest-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  // The plot is as wide as its box, so that it needs no sideways scrolling on a
+  // tablet or a phone. Measure the box before the browser paints.
+  const [box, setBox] = useState(null);
+  const [boxW, setBoxW] = useState(() => Math.min(1082, Math.max(MIN_PLOT_W, window.innerWidth - 58)));
+  useLayoutEffect(() => {
+    if (!box) return undefined;
+    const read = () => setBoxW(Math.floor(box.clientWidth));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box]);
+  const width = Math.max(MIN_PLOT_W, boxW);
+  // A web font that arrives after the first render changes the width of the labels.
+  const [fontEpoch, setFontEpoch] = useState(0);
+  useEffect(() => {
+    if (!document.fonts?.addEventListener) return undefined;
+    const bump = () => setFontEpoch(n => n + 1);
+    document.fonts.addEventListener("loadingdone", bump);
+    return () => document.fonts.removeEventListener("loadingdone", bump);
+  }, []);
+  // The hover card's height depends on its text. Measure it before the browser
+  // paints, so that the card can go above a row when the space below the row is too small.
+  const tooltipRef = useRef(null);
+  const [tooltipH, setTooltipH] = useState(215);
+  useLayoutEffect(() => {
+    if (tooltipRef.current) setTooltipH(tooltipRef.current.offsetHeight);
+  }, [hovered]);
 
   // Effects on a different scale and CI-only rows use fixed-size markers.
   const plotable = estimates
@@ -566,21 +641,33 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
     return 3.4 + 3.6 * ((Math.sqrt(1 / (e.se ** 2)) - wLo) / (wHi - wLo));
   };
 
-  // Layout
-  const labelW = 282;
-  const valueW = 70;
-  const padL = 6, padR = 8;
+  // Layout. A wide plot has three columns: label, interval, value. Below 900 px a
+  // row has no room for a readable label next to its interval, so the label goes
+  // on its own line above the interval and may take two lines.
+  const stacked = width < 900;
+  const labelW = stacked ? 0 : 380;
+  const valueW = stacked ? 0 : 64;
+  const padL = stacked ? 22 : 6, padR = stacked ? 22 : 8;
+  const textL = 12, textR = stacked ? 12 : padR;
   const padTop = 14;
-  const rowH = 26;
-  const plotH = sorted.length * rowH;
-  const pooledH = re ? 52 : 0;
+  // A stacked label shares its first line with the value at the right end of the row.
+  const labelSpace = stacked ? width - textL - textR - 48 : labelW - 6 - 8;
+  // Measure and cut the labels again only when the rows, the space or the loaded fonts change.
+  const rowKey = sorted.map(e => e.estimate_id).join("|");
+  const { labels, lines: labelLines } = useMemo(() => fitRowLabels(sorted, stacked, labelSpace), [rowKey, stacked, labelSpace, fontEpoch]);
+  const rowHeights = labelLines.map(lines => (stacked ? (lines.length > 1 ? 56 : 42) : 26));
+  const pooledH = re ? (stacked ? 64 : 52) : 0;
+  // The pooled summary row sits at the TOP of the plot; study rows follow.
+  const rowTops = [];
+  rowHeights.reduce((top, height) => { rowTops.push(top); return top + height; }, padTop + pooledH);
+  const plotH = rowHeights.reduce((sum, height) => sum + height, 0);
   const axisH = 52;
   const totalH = padTop + plotH + pooledH + axisH;
   const xMin = -1.0, xMax = 1.0;
   const plotW = width - labelW - valueW - padL - padR;
   const xScale = (x) => labelW + padL + ((x - xMin) / (xMax - xMin)) * plotW;
-  // The pooled summary row sits at the TOP of the plot; study rows follow.
-  const yScale = (i) => padTop + pooledH + (i + 0.5) * rowH;
+  // The line of a row's interval and marker.
+  const yScale = (i) => (stacked ? rowTops[i] + rowHeights[i] - 12 : rowTops[i] + rowHeights[i] / 2);
   const xTicks = [-1.0, -0.5, 0, 0.5, 1.0];
   const axisTop = padTop + plotH + pooledH;
 
@@ -599,9 +686,10 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
 
   return (
     <div style={{ position: "relative", background: C.paperHi, border: `1px solid ${C.rule}`, borderRadius: 2 }}>
-      <div className="plot-scroll">
+      {/* The box scrolls sideways only on a screen narrower than the smallest plot. */}
+      <div ref={setBox} className="plot-scroll" style={{ overflowX: boxW < MIN_PLOT_W ? "auto" : "visible" }}>
         <div style={{ position: "relative", width, margin: "0 auto" }}>
-          <svg width={width} height={totalH} style={{ display: "block" }} aria-label="Forest plot of learning effects">
+          <svg width={width} height={totalH} style={{ display: "block" }} aria-label="Forest plot of learning effects" data-layout={stacked ? "stacked" : "columns"}>
             <defs>
               <clipPath id={clipId}>
                 <rect x={xScale(xMin)} y={padTop} width={plotW} height={axisTop - padTop} />
@@ -610,7 +698,7 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
 
             {/* Zebra striping across the full row (label, plot, value) */}
             {sorted.map((_e, i) => i % 2 === 1 && (
-              <rect key={`zebra-${i}`} x={0} y={padTop + pooledH + i * rowH} width={width} height={rowH} fill="#F7F6F3" />
+              <rect key={`zebra-${i}`} x={0} y={rowTops[i]} width={width} height={rowHeights[i]} fill={ZEBRA} />
             ))}
 
             {/* Pooled-estimate band across study rows */}
@@ -645,8 +733,9 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
               const ciLoX = xScale(Math.min(xMax, Math.max(xMin, e.ci_lo)));
               const ciHiX = xScale(Math.max(xMin, Math.min(xMax, e.ci_hi)));
               const isHl = hovered === e.estimate_id;
-              let label = e.study_label || e.paper_key;
-              if (label.length > 42) label = label.slice(0, 40) + "…";
+              const top = rowTops[i], rowH = rowHeights[i];
+              const textY = stacked ? top + 15.5 : cy + 3.5;
+              const labelStyle = { fontSize: 11, fontFamily: F.sans, fill: isHl ? C.ink : C.ink2, fontWeight: isHl ? 600 : 400 };
 
               return (
                 <g key={e.estimate_id}
@@ -657,14 +746,18 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
                   onBlur={() => setHovered(null)}
                   onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); const p = papers.find(p => p.paper_key === e.paper_key); if (p) onSelectPaper(p); } }}
                   tabIndex={0} role="button"
-                  aria-label={`${e.study_label}: ${fmtSD(e.effect_size_sd)} SD. Open study record.`}
+                  aria-label={`${fullStudyLabel(e)}: ${fmtSD(e.effect_size_sd)} SD. Open study record.`}
                   data-estimate-id={e.estimate_id}
                   style={{ cursor: "pointer" }}
                 >
-                  <rect x={0} y={cy - rowH / 2} width={width} height={rowH} fill={isHl ? "#EDEBE6" : "transparent"} />
-                  <text x={labelW - 6} y={cy + 3.5} fontSize={11} fontFamily={F.sans} fill={isHl ? C.ink : C.ink2} fontWeight={isHl ? 600 : 400} textAnchor="end">
-                    {label}
-                  </text>
+                  <rect x={0} y={top} width={width} height={rowH} fill={isHl ? ROW_HOVER : "transparent"} />
+                  {/* Stacked rows: a strip under the label hides the gridlines there. */}
+                  {stacked && <rect x={0} y={top} width={width} height={rowH - 24} fill={isHl ? ROW_HOVER : (i % 2 === 1 ? ZEBRA : C.paperHi)} />}
+                  {stacked
+                    ? labelLines[i].map((line, k) => (
+                      <text key={k} data-row-label={k} x={textL} y={textY + 14 * k} textAnchor="start" {...labelStyle}>{line}</text>
+                    ))
+                    : <text data-row-label={0} x={labelW - 6} y={textY} textAnchor="end" {...labelStyle}>{labels[i]}</text>}
                   <g clipPath={`url(#${clipId})`}>
                     {/* Intervals outside the axis have no visible endpoint cap. */}
                     {intervalVisible && <line x1={ciLoX} y1={cy} x2={ciHiX} y2={cy} stroke={dom.color} strokeWidth={1.4} opacity={0.55} />}
@@ -677,7 +770,7 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
                       : <Marker shape={dom.symbol} color={dom.color} size={isHl ? sizeOf(e) + 1.2 : sizeOf(e)} cx={cx} cy={cy} opacity={e.poolable ? 1 : 0.65} />}
                   </g>
                   {/* Value column */}
-                  <text x={width - padR} y={cy + 3.5} fontSize={11} fontFamily={F.mono}
+                  <text x={width - textR} y={textY} fontSize={11} fontFamily={F.mono}
                     fill={e.effect_size_sd >= 0 ? C.pos : C.neg} fontWeight={isHl ? 600 : 500} textAnchor="end">
                     {fmtSD(e.effect_size_sd)}
                   </text>
@@ -687,11 +780,13 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
 
             {/* Pooled diamond row (top of the plot, above the study rows) */}
             {re && (() => {
-              const cy = padTop + 24;
+              const cy = stacked ? padTop + 38 : padTop + 24;
+              const textY = stacked ? padTop + 15.5 : cy + 3.5;
               return (
                 <g aria-label={`Pooled estimate: ${fmtSD(re.mean)} SD, 95% CI ${fmtCI(re.lo, re.hi)}`}>
                   <title>{`Pooled estimate: ${fmtSD(re.mean)} SD, 95% CI ${fmtCI(re.lo, re.hi)}`}</title>
-                  <text x={labelW - 6} y={cy + 3.5} fontSize={11.5} fontFamily={F.sans} fontWeight={600} fill={C.ink} textAnchor="end">
+                  {stacked && <rect x={0} y={0} width={width} height={padTop + 24} fill={C.paperHi} />}
+                  <text x={stacked ? textL : labelW - 6} y={textY} fontSize={11.5} fontFamily={F.sans} fontWeight={600} fill={C.ink} textAnchor={stacked ? "start" : "end"}>
                     Pooled estimate (random effects)
                   </text>
                   <g clipPath={`url(#${clipId})`}>
@@ -702,7 +797,7 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
                     {re.lo < xMin && <OverflowArrow x={xScale(xMin)} y={cy} direction="left" color={C.accent} size={9} stroke={C.paper} />}
                     {re.hi > xMax && <OverflowArrow x={xScale(xMax)} y={cy} direction="right" color={C.accent} size={9} stroke={C.paper} />}
                   </g>
-                  <text x={width - padR} y={cy + 3.5} fontSize={11.5} fontFamily={F.mono} fill={C.accent} fontWeight={600} textAnchor="end">
+                  <text x={width - textR} y={textY} fontSize={11.5} fontFamily={F.mono} fill={C.accent} fontWeight={600} textAnchor="end">
                     {fmtSD(re.mean)}
                   </text>
                   <line x1={0} y1={padTop + pooledH - 8} x2={width} y2={padTop + pooledH - 8} stroke={C.rule} strokeWidth={1} />
@@ -721,7 +816,7 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
               </g>
             ))}
             <text x={labelW + padL + plotW / 2} y={axisTop + 44} fontSize={11.5} fontFamily={F.sans} fill={C.ink2} textAnchor="middle">
-              Effect on learning (standard deviations) — negative ← · → positive
+              {width < 460 ? "Effect on learning, in standard deviations" : "Effect on learning (standard deviations) — negative ← · → positive"}
             </text>
           </svg>
 
@@ -731,16 +826,18 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
             if (!e) return null;
             const p = papers.find(p => p.paper_key === e.paper_key);
             const dom = DOMAIN[e.learning_domain] || DOMAIN.Mixed;
-            const tooltipW = 264, tooltipH = 215;
+            const tooltipW = 264;
             const left = Math.max(8, Math.min(tooltipPos.x + 16, width - tooltipW - 12));
-            const top = tooltipPos.y + tooltipH + 24 > totalH
-              ? Math.max(8, tooltipPos.y - tooltipH - 6)
-              : tooltipPos.y + 14;
-            const row = { display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "7px 14px", borderTop: `1px solid ${C.ruleSoft}` };
-            const rl = { fontFamily: F.sans, fontSize: 11, color: C.ink3 };
-            const rv = { fontFamily: F.mono, fontSize: 12, color: C.ink, fontWeight: 500 };
+            // Below the row when the space there is tall enough. Above the row when only the space above is.
+            // On a plot shorter than the card, below: the card then runs past the plot.
+            const fitsBelow = tooltipPos.y + 14 + tooltipH + 10 <= totalH;
+            const fitsAbove = tooltipPos.y - tooltipH - 6 >= 0;
+            const top = fitsBelow || !fitsAbove ? tooltipPos.y + 14 : tooltipPos.y - tooltipH - 6;
+            const row = { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "7px 14px", borderTop: `1px solid ${C.ruleSoft}` };
+            const rl = { fontFamily: F.sans, fontSize: 11, color: C.ink3, flexShrink: 0 };
+            const rv = { fontFamily: F.mono, fontSize: 12, color: C.ink, fontWeight: 500, textAlign: "right", minWidth: 0, overflowWrap: "anywhere" };
             return (
-              <div style={{
+              <div ref={tooltipRef} data-testid="estimate-hover-card" style={{
                 position: "absolute", left, top, width: tooltipW, zIndex: 50,
                 background: C.paperHi, border: `1px solid ${C.ink}`, borderRadius: 2,
                 boxShadow: "4px 4px 0 rgba(26,23,19,0.12)", pointerEvents: "none",
@@ -750,7 +847,12 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
                   <div style={{ fontFamily: F.serif, fontSize: 14.5, fontWeight: 650, color: C.ink, lineHeight: 1.2 }}>
                     {p?.authors_short} ({p?.year})
                   </div>
-                  <div style={{ fontFamily: F.sans, fontSize: 11, color: C.ink2, marginTop: 3, lineHeight: 1.4 }}>
+                  {/* The card is a preview: it shows at most three lines of the outcome text.
+                      The study page has the full text and the estimation method. */}
+                  <div style={{
+                    fontFamily: F.sans, fontSize: 11, color: C.ink2, marginTop: 3, lineHeight: 1.4,
+                    display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: "3", overflow: "hidden",
+                  }}>
                     {e.outcome}
                   </div>
                 </div>
@@ -766,18 +868,18 @@ function ForestPlot({ estimates, papers, onSelectPaper, width = 1084, sortMode =
                   <span style={rl}>Sample</span>
                   <span style={{ ...rv, fontSize: 11, textAlign: "right", maxWidth: "70%" }}>{estimateSample(e, p)}</span>
                 </div>
-                {(e.estimand || e.estimation_method) && (
+                {e.estimand && (
                   <div style={row}>
                     <span style={rl}>Estimand</span>
-                    <span style={{ ...rv, fontSize: 11 }}>{e.estimand || "—"}{e.estimation_method ? ` · ${e.estimation_method}` : ""}</span>
+                    <span style={{ ...rv, fontSize: 11 }}>{e.estimand}</span>
                   </div>
                 )}
                 <div style={{ ...row, borderTop: `1px solid ${C.ruleSoft}` }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...rl }}>
-                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: dom.color, display: "inline-block" }} />
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...rl, flexShrink: 1, minWidth: 0 }}>
+                    <span style={{ width: 7, height: 7, borderRadius: "50%", background: dom.color, display: "inline-block", flexShrink: 0 }} />
                     {e.learning_domain} · {e.outcome_timing}
                   </span>
-                  <span style={{ ...rl, fontStyle: "italic" }}>click to open</span>
+                  <span style={{ ...rl, fontStyle: "italic", whiteSpace: "nowrap" }}>click to open</span>
                 </div>
               </div>
             );
@@ -825,7 +927,8 @@ function EstimatesTable({ estimates, papers, onSelectPaper }) {
 
   return (
     <div role="region" aria-label="Estimates table; scroll horizontally for all columns" tabIndex={0} style={{ background: C.paperHi, border: `1px solid ${C.rule}`, borderRadius: 2, overflow: "auto", maxHeight: 720 }}>
-      <table style={{ width: "100%", minWidth: 960, borderCollapse: "collapse", fontSize: 13 }}>
+      {/* The Study column stays in view while the table scrolls sideways (see GCSS). */}
+      <table className="est-table" style={{ width: "100%", minWidth: 960, borderCollapse: "collapse", fontSize: 13 }}>
         <thead>
           <tr>
             <th style={th}>Study</th>
@@ -852,7 +955,8 @@ function EstimatesTable({ estimates, papers, onSelectPaper }) {
                 style={{ cursor: p ? "pointer" : "default", background: "transparent", transition: "background 0.1s" }}
               >
                 <td style={{ ...td, minWidth: 200 }}>
-                  <div style={{ fontWeight: 500 }}>{e.study_label}</div>
+                  {/* A label that the data builder cut gets its mark. The Outcome column has the text. */}
+                  <div style={{ fontWeight: 500 }}>{e.study_label}{fullStudyLabel(e) !== e.study_label ? "…" : ""}</div>
                   {e.is_subgroup && e.subgroup && (
                     <div style={{ fontSize: 10.5, color: C.ink3, fontFamily: F.mono, marginTop: 2 }}>subgroup · {e.subgroup}</div>
                   )}
@@ -865,7 +969,11 @@ function EstimatesTable({ estimates, papers, onSelectPaper }) {
                   <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: dom.color, marginRight: 7, verticalAlign: "middle" }} />
                   <span style={{ fontSize: 12 }}>{e.learning_domain}</span>
                 </td>
-                <td style={{ ...td, color: C.ink2, maxWidth: 300, fontSize: 12 }}>{e.outcome}</td>
+                {/* Three lines at most, or one long outcome text makes its row several times taller
+                    than the others. The study page has the full text. */}
+                <td style={{ ...td, color: C.ink2, maxWidth: 300, minWidth: 220, fontSize: 12 }}>
+                  <div title={e.outcome} style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: "3", overflow: "hidden" }}>{e.outcome}</div>
+                </td>
                 <td style={{ ...td, color: C.ink2, fontSize: 12, whiteSpace: "nowrap" }}>{e.outcome_timing}</td>
               </tr>
             );
@@ -926,7 +1034,7 @@ function StudyCard({ paper, onClick, idx, viewEffect, viewDomains }) {
     >
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 9 }}>
         <span style={SC({ fontSize: 9, color: dom.color, fontWeight: 600 })}>{domain}</span>
-        <span style={SC({ fontSize: 9, color: C.ink3 })}>{paper.country}</span>
+        {knownCountry(paper) && <span style={SC({ fontSize: 9, color: C.ink3 })}>{knownCountry(paper)}</span>}
       </div>
       <div style={{
         fontFamily: F.serif, fontSize: 16, fontWeight: 600, lineHeight: 1.28, color: C.ink,
@@ -939,15 +1047,18 @@ function StudyCard({ paper, onClick, idx, viewEffect, viewDomains }) {
         {paper.authors_short} ({paper.year})
       </div>
       <div style={{ marginTop: "auto" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 5 }}>
-          <span style={SC({ fontSize: 8.5, color: C.ink3 })}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 5 }}>
+          <span style={{ ...SC({ fontSize: 9, color: C.ink3 }), minWidth: 0 }}>
             {paper.population_category} · {studySample(paper)}
           </span>
           <span style={{
-            fontSize: 12.5, fontFamily: F.mono, fontWeight: 600,
+            fontSize: 12.5, fontFamily: F.mono, fontWeight: 600, flexShrink: 0, whiteSpace: "nowrap",
             color: eff == null ? C.ink3 : (eff >= 0 ? C.pos : C.neg),
           }}>
-            {fmtSD(eff)} <span style={{ fontSize: 9, color: C.ink3, fontWeight: 400 }}>SD</span>
+            {/* A study with no standardized effect in this view shows a dash and no unit. */}
+            {eff == null
+              ? <span role="img" aria-label="Standardized effect unavailable" title="Standardized effect unavailable">—</span>
+              : <>{fmtSD(eff)} <span style={{ fontSize: 9, color: C.ink3, fontWeight: 400 }}>SD</span></>}
           </span>
         </div>
         <EffectBar value={eff} color={dom.color} />
@@ -1035,7 +1146,8 @@ function Footer() {
           </div>
           <div>
             <div style={{ ...SC({ fontSize: 9.5, color: C.ink3 }), marginBottom: 12 }}>Navigate</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {/* Each link is 25 px tall, so that a finger can hit it. The row spacing is unchanged. */}
+            <div style={{ display: "flex", flexDirection: "column", margin: "-4px 0" }}>
               {[
                 ["The evidence", `${base}#evidence`],
                 ["The studies", `${base}#studies`],
@@ -1045,11 +1157,11 @@ function Footer() {
                 ["Suggest a paper", SUGGEST_MAILTO],
               ].map(([label, href]) => (
                 <a key={label} href={href} style={{
-                  fontFamily: F.sans, fontSize: 12.5, color: C.ink2,
-                  borderBottom: "1px solid transparent", width: "fit-content",
+                  fontFamily: F.sans, fontSize: 12.5, color: C.ink2, lineHeight: "17px",
+                  padding: "4px 0", width: "fit-content", textUnderlineOffset: 3,
                 }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = C.ink; e.currentTarget.style.borderBottomColor = C.ink; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = C.ink2; e.currentTarget.style.borderBottomColor = "transparent"; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = C.ink; e.currentTarget.style.textDecorationLine = "underline"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = C.ink2; e.currentTarget.style.textDecorationLine = "none"; }}
                 >{label}</a>
               ))}
             </div>
@@ -1170,15 +1282,16 @@ function SourceDetails({ metadata }) {
     ["Derivation / coding notes", sourceField("derivation_notes", null)],
   ].filter(([, value]) => value);
   return (
-    <details style={{ marginTop: 13, borderTop: `1px solid ${C.ruleSoft}`, paddingTop: 10, fontSize: 12, lineHeight: 1.6, color: C.ink2 }}>
-      <summary style={{ cursor: "pointer", color: C.accent, fontFamily: F.sans }}>Source, sample, and version details</summary>
-      <dl style={{ marginTop: 10, display: "grid", gap: 9 }}>
+    <details style={{ marginTop: 13, borderTop: `1px solid ${C.ruleSoft}`, paddingTop: 7, fontSize: 12, lineHeight: 1.6, color: C.ink2 }}>
+      {/* The padding makes the summary and the link below 25 px tall, so that a finger can hit them. */}
+      <summary style={{ cursor: "pointer", color: C.accent, fontFamily: F.sans, padding: "3px 0" }}>Source, sample, and version details</summary>
+      <dl style={{ marginTop: 7, display: "grid", gap: 9 }}>
         {fields.map(([label, value]) => <div key={label}>
           <dt style={{ ...SC({ fontSize: 9 }), marginBottom: 2 }}>{label}</dt>
           <dd style={{ margin: 0, overflowWrap: "anywhere" }}>{value}</dd>
         </div>)}
       </dl>
-      {provenance.source_url && <a href={provenance.source_url} target="_blank" rel="noreferrer" style={{ color: C.accent, textDecoration: "underline", display: "inline-block", marginTop: 9 }}>Source page ↗</a>}
+      {provenance.source_url && <a href={provenance.source_url} target="_blank" rel="noreferrer" style={{ color: C.accent, textDecoration: "underline", display: "inline-block", padding: "3px 0", margin: "6px 0 -3px" }}>Source page ↗</a>}
       <p style={{ marginTop: 10, fontSize: 11 }}>Atlas release {RELEASE.id}. A release date is not the date of the source paper or its extraction.</p>
     </details>
   );
@@ -1196,32 +1309,7 @@ function Section({ title, children }) {
   );
 }
 
-function RelatedStudies({ onSelect, search = "" }) {
-  const query = search.trim().toLowerCase();
-  const matches = RELATED_STUDIES.filter(p =>
-    [p.title, p.authors_full, p.country, p.scope_note, p.summary_setup]
-      .some(field => field.toLowerCase().includes(query))
-  );
-  if (!matches.length) return null;
-  return (
-    <aside aria-label="Related research" style={{ marginTop: 32, borderTop: `1px solid ${C.rule}`, paddingTop: 18 }}>
-      <h2 style={{ ...SC({ fontSize: 11, color: C.ink2 }), marginBottom: 8 }}>Related research outside the pooled sample</h2>
-      {matches.map(p => (
-        <div key={p.paper_key} style={{ lineHeight: 1.55, marginTop: 10 }}>
-          <button data-paper-key={p.paper_key} onClick={() => onSelect(p)}
-            style={{ border: 0, background: "none", padding: 0, cursor: "pointer", textAlign: "left",
-              fontFamily: F.serif, fontSize: 19, color: C.accent, lineHeight: 1.3 }}>
-            {p.authors_short} ({p.year}) · {p.title} ↗
-          </button>
-          <p style={{ fontSize: 13, color: C.ink2, marginTop: 4 }}>{p.coding_notes}</p>
-        </div>
-      ))}
-    </aside>
-  );
-}
-
 // The study record's line on preregistration (code/sources/preregistration.json).
-// Related studies carry no coding and get no line.
 const registrationDate = iso => new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 function registrationFact(paper) {
@@ -1252,7 +1340,7 @@ function registrationFact(paper) {
 
 function ReportCard({ paper, estimates, onBack }) {
   const headingRef = useRef(null);
-  const myEstsAll = paper.estimates ?? estimates.filter(e => e.paper_key === paper.paper_key);
+  const myEstsAll = estimates.filter(e => e.paper_key === paper.paper_key);
   const myEsts = myEstsAll.filter(e => e.is_subgroup !== true);
   const mySubgroups = myEstsAll.filter(e => e.is_subgroup === true);
   const subgroupsByCategory = mySubgroups.reduce((acc, e) => {
@@ -1304,7 +1392,7 @@ function ReportCard({ paper, estimates, onBack }) {
     ["AI tool", paper.ai_tool],
     ["AI design", paper.ai_design],
     ["Learning domain", paper.learning_domain_primary],
-    ["Coding notes", paper.scope_note ? null : paper.coding_notes || null],
+    ["Coding notes", paper.coding_notes || null],
   ].filter(([, v]) => v != null && v !== "");
 
   const summaryBlocks = [
@@ -1319,7 +1407,7 @@ function ReportCard({ paper, estimates, onBack }) {
         {/* Breadcrumb */}
         <button onClick={onBack} style={{
           ...SC({ fontSize: 10.5, color: C.ink2 }),
-          background: "none", border: "none", cursor: "pointer", padding: 0,
+          background: "none", border: "none", cursor: "pointer", padding: "8px 0", margin: "-8px 0",
           display: "inline-flex", alignItems: "center", gap: 7,
         }}
           onMouseEnter={(e) => e.currentTarget.style.color = C.ink}
@@ -1330,26 +1418,25 @@ function ReportCard({ paper, estimates, onBack }) {
 
         {/* Title block */}
         <div style={{ marginTop: 26, animation: "fadeUp 0.4s cubic-bezier(.22,1,.36,1) both" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span style={SC({ fontSize: 10, color: dom.color, fontWeight: 600 })}>
-              {paper.learning_domain_primary}
-            </span>
-            <span style={{ width: 3, height: 3, borderRadius: "50%", background: C.ink3, display: "inline-block" }} />
-            <span style={SC({ fontSize: 10 })}>{paper.population_category}</span>
-            <span style={{ width: 3, height: 3, borderRadius: "50%", background: C.ink3, display: "inline-block" }} />
-            <span style={SC({ fontSize: 10 })}>{paper.country}</span>
-            <span style={{ width: 3, height: 3, borderRadius: "50%", background: C.ink3, display: "inline-block" }} />
-            <span style={SC({ fontSize: 10 })}>{paper.study_design}</span>
+          {/* Short labels. The study record below has the full design text and says when a
+              paper does not name its country. Each label carries the dot before it. The row
+              is shifted left by the width of a dot and its margins, and the outer box cuts
+              that part off, so a line never starts with a dot when the labels wrap. */}
+          <div data-testid="study-labels" style={{ overflow: "hidden" }}>
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 5, marginLeft: -23 }}>
+              {[paper.learning_domain_primary, paper.population_category, knownCountry(paper), designLabel(paper)].filter(Boolean).map((text, i) => (
+                <span key={text} style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>
+                  <span aria-hidden="true" style={{ width: 3, height: 3, borderRadius: "50%", background: C.ink3, margin: "0 10px", flexShrink: 0 }} />
+                  <span style={SC(i === 0 ? { fontSize: 10, color: dom.color, fontWeight: 600 } : { fontSize: 10 })}>{text}</span>
+                </span>
+              ))}
+            </div>
           </div>
-          {paper.scope_note && (
-            <aside style={{ background: C.paperDeep, padding: "14px 18px", marginTop: 16, fontSize: 13, lineHeight: 1.6 }}>
-              <strong>{paper.scope_note}</strong>
-              <p style={{ marginTop: 4 }}>{paper.coding_notes}</p>
-            </aside>
-          )}
+          {/* The heading takes the focus when the page opens, for screen readers. It is not
+              a control, so it shows no focus ring. */}
           <h1 ref={headingRef} tabIndex={-1} style={{
             fontFamily: F.serif, fontSize: "clamp(28px, 4vw, 42px)", fontWeight: 650,
-            lineHeight: 1.12, letterSpacing: "-0.018em", color: C.ink, marginTop: 14,
+            lineHeight: 1.12, letterSpacing: "-0.018em", color: C.ink, marginTop: 14, outline: "none",
           }}>
             {paper.title}
           </h1>
@@ -1361,14 +1448,13 @@ function ReportCard({ paper, estimates, onBack }) {
 
           {/* Actions */}
           <div style={{ display: "flex", gap: 10, marginTop: 22, flexWrap: "wrap", alignItems: "center" }}>
-            {paper.article_url && <SolidBtn href={paper.article_url}>Journal article</SolidBtn>}
-            {pdfHref && <SolidBtn href={pdfHref}>{paper.article_url ? "Working paper PDF" : "Download PDF"}</SolidBtn>}
+            {pdfHref && <SolidBtn href={pdfHref}>Download PDF</SolidBtn>}
             <GhostBtn onClick={copyBib}>{copied ? "Copied ✓" : "Copy BibTeX"}</GhostBtn>
             <a
               href={`mailto:learning_study@middlebury.edu?subject=${encodeURIComponent("The AI and Human Skill Atlas — correction for " + paper.authors_short + " (" + paper.year + ")")}`}
-              style={{ fontFamily: F.mono, fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", color: C.ink3, borderBottom: `1px solid ${C.rule}`, paddingBottom: 1 }}
-              onMouseEnter={(e) => { e.currentTarget.style.color = C.ink; e.currentTarget.style.borderBottomColor = C.ink; }}
-              onMouseLeave={(e) => { e.currentTarget.style.color = C.ink3; e.currentTarget.style.borderBottomColor = C.rule; }}
+              style={{ fontFamily: F.mono, fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", color: C.ink3, textDecoration: "underline", textDecorationColor: C.rule, textDecorationThickness: 1, textUnderlineOffset: 4, padding: "7px 0", display: "inline-block" }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = C.ink; e.currentTarget.style.textDecorationColor = C.ink; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = C.ink3; e.currentTarget.style.textDecorationColor = C.rule; }}
             >Suggest a correction</a>
           </div>
         </div>
@@ -1458,7 +1544,7 @@ function ReportCard({ paper, estimates, onBack }) {
           <pre style={{
             background: C.paperHi, border: `1px solid ${C.rule}`, borderRadius: 2,
             padding: "14px 18px", fontSize: 11.5, fontFamily: F.mono, color: C.ink,
-            overflowX: "auto", whiteSpace: "pre-wrap", lineHeight: 1.6,
+            overflowX: "auto", whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.6,
           }}>{bibtex}</pre>
         </Section>
       </div>
@@ -1501,12 +1587,14 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
   const body = { fontFamily: F.sans, fontSize: 14, lineHeight: 1.72, color: C.ink2, margin: "12px 0 0" };
   const rule = <div style={{ height: 1, background: C.rule, marginTop: 10 }} />;
   const asset = path => `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
+  // The padding makes each link 25 px tall, so that a finger can hit it. The margins keep the spacing.
+  const tap = { padding: "5px 0" };
   const releaseLinks = release => (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 15, marginTop: 9, fontSize: 12, color: C.accent }}>
-      <a href={asset(release.downloads.estimates.csv)} download>Learning estimates CSV ↓</a>
-      <a href={asset(release.downloads.estimates.json)} download>Learning estimates JSON ↓</a>
-      <a href={asset(release.downloads.papers.json)} download>Study records JSON ↓</a>
-      <a href={asset(release.manifest_path)} target="_blank" rel="noreferrer">Manifest, code, and other files ↗</a>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "5px 15px", margin: "4px 0 -5px", fontSize: 12, color: C.accent }}>
+      <a href={asset(release.downloads.estimates.csv)} download style={tap}>Learning estimates CSV ↓</a>
+      <a href={asset(release.downloads.estimates.json)} download style={tap}>Learning estimates JSON ↓</a>
+      <a href={asset(release.downloads.papers.json)} download style={tap}>Study records JSON ↓</a>
+      <a href={asset(release.manifest_path)} target="_blank" rel="noreferrer" style={tap}>Manifest, code, and other files ↗</a>
     </div>
   );
   // Only releases flagged major in public/releases/index.json are listed on the page.
@@ -1664,16 +1752,18 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
                 style={{ padding: "13px 10px 13px 0", borderBottom: `1px solid ${C.ruleSoft}`, cursor: "pointer", transition: "background 0.1s" }}
               >
                 <div style={{ fontFamily: F.sans, fontSize: 13.5, fontWeight: 600, color: C.ink, lineHeight: 1.45 }}>
-                  {p.authors_short} ({p.year}) — "{p.title}"
-                  {p.venue && <span style={{ fontWeight: 400, color: C.ink3, fontSize: 11.5, marginLeft: 8, fontStyle: "italic", fontFamily: F.serif }}>{p.venue}</span>}
+                  {/* The space keeps the title and the venue apart in copied text and for a screen reader. */}
+                  {p.authors_short} ({p.year}) — "{p.title}"{p.venue && " "}
+                  {p.venue && <span style={{ fontWeight: 400, color: C.ink3, fontSize: 11.5, marginLeft: 4, fontStyle: "italic", fontFamily: F.serif }}>{p.venue}</span>}
                 </div>
                 <div style={{ fontFamily: F.mono, fontSize: 10.5, color: C.ink3, marginTop: 4, letterSpacing: "0.02em" }}>
-                  {p.country} · {p.population_category} · {p.lab_vs_field} · {p.study_design} · {studySample(p)}
+                  {/* Short labels. The study page has the full design text. */}
+                  {[knownCountry(p), p.population_category, designLabel(p), studySample(p)].filter(Boolean).join(" · ")}
                   {pdfHref && (
                     <>
                       {" · "}
                       <a href={pdfHref} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
-                        style={{ color: C.ink2, borderBottom: `1px dotted ${C.ink3}` }}>PDF</a>
+                        style={{ color: C.ink2, textDecoration: "underline dotted", textDecorationColor: C.ink3, textUnderlineOffset: 3, display: "inline-block", padding: "6px 5px", margin: "-6px -5px" }}>PDF</a>
                     </>
                   )}
                 </div>
@@ -1681,8 +1771,6 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
             );
           })}
         </div>
-
-        <RelatedStudies onSelect={onSelectPaper} />
 
         <h2 style={h2}>Data</h2>
         {rule}
@@ -1711,9 +1799,9 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
               ["preregistered", "Whether the estimate comes from a preregistered study, as defined under Methods. False for an estimate from a part of the paper that the registration does not cover."],
             ].map(dictRow)}
           </div>
-          <details style={{ marginTop: 14 }}>
-            <summary style={{ cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, color: C.ink2 }}>Other columns</summary>
-            <div style={{ display: "grid", gap: 9, marginTop: 10 }}>
+          <details style={{ marginTop: 10 }}>
+            <summary style={{ cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, color: C.ink2, padding: "4px 0" }}>Other columns</summary>
+            <div style={{ display: "grid", gap: 9, marginTop: 6 }}>
               {[
                 ["study_sample_n / unit", "Study-level sample count and its unit. Recruited and randomized counts are kept separate when both are known."],
                 ["estimate_analyzed_n / unit", "Reviewed count of the sample behind the estimate, and its unit. Blank when the sample definition is unreviewed or unavailable. n_total keeps the original count."],
@@ -2020,7 +2108,7 @@ export class ErrorBoundary extends React.Component {
 function AppInner() {
   const [initialView] = useState(parseCurrentView);
   const [section, setSection] = useState(initialView.state.section);
-  const [selectedPaper, setSelectedPaper] = useState(() => STUDY_RECORDS.find(p => p.paper_key === initialView.state.paperKey) || null);
+  const [selectedPaper, setSelectedPaper] = useState(() => PAPERS_RAW.find(p => p.paper_key === initialView.state.paperKey) || null);
   const [search, setSearch] = useState(initialView.state.search);
   const [designMode, setDesignMode] = useState(initialView.state.designMode);
   const [sampleMode, setSampleMode] = useState(initialView.state.sampleMode);
@@ -2060,11 +2148,19 @@ function AppInner() {
     return () => { document.head.removeChild(styleEl); };
   }, []);
 
+  // The browser tab names the open study, so that a reader with several study tabs
+  // can tell them apart. The About page has its own title in about/index.html.
+  useEffect(() => {
+    document.title = selectedPaper && section !== "creativity"
+      ? `${selectedPaper.authors_short} (${selectedPaper.year}) · ${SITE_TITLE}`
+      : SITE_TITLE;
+  }, [selectedPaper, section]);
+
   // Browser Back and Forward restore the complete selection, not only a paper.
   useEffect(() => {
     const onPop = () => {
       const { state, invalidParams: invalid } = parseCurrentView();
-      setSelectedPaper(STUDY_RECORDS.find(p => p.paper_key === state.paperKey) || null);
+      setSelectedPaper(PAPERS_RAW.find(p => p.paper_key === state.paperKey) || null);
       setSection(state.section);
       setSearch(state.search);
       setDesignMode(state.designMode);
@@ -2294,6 +2390,9 @@ function AppInner() {
     );
   }
 
+  // A link to a study that is not in the atlas gets its own notice at the top of the page.
+  const missingStudy = invalidParams.includes("paper");
+  const otherInvalid = invalidParams.filter(name => name !== "paper");
   const fePlot = randomEffectsMean(filteredEstimates);
   const plottedEstimates = filteredEstimates.filter(isPlottableEstimate);
   const plottedStudyCount = new Set(plottedEstimates.map(e => e.paper_key)).size;
@@ -2320,6 +2419,23 @@ function AppInner() {
       <SiteHeader active="learning" onSection={goSection} onHome={closePaper} />
 
       <main className="wrap" style={{ maxWidth: 1140, margin: "0 auto", padding: "0 28px" }}>
+        {/* A link to a study that the atlas does not hold, for example one that a release removed. */}
+        {missingStudy && (
+          <div role="status" data-testid="missing-study" style={{
+            marginTop: 22, padding: "12px 16px", background: C.paperDeep, borderLeft: `3px solid ${C.accent}`,
+            display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, flexWrap: "wrap",
+            fontSize: 13.5, lineHeight: 1.55, color: C.ink,
+          }}>
+            <span>
+              This link points to a study that is not in the atlas. The study may have been removed.{" "}
+              <a href="#studies" style={{ color: C.accent, textDecoration: "underline" }}>See the studies in the atlas</a>.
+            </span>
+            <button onClick={() => setInvalidParams(otherInvalid)} style={{
+              ...SC({ fontSize: 9.5, color: C.ink2 }),
+              background: "none", border: "none", cursor: "pointer", textDecoration: "underline", padding: "7px 0", margin: "-7px 0",
+            }}>Dismiss</button>
+          </div>
+        )}
         <Hero papers={papers} estimates={estimates} defaultEstimates={defaultEstimates} pooled={pooledDefault} />
 
         {/* ── Section 01 · The evidence ── */}
@@ -2327,12 +2443,12 @@ function AppInner() {
           <SectionHead
             index="01"
             title="The evidence"
-            sub="Available standardized effects with uncertainty intervals. Markers are sized by precision (inverse variance); the blue band is the random-effects pooled estimate. Hover for details; click any row to open the study."
+            sub={`Available standardized effects with uncertainty intervals. Markers are sized by precision (inverse variance); the blue band is the random-effects pooled estimate. ${CAN_HOVER ? "Hover for details; click any row to open the study." : "Tap any row to open the study."}`}
           />
 
-          {invalidParams.length > 0 && (
+          {otherInvalid.length > 0 && (
             <p role="status" style={{ fontSize: 13, color: C.neg, lineHeight: 1.6, marginBottom: 14 }}>
-              Link options reset: {invalidParams.join(", ")}. Unrecognized choices use their defaults or were removed. Check the selection below.
+              Link options reset: {otherInvalid.join(", ")}. Unrecognized choices use their defaults or were removed. Check the selection below.
             </p>
           )}
           {/* Filters */}
@@ -2349,6 +2465,7 @@ function AppInner() {
                 <button onClick={resetFilters} style={{
                   ...SC({ fontSize: 9.5, color: C.neg }),
                   background: "none", border: "none", cursor: "pointer", textDecoration: "underline",
+                  padding: "7px 0", margin: "-7px 0",
                 }}>Reset all ({nActiveFilters})</button>
               )}
             </div>
@@ -2470,7 +2587,7 @@ function AppInner() {
                   <span style={SC({ fontSize: 9, color: C.ink3 })}>Sort</span>
                   {[["effect", "Effect"], ["precision", "Precision"], ["year", "Year"]].map(([key, label]) => (
                     <button key={key} onClick={() => setPlotSort(key)} aria-pressed={plotSort === key} style={{
-                      background: "none", border: "none", cursor: "pointer", padding: "3px 0",
+                      background: "none", border: "none", cursor: "pointer", padding: "5px 0 4px",
                       fontFamily: F.mono, fontSize: 10.5, letterSpacing: "0.06em", textTransform: "uppercase",
                       color: plotSort === key ? C.ink : C.ink3,
                       fontWeight: plotSort === key ? 600 : 400,
@@ -2509,7 +2626,7 @@ function AppInner() {
                   {" "}{omittedPlotCount} {omittedPlotCount === 1 ? "record lacks" : "records lack"} a standardized effect or uncertainty interval and {omittedPlotCount === 1 ? "is" : "are"} available in Table and CSV.
                 </p>
               )}
-              <ForestPlot estimates={filteredEstimates} papers={papers} onSelectPaper={openPaper} width={1084} sortMode={plotSort} />
+              <ForestPlot estimates={filteredEstimates} papers={papers} onSelectPaper={openPaper} sortMode={plotSort} />
               <p style={{ fontFamily: F.sans, fontSize: 11.5, color: C.ink3, lineHeight: 1.6, marginTop: 10, fontStyle: "italic" }}>
                 {fePlot
                   ? `Random-effects mean: ${fmtSD(fePlot.mean)} SD (95% CI ${fmtCI(fePlot.lo, fePlot.hi)}) across ${fePlot.k} ${fePlot.k === 1 ? "study" : "studies"}, from ${fePlot.nEstimates} ${fePlot.nEstimates === 1 ? "estimate" : "estimates"} (DerSimonian–Laird, τ̂² = ${fePlot.tau2.toFixed(3)}). A study with several estimates counts once.`
@@ -2553,7 +2670,7 @@ function AppInner() {
                   <span style={SC({ fontSize: 9, color: C.ink3 })}>Sort</span>
                   {[["effect", "Effect"], ["year", "Year"], ["author", "Author"]].map(([key, label]) => (
                     <button key={key} onClick={() => setSortBy(key)} aria-pressed={sortBy === key} style={{
-                      background: "none", border: "none", cursor: "pointer", padding: "3px 0",
+                      background: "none", border: "none", cursor: "pointer", padding: "5px 0 4px",
                       fontFamily: F.mono, fontSize: 10.5, letterSpacing: "0.06em", textTransform: "uppercase",
                       color: sortBy === key ? C.ink : C.ink3,
                       fontWeight: sortBy === key ? 600 : 400,
@@ -2584,7 +2701,6 @@ function AppInner() {
             </div>
           )}
 
-          <RelatedStudies search={search} onSelect={openPaper} />
           <NotesBand />
         </section>
       </main>

@@ -67,7 +67,7 @@ The Atlas reads Campos et al. from `code/sources/campos-2026-12.json`. The three
 
 The shared research workbook can contain studies awaiting review. The builder skips unregistered workbook papers until they have an entry in `PAPER_META`. This release leaves the workbook unchanged. The Atlas links to the original NBER PDF and records its SHA-256 digest and table references in the evidence metadata.
 
-The related research section uses `src/related-studies.json`. It includes Ma et al. on adaptive computer-assisted learning. It has its own detail link and source notes and stays outside the generative AI counts, exports and pooling. Both new source files are captured by the release script.
+Release `2026-12-14.1` also added a related research section with one study, Ma et al. on adaptive computer-assisted learning. The study had its own page and stayed outside the generative AI counts, exports and pooling. Release `2026-12-24.1` removed the section and the study page. The record is in `src/archive/2026.12.24-related-research/`.
 
 ## Adding a new paper
 
@@ -150,6 +150,28 @@ The OSF record of Yano et al. describes one experiment with 40 participants and 
 The search for the 28 experiments that report no registration was a general web search and, depending on the study, a search of the AEA RCT Registry, ClinicalTrials.gov or OSF. It did not include the Chinese Clinical Trial Registry, which refused the script. Six of the 28 experiments ran in China.
 
 The URL parameter is `registration`, with the values `preregistered` and `not_preregistered`. The joined CSV has `preregistered` for each estimate, and the study's `preregistration_status`, `preregistration_registry`, `preregistration_id`, `preregistration_date`, `preregistration_url` and `preregistration_note`. `scripts/smoke.mjs` checks the fields of every study record, and `scripts/audit-smoke.mjs` pins the counts and the cases above.
+
+## Chart layout, labels, and display rules (release `2026-12-24.1`)
+
+This release changes how the site shows the records. `src/estimates.json` is unchanged, and `src/papers.json` changes in one source link (see the end of this section).
+
+The chart takes its width from its box: `ForestPlot` measures `.plot-scroll` with a `ResizeObserver`. At 900 px or more it has three columns: a label column of 380 px, the plot, and the value. Under 900 px each row puts its label above the interval, on one or two lines, so a tablet and a phone show the whole chart with no sideways scrolling. The box scrolls sideways only when it is narrower than 280 px.
+
+The builder cuts an uncurated chart label at 40 characters of the outcome. `fullStudyLabel` in `src/shared.mjs` puts the full outcome back. `chartRowLabels` then makes the labels of a view distinct. Rows with one label get the first field that tells them apart (treatment, outcome, control, subgroup, timing), and two labels that read the same after the cut keep the head and their distinct tails. `fitRowLabels` in the main file measures each label in the page's font and lowers the character limit until no label is wider than its space. `scripts/smoke.mjs` checks that every filter view has distinct labels at four limits.
+
+The hover card shows the estimand and leaves the estimation method to the study page, because a method text runs to 464 characters. The card measures its own height. It opens below the row when the space there is tall enough, and above the row when only the space above is tall enough.
+
+Three display rules read the study records and change none of them:
+
+- `designLabel` gives the short design label above a study title and in the About list: "Field experiment", "Lab experiment", "Online experiment", "Observational study", and "Mixed designs" for Lehmann et al., whose `lab_vs_field` is `Mixed`.
+- `knownCountry` returns no country for "Not stated" and "Not reported", so the site prints nothing in that place.
+- The hero's count of study locations leaves those studies out and counts "England" under "UK". The count is 23.
+
+A link with a `paper` value that the atlas does not hold opens the browse page with a notice at the top. A study page puts the name of its study in the browser tab. A study card with no standardized effect in the current view shows a dash without the unit, as the study page does. GitHub Pages serves `public/404.html` for an address that the site does not have. The file is a static page with no script, and its two links start at the site root.
+
+`scripts/browser-smoke.mjs` has four new checks: the chart at 1440, 820 and 390 px, the phone table rows and tap targets, the notice for a removed study, and the page for a mistyped address.
+
+The source link of Contractor and Reyes (2026) was `https://www.germanr.com/ai-learning`, which answered 404. It is now `https://germanr.com/papers/cr_ai_learning.pdf`, in the builder, in `code/sources/contractor-reyes-2026-09.json`, in `src/papers.json` and in ten entries of `src/evidence_metadata.json`. On December 24, 2026 a script requested each of the 69 web addresses in the study records and the metadata. It found no other dead link: 49 addresses answered, the 11 DOI links that turned the script away are registered at doi.org, and 8 addresses turn automated requests away (OSF, SSRN, JMIR and one NBER file), so the script could not confirm them. `scripts/audit-smoke.mjs` pins the new link.
 
 ## Pooling, titles, and standard errors (November 2026)
 
@@ -234,6 +256,7 @@ ai-skill-atlas/
 │   ├── creativity_papers.json
 │   └── creativity_estimates.json
 ├── public/
+│   ├── 404.html                 # page for an address that the site does not have
 │   ├── images/                  # social preview and legacy study images
 │   └── pdfs/                    # one .pdf per paper
 ├── code/

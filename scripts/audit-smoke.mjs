@@ -2,7 +2,7 @@
 // Expected values below come from source tables or the documented Stata checks,
 // not from the generated website JSON. Run with node scripts/audit-smoke.mjs.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -168,7 +168,7 @@ check(!byPaper.has("kalam_etal_2025") && !estimates.some(item => item.paper_key 
 // audit, plus five papers (27 rows, 26 standardized) added on October 3, 2026,
 // plus three papers (6 rows, 4 standardized) added on October 5, 2026,
 // plus Asirvatham (14 standardized point estimates) added on October 24, 2026.
-// Campos adds 27 school-level estimates. Adaptive learning stays separate.
+// Campos adds 27 school-level estimates.
 // Wen et al. adds 1 standardized row (extracted on November 24, 2026).
 // The December 23, 2026 additions add 21 papers (84 rows, 75 standardized):
 // 17 papers with release 2026-12-23.3 and four with release 2026-12-23.5.
@@ -223,13 +223,21 @@ assert.deepEqual(primarySchools.map(e => [e.effect_size_sd, e.se]), [[.013, .006
 near(row("campos_etal_2026__combined_c_k2").effect_size_sd, .136, "Middle grades, A.8");
 near(row("campos_etal_2026__math_a_k2").effect_size_sd, .082, "All grades, A.9");
 near(row("campos_etal_2026__ela_a_k2").effect_size_sd, .052, "All grades, A.10");
-const relatedMa = json("src/related-studies.json").find(p => p.paper_key === "ma_etal_2026");
-check(relatedMa.n_total === 8647 && !byPaper.has(relatedMa.paper_key) &&
-  !estimates.some(e => e.paper_key === relatedMa.paper_key), "Adaptive CAL belongs only in related research");
-assert.deepEqual(relatedMa.estimates.map(e => [e.effect_size_sd, e.se, e.n_total]),
-  [[-.04, .025, 8609], [-.04, .027, 8609]]);
-check(relatedMa.metadata.provenance.source_version.includes("b5b9376621d0d6bd33feabf4a9bab2bada55b5b0156f0d2f6fe646832708013d"),
-  "Check the September CESifo source for Ma et al.");
+// Ma et al. (2026) tested adaptive practice software without generative AI. The site showed
+// it as related research from release 2026-12-14.1 to 2026-12-23.7. Release 2026-12-24.1
+// removed it, and its record is in src/archive/2026.12.24-related-research.
+check(!byPaper.has("ma_etal_2026") && !estimates.some(e => e.paper_key === "ma_etal_2026") &&
+  !existsSync(join(root, "src/related-studies.json")) &&
+  !readFileSync(join(root, "ai-skill-atlas-explorer.jsx"), "utf8").includes("related-studies"),
+  "Ma et al. (adaptive practice without generative AI) must stay outside the atlas");
+// The source link of Contractor and Reyes (2026) answered 404 up to release 2026-12-23.7. The link
+// is now the paper's file on the author's site, which the About page and the footer also link.
+const ownSourceUrl = "https://germanr.com/papers/cr_ai_learning.pdf";
+const ownAnnotations = [metadata.studies[pin.paper_key], ...Object.entries(metadata.estimates).filter(([id]) => id.startsWith(prefix)).map(([, annotation]) => annotation)];
+check(byPaper.get(pin.paper_key).pdf_url === ownSourceUrl && pin.source_url === ownSourceUrl &&
+  ownAnnotations.length === 10 && ownAnnotations.every(annotation => annotation?.provenance?.source_url === ownSourceUrl) &&
+  !JSON.stringify([papers, metadata]).includes("germanr.com/ai-learning"),
+  "Contractor and Reyes: the source link must be the paper's file on germanr.com");
 
 // Known source distinctions must survive the rebuild unchanged.
 near(row("gan_etal_2024__est70").effect_size_sd, .398, "Gan internally consistent abstract effect");

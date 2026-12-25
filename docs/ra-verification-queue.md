@@ -1,13 +1,12 @@
 # Human verification queue
 
-Last updated: December 23, 2026. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
+Last updated: December 24, 2026. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
 
 ## December 14, 2026
 
 - **Campos et al.** Check [NBER 36146](https://www.nber.org/papers/w36146), Appendix Tables A.8–A.10, panels A–C, column 1, post-periods 0–2. Check the district-clustered standard errors and the school counts for each panel. These are counts over all years. Only the 2024 cohort reaches the third spring. Confirm that the three combined estimates appear in the observational chart and that the school-level scale keeps them outside the pooled results.
-- **Ma et al.** Check the related research record against [the journal article](https://doi.org/10.1016/j.econedurev.2026.102850). The September [CESifo version](https://www.ifo.de/DocDL/cesifo1_wp12837.pdf) reports −0.040 for both adjusted comparisons in Table 1, column 2. Its prose gives the unadjusted −0.036 for the comparison with usual activities. Verify this difference, the 8,609 observations and the two class-clustered standard errors against the published table.
 
-Codex checked the cited working papers. Both records await human review.
+Codex checked the cited working paper. The record awaits human review. The list of December 14 also had Ma et al., a related study that release `2026-12-24.1` removed from the site (its record is in `src/archive/2026.12.24-related-research/`), so it needs no check.
 
 ## What has been verified so far
 

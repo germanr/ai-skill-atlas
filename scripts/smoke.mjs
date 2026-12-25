@@ -3,7 +3,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { randomEffectsMean, aggregateByStudy, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, preregisteredEstimateIds } from "../src/shared.mjs";
+import { randomEffectsMean, aggregateByStudy, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, preregisteredEstimateIds, chartRowLabels, cutAtWord, fullStudyLabel } from "../src/shared.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const papers = JSON.parse(readFileSync(join(root, "src", "papers.json"), "utf-8"));
@@ -228,6 +228,42 @@ for (const p of papers) {
 }
 check(bibtexAuthors("Zara Contractor and Germán Reyes") === "Zara Contractor and Germán Reyes", "and-form roundtrip");
 check(bibtexAuthors("Xu, X., Qiao, L., & Zhao, W.") === "Xu, X. and Qiao, L. and Zhao, W.", "surname-initial pairing");
+
+// ── chart row labels: within the limit, and no two rows of a view alike ─────
+check(cutAtWord("one two three four", 30) === "one two three four", "cutAtWord changed a text that is shorter than the limit");
+check(cutAtWord("one two three four", 15) === "one two three…", "cutAtWord must cut at the end of a word and mark the cut");
+check(cutAtWord("abcdefghijklmnop", 8) === "abcdefg…", "cutAtWord must cut a long word at the limit");
+const longOutcome = "Knowledge retention test (20-item multiple choice, 45 days later)";
+check(fullStudyLabel({ study_label: `Smith, ${longOutcome.slice(0, 40).trimEnd()}`, outcome: longOutcome }) === `Smith, ${longOutcome}`,
+  "fullStudyLabel must restore the outcome text that the data builder cut");
+check(fullStudyLabel({ study_label: "Smith, retention", outcome: longOutcome }) === "Smith, retention", "fullStudyLabel changed a curated label");
+const twins = chartRowLabels([
+  { study_label: "Smith et al., final exam", treatment: "Tutor (guided)", outcome: "Final exam", n_total: 10 },
+  { study_label: "Smith et al., final exam", treatment: "Chat (open)", outcome: "Final exam", n_total: 10 },
+], 60);
+check(twins[0] === "Smith et al., final exam · Tutor" && twins[1] === "Smith et al., final exam · Chat", `rows with one label must get the text that tells them apart: ${twins.join(" | ")}`);
+const nonStudentPopulations = new Set(["Adults general", "Professional"]);
+const labelDomains = [null, ...new Set(estimates.map(e => e.learning_domain).filter(Boolean))];
+let labelViews = 0;
+for (const designMode of ["rct", "lab", "field", "online", "obs"])
+  for (const registrationMode of ["all", "preregistered", "not_preregistered"])
+    for (const sampleMode of ["students", "nonstudents", "all"])
+      for (const comparisonType of COMPARISONS)
+        for (const outcomeMode of ["without_ai", "all"])
+          for (const timingMode of ["all", "immediate", "delayed"])
+            for (const domain of labelDomains) {
+              const keys = new Set(papers.filter(p => sampleMode === "all" || (sampleMode === "students") !== nonStudentPopulations.has(p.population_category)).map(p => p.paper_key));
+              const rows = filterEstimates(estimates, { paperKeys: keys, designMode, registrationMode, comparisonType, outcomeMode, timingMode, activeDomains: new Set(domain ? [domain] : []), preregisteredIds }).filter(isPlottableEstimate);
+              if (!rows.length) continue;
+              labelViews += 1;
+              for (const limit of [30, 46, 64, 100]) {
+                const labels = chartRowLabels(rows, limit);
+                const where = `chart labels (${designMode}, ${registrationMode}, ${sampleMode}, ${comparisonType}, ${outcomeMode}, ${timingMode}, ${domain || "all domains"}, limit ${limit})`;
+                check(labels.length === rows.length && labels.every(label => label.length > 0 && label.length <= limit), `${where}: a label is empty or longer than the limit`);
+                check(new Set(labels).size === labels.length, `${where}: two rows have the same label`);
+              }
+            }
+check(labelViews > 1000, `chart labels: only ${labelViews} filter views had rows`);
 
 if (failures > 0) {
   console.error(`\n${failures} smoke check(s) FAILED`);

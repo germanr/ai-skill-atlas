@@ -166,7 +166,8 @@ async function main() {
     await page.locator("#evidence").waitFor();
   }
   // Geometry of the pooled row and its clip region in the current forest plot.
-  // (220, 38) lies in the label column, on the pooled row's center line.
+  // The probe point lies in the label column, 10 px left of the plot, on the
+  // pooled row's center line.
   async function pooledGeometry() {
     await forest().evaluate(svg => svg.scrollIntoView({ block: "center", behavior: "instant" }));
     return forest().evaluate(svg => {
@@ -180,7 +181,8 @@ async function main() {
       const axis = [...svg.children].find(node => node.localName === "line" &&
         Number(node.getAttribute("x1")) === bounds.x && Number(node.getAttribute("x2")) === bounds.x + bounds.width &&
         node.getAttribute("y1") === node.getAttribute("y2"));
-      const screen = new DOMPoint(220, 38).matrixTransform(svg.getScreenCTM());
+      const probe = new DOMPoint(bounds.x - 10, diamond.points.getItem(0).y);
+      const screen = probe.matrixTransform(svg.getScreenCTM());
       const hit = document.elementFromPoint(screen.x, screen.y);
       return {
         bounds, hasMatchingAxis: Boolean(axis),
@@ -188,7 +190,7 @@ async function main() {
         clipReference: `url(#${clip.id})`,
         diamondClip: diamond.parentElement.getAttribute("clip-path"),
         bandClip: band?.getAttribute("clip-path"), meanClip: meanLine?.getAttribute("clip-path"),
-        rawDiamondCoversLabelPoint: diamond.isPointInFill(new DOMPoint(220, 38)),
+        rawDiamondCoversLabelPoint: diamond.isPointInFill(probe),
         hitInsideSvg: Boolean(hit && svg.contains(hit)), hitDiamond: hit === diamond,
         pooledText: pooled.getAttribute("aria-label"),
       };
@@ -614,22 +616,141 @@ async function main() {
     await eventually(async () => assert.equal(await card.evaluate(node => node === document.activeElement), true), "Browser Back did not restore card focus");
   });
 
-  await test("school-level effects and related adaptive learning have distinct study pages", async () => {
+  await test("school-level effects have a study page, and the removed related study has none", async () => {
     await page.goto(new URL("?design=obs&q=Campos", homeURL).href, { waitUntil: "domcontentloaded" });
     await page.locator('[data-paper-key="campos_etal_2026"]').click();
     await page.getByRole("heading", { name: /Effects of Teacher-Facing/ }).waitFor();
     assert.equal(await page.locator('[data-estimate-id^="campos_etal_2026__"]').count(), 27);
     assert.match(await page.getByRole("link", { name: "Download PDF" }).getAttribute("href"), /w36146.pdf$/);
+    // Ma et al. tested adaptive practice without generative AI. Release 2026-12-24.1 removed its block and its page.
     await home();
     await search().fill("Putting AI to the test");
-    await page.locator('[data-paper-key="ma_etal_2026"]').click();
-    await page.getByText("Related study · Adaptive learning", { exact: true }).waitFor();
-    assert.equal(new URL(page.url()).searchParams.get("paper"), "ma_etal_2026");
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: /Putting AI to the test/ }).waitFor();
-    assert.equal(await page.locator('[data-estimate-id^="ma_etal_2026__"]').count(), 2);
-    assert.match(await page.getByRole("link", { name: "Journal article" }).getAttribute("href"), /S0272775726000920$/);
-    assert.match(await page.getByRole("link", { name: "Working paper PDF" }).getAttribute("href"), /wp12837.pdf$/);
+    await page.getByText(/No generative AI studies match the current filters/).waitFor();
+    assert.equal(await page.locator('[data-paper-key="ma_etal_2026"]').count(), 0);
+    assert.equal(await page.getByText(/Related research/).count(), 0);
+    // A link to a study that the atlas does not hold gets its own notice at the top of the page.
+    await page.goto(new URL("?paper=ma_etal_2026", homeURL).href, { waitUntil: "domcontentloaded" });
+    const notice = page.getByTestId("missing-study");
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /This link points to a study that is not in the atlas/);
+    assert.equal(await page.getByText(/Link options reset/).count(), 0, "A link to a removed study showed the notice for filter options");
+    assert.equal(new URL(page.url()).searchParams.has("paper"), false, "A link to a removed study kept its paper key");
+    assert.equal(await page.title(), "The AI and Human Skill Atlas");
+    await notice.getByRole("button", { name: "Dismiss", exact: true }).click();
+    assert.equal(await notice.count(), 0, "The notice for a missing study did not close");
+  });
+
+  await test("chart labels are distinct and the chart is as wide as its box on desktop, tablet, and phone", async () => {
+    const queries = ["?view=chart", "?view=chart&sample=all&outcome=all", "?view=chart&comparison=ai_vs_active&sample=all&outcome=all", "?view=chart&comparison=ai_bundled&sample=all&outcome=all"];
+    for (const [width, height, layout] of [[1440, 1000, "columns"], [820, 1180, "stacked"], [390, 844, "stacked"]]) {
+      const view = await newPage({ width, height });
+      try {
+        for (const query of queries) {
+          await view.goto(new URL(query, homeURL).href, { waitUntil: "domcontentloaded" });
+          await view.locator(forestSelector).waitFor();
+          const chart = await view.locator(forestSelector).evaluate(svg => {
+            const box = svg.closest(".plot-scroll");
+            const plot = svg.getBoundingClientRect();
+            const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+            const rows = [...svg.querySelectorAll("[data-estimate-id]")].map(row => {
+              const lines = [...row.querySelectorAll(":scope > text[data-row-label]")];
+              const value = [...row.querySelectorAll(":scope > text")].at(-1).getBoundingClientRect();
+              const marks = row.querySelector(":scope > g[clip-path]").getBoundingClientRect();
+              const boxes = lines.map(line => line.getBoundingClientRect());
+              return {
+                id: row.dataset.estimateId, label: lines.map(line => line.textContent).join(" "),
+                inside: boxes.every(rect => rect.left >= plot.left && rect.right <= plot.right) && value.right <= plot.right,
+                clear: boxes.every(rect => !hit(rect, value) && !(marks.width > 0 && hit(rect, marks))),
+              };
+            });
+            return { layout: svg.dataset.layout, hidden: box.scrollWidth - box.clientWidth, page: document.documentElement.scrollWidth - innerWidth, rows };
+          });
+          const where = `${width} px, ${query}`;
+          assert.equal(chart.layout, layout, `${where}: wrong chart layout`);
+          assert.ok(chart.hidden <= 0 && chart.page <= 1, `${where}: the chart needs sideways scrolling (${chart.hidden} px in its box, ${chart.page} px on the page)`);
+          assert.ok(chart.rows.length > 0, `${where}: the chart has no rows`);
+          assert.equal(new Set(chart.rows.map(row => row.label)).size, chart.rows.length, `${where}: two rows have the same label`);
+          for (const row of chart.rows) {
+            assert.ok(row.label.length > 0, `${where}: ${row.id} has no label`);
+            assert.ok(row.inside, `${where}: the label of ${row.id} leaves the plot: ${row.label}`);
+            assert.ok(row.clear, `${where}: the label of ${row.id} runs into its value or its interval: ${row.label}`);
+          }
+        }
+      } finally { await view.context().close(); }
+    }
+  });
+
+  await test("phone pages keep table rows short, card numbers apart, and controls large enough to tap", async () => {
+    const mobile = await newPage({ width: 390, height: 844 });
+    try {
+      await mobile.goto(homeURL.href, { waitUntil: "domcontentloaded" });
+      await mobile.locator("#evidence table").waitFor();
+      const table = await mobile.locator("#evidence table").evaluate(node => {
+        const scroller = node.parentElement;
+        const tallest = Math.max(...[...node.querySelectorAll("tbody tr")].map(row => row.getBoundingClientRect().height));
+        scroller.scrollLeft = 300;
+        const first = node.querySelector("tbody tr td").getBoundingClientRect();
+        return { tallest, studyLeft: first.left - scroller.getBoundingClientRect().left };
+      });
+      assert.ok(table.tallest <= 150, `A table row is ${table.tallest} px tall on a phone`);
+      assert.ok(Math.abs(table.studyLeft) <= 2, "The Study column left the screen when the table scrolled sideways");
+      const cards = await mobile.locator("#studies [data-paper-key]").evaluateAll(nodes => nodes.map(node => {
+        // The effect ends with its unit, or is a dash when the study has no standardized effect.
+        const line = [...node.querySelectorAll("div")].find(div => div.children.length === 2 && /(SD|—)$/.test(div.lastElementChild.textContent.trim()));
+        const [sample, effect] = [...line.children].map(child => child.getBoundingClientRect());
+        return { key: node.dataset.paperKey, gap: effect.left - sample.right, corner: node.firstElementChild.textContent };
+      }));
+      assert.ok(cards.length > 0, "The phone page shows no study cards");
+      for (const card of cards) {
+        assert.ok(card.gap >= 8, `${card.key}: the sample text touches the effect (${card.gap} px)`);
+        assert.doesNotMatch(card.corner, /not (stated|reported)/i, `${card.key}: the card prints a missing country`);
+      }
+      const tall = async (target, name) => {
+        const box = await target.first().boundingBox();
+        assert.ok(box && box.height >= 24, `${name} is ${box?.height} px tall`);
+      };
+      await tall(mobile.locator("footer").getByRole("link", { name: "The evidence", exact: true }), "A footer link");
+      await mobile.goto(new URL("?paper=akgun_and_toker_2025", homeURL).href, { waitUntil: "domcontentloaded" });
+      await mobile.getByRole("heading", { name: paperByKey.get("akgun_and_toker_2025").title, exact: true }).waitFor();
+      await tall(mobile.getByRole("button", { name: "All studies", exact: true }), "The All studies button");
+      await tall(mobile.getByRole("link", { name: "Suggest a correction", exact: true }), "The correction link");
+      await tall(mobile.locator("summary", { hasText: "Source, sample, and version details" }), "The source details summary");
+      const width = await mobile.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
+      assert.ok(width.document <= width.viewport + 1, `The study page scrolls sideways on a phone: ${JSON.stringify(width)}`);
+    } finally { await mobile.context().close(); }
+  });
+
+  await test("hover cards on the chart stay short and inside the plot", async () => {
+    await home();
+    const ids = await plottedIDs();
+    const longMethod = ids.filter(id => (estimateById.get(id).estimation_method || "").length > 200);
+    assert.ok(longMethod.length > 0, "The default chart has no row with a long method text to test");
+    // The first and last rows test the placement. The others have the longest method texts.
+    for (const id of [...new Set([ids[0], ids[ids.length - 1], ...longMethod.slice(0, 6)])]) {
+      const row = forest().locator(`[data-estimate-id="${id}"]`);
+      await row.scrollIntoViewIfNeeded();
+      await row.hover();
+      const card = page.getByTestId("estimate-hover-card");
+      await card.waitFor();
+      const source = estimateById.get(id);
+      const box = await card.evaluate(node => {
+        const label = [...node.querySelectorAll("span")].find(span => span.textContent === "Estimand");
+        const value = label.nextElementSibling;
+        const plot = node.closest(".plot-scroll").getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        return {
+          text: node.innerText, value: value.textContent, height: rect.height,
+          gap: value.getBoundingClientRect().left - label.getBoundingClientRect().right,
+          inside: rect.top >= plot.top - 1 && rect.bottom <= plot.bottom + 1,
+        };
+      });
+      assert.equal(box.value, source.estimand, `${id}: the hover card must show the estimand alone`);
+      assert.ok(!box.text.includes(source.estimation_method), `${id}: the hover card repeats the method text`);
+      assert.ok(box.gap >= 8, `${id}: the Estimand label touches its value (${box.gap} px)`);
+      assert.ok(box.height <= 300, `${id}: the hover card is ${box.height} px tall`);
+      assert.ok(box.inside, `${id}: the hover card leaves the plot box`);
+      await page.mouse.move(0, 0);
+    }
   });
 
   await test("direct study links and standalone About page load", async () => {
@@ -638,13 +759,39 @@ async function main() {
     deepLink.searchParams.set("paper", paper.paper_key);
     await page.goto(deepLink.href, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: paper.title, exact: true }).waitFor();
+    assert.equal(await page.title(), `${paper.authors_short} (${paper.year}) · The AI and Human Skill Atlas`, "A study page must name its study in the tab title");
+    // The title takes the focus for screen readers. It is not a control, so it shows no focus ring.
+    await eventually(async () => assert.deepEqual(
+      await page.locator("h1").evaluate(node => ({ focused: node === document.activeElement, outline: getComputedStyle(node).outlineStyle })),
+      { focused: true, outline: "none" }), "A study page opened by a direct link must focus its title without a focus ring");
     await page.getByRole("button", { name: "All studies", exact: true }).click();
     await page.locator("#evidence").waitFor();
     assert.equal(new URL(page.url()).searchParams.has("paper"), false, "Closing a direct link left the report query");
+    assert.equal(await page.title(), "The AI and Human Skill Atlas", "Closing a study must restore the site title");
     const response = await page.goto(new URL("about/", homeURL).href, { waitUntil: "domcontentloaded" });
     assert.ok(response?.ok(), "Standalone About page did not return success");
     await page.getByRole("heading", { name: "About the Atlas", exact: true }).waitFor();
     assert.match(await page.title(), /^About/);
+  });
+
+  await test("the page for a mistyped address links back to the atlas and does not scroll sideways on a phone", async () => {
+    // GitHub Pages serves public/404.html for every address that the site does not have.
+    const mobile = await newPage({ width: 390, height: 844 });
+    const response = await mobile.goto(new URL("404.html", homeURL).href, { waitUntil: "domcontentloaded" });
+    assert.ok(response?.ok(), "The site has no page for a mistyped address");
+    await mobile.getByRole("heading", { name: "Page not found", exact: true }).waitFor();
+    assert.equal(await mobile.title(), "Page not found · The AI and Human Skill Atlas");
+    // The missing address can be at any depth, so each link must start at the site root.
+    const hrefs = await mobile.locator("a[href]").evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+    assert.deepEqual([...new Set(hrefs)].sort(), ["/", "/about/"], "The page for a mistyped address must link to the two pages of the site, from the root");
+    assert.equal(await mobile.locator("script").count(), 0, "The page for a mistyped address must run no script");
+    const width = await mobile.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
+    assert.ok(width.document <= width.viewport + 1, "The page for a mistyped address scrolls sideways on a phone");
+    const heights = await mobile.locator("a[href]").evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().height)));
+    assert.ok(heights.every(height => height >= 24), `A link on the page for a mistyped address is under 24 px tall: ${heights}`);
+    await mobile.getByRole("link", { name: "Read about the atlas", exact: true }).click();
+    await mobile.getByRole("heading", { name: "About the Atlas", exact: true }).waitFor();
+    await mobile.context().close();
   });
 
   await test("390px mobile defaults to Table and keeps document width within the viewport", async () => {
@@ -724,6 +871,18 @@ async function main() {
       assert.equal(await row.locator('[data-statistic="ci"]').count(), 0, "Missing CI became a reported interval");
       if (!source.is_subgroup) await page.getByText(`Estimate records (${estimates.filter(e => e.paper_key === source.paper_key && !e.is_subgroup).length})`, { exact: true }).waitFor();
     }
+    // A study card with no standardized effect in the view shows a dash and no unit.
+    await home();
+    const card = page.locator('#studies [role="button"][data-paper-key="franco_etal_2026"]');
+    await card.waitFor();
+    const cardText = (await card.innerText()).replace(/\s+/g, " ").trim();
+    assert.ok(cardText.endsWith("—") && !/—\s*SD/i.test(cardText), `A card with no standardized effect shows a unit: ${cardText.slice(-40)}`);
+    assert.equal(await card.getByRole("img", { name: "Standardized effect unavailable" }).count(), 1, "The dash on a card has no text for a screen reader");
+    // In the About list, a space separates a title from its venue.
+    await page.goto(new URL("about/", homeURL).href, { waitUntil: "domcontentloaded" });
+    const aboutRow = page.locator(".hover-row").filter({ hasText: paperByKey.get("franco_etal_2026").title }).first();
+    await aboutRow.waitFor();
+    assert.ok((await aboutRow.innerText()).includes(`"${paperByKey.get("franco_etal_2026").title}" ${paperByKey.get("franco_etal_2026").venue}`), "A title and its venue run together in the About list");
   });
 
   await test("Asirvatham study serves its PDF and shows all AI-assisted estimates without intervals", async () => {
@@ -800,6 +959,11 @@ async function main() {
   await test("reader-facing prose omits editing instructions and preserves review caveats", async () => {
     await home();
     await page.locator('[data-stat="Study locations"]').waitFor();
+    // A study without a stated country adds no location, and England counts under the UK.
+    const locations = new Set(papers.map(paper => paper.country)
+      .filter(country => country && !/^not (stated|reported)$/i.test(country))
+      .map(country => (country === "England" ? "UK" : country)));
+    assert.equal(await page.locator('[data-stat="Study locations"] div').first().innerText(), String(locations.size), "Study locations count a missing country or count the UK twice");
     const homeText = await page.locator("body").innerText();
     assert.match(homeText, /Study locations count distinct country and multi-country entries/);
     assert.match(homeText, /randomized and observational studies/);
@@ -820,6 +984,11 @@ async function main() {
       url.searchParams.set("paper", paper.paper_key);
       await page.goto(url.href, { waitUntil: "domcontentloaded" });
       await page.getByRole("heading", { name: paper.title, exact: true }).waitFor();
+      assert.ok((await page.title()).startsWith(`${paper.authors_short} (${paper.year}) · `), `${paper.paper_key}: the tab title does not name the study`);
+      // The line above the title holds short labels. The study record holds the full design text.
+      const labels = (await page.getByTestId("study-labels").innerText()).replace(/\s+/g, " ").trim();
+      assert.doesNotMatch(labels, /not (stated|reported)/i, `${paper.paper_key}: the line above the title prints a missing country`);
+      assert.ok(labels.length <= 90, `${paper.paper_key}: the line above the title is ${labels.length} characters long: ${labels}`);
       await page.locator("details").evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
       const text = await page.locator("body").innerText();
       for (const phrase of [
