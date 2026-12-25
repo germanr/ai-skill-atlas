@@ -536,7 +536,7 @@ PAPER_META = {
         lab_vs_field='Field',
         incentives='No monetary incentives reported; the closed-book theoretical exam and Mini-CEX were embedded assessments in the required 2-week pediatric internship rotation.',
         learning_domain_primary='Medicine',
-        summary='An RCT of 77 medical interns at Sun Yat-sen University found that adding ChatGPT (GPT-4.0) to a two-week pediatric cardiology rotation left closed-book theoretical exam scores unchanged (near ceiling, ~92/100) but improved categorical Mini-CEX clinical-skills ratings.',
+        summary='An RCT of 77 medical interns at Sun Yat-sen University found that adding ChatGPT (GPT-4.0) to a two-week pediatric rotation left closed-book theoretical exam scores unchanged (near ceiling, ~92/100) but improved categorical Mini-CEX clinical-skills ratings.',
         image_keywords='pediatrics, medical interns, bedside teaching, hospital ward, clinical skills, ChatGPT, China',
         pdf_filename='Ba et al (2024) - ChatGPT-Assisted vs Traditional Pediatric Teaching.pdf',
     ),
@@ -851,6 +851,9 @@ PAPER_CORRECTIONS = {
         title="Math Education With Large Language Models: Peril or Promise?",
         pdf_filename="Kumar et al (2025) - AIED - Math Education with Large Language Models.pdf",
         incentives="None (flat $3.30 MTurk pay)",
+        # [2026-12] All six conditions (Section 3.2). Each estimate compares
+        # two of them, about 400 participants.
+        n_total=1202,
     ),
     "kestin_etal_2025": dict(
         venue="Scientific Reports",
@@ -894,9 +897,11 @@ PAPER_CORRECTIONS = {
         # [RA-2026-07 r2] The writing tests were performance-incentivized
         # ("a 7-minute incentivized test of writing skill", Methods p.9).
         incentives="Prolific pay; performance-incentivized writing tests",
-        # [RA-2026-07] Four non-overlapping samples: 2,637 + 2,238 + 2,997 +
-        # 2,003 (the old 1,294 was only the Study 2 follow-up subsample).
-        n_total=9875,
+        # [RA-2026-07] Non-overlapping samples (the old 1,294 was only the
+        # Study 2 follow-up subsample). [2026-12] The three experiments:
+        # 2,238 + 2,997 + 2,003. Study 1 is a survey of 2,637 adults without an
+        # experiment, so it no longer counts.
+        n_total=7238,
     ),
     "nie_etal_2025": dict(
         venue="ACM L@S 2025 (DOI 10.1145/3698205.3733960)",
@@ -1185,7 +1190,7 @@ PAPER_SUMMARIES = {
         "empirical_strategy": "Pre-registered between-subjects randomization with balance on coding experience, Python frequency, prior asyncio use, and async-familiarity score. Primary outcomes: Trio quiz score and task completion time; treatment effects as differences in means and Cohen's d, with one specification controlling for warm-up time. Exploratory analyses decompose quiz scores by question type and qualitatively annotate screen recordings into AI-interaction patterns.",
         "key_results": "AI assistance reduced quiz scores by 4.15 points on the 27-point quiz (Cohen's d=0.738, p=0.010). No significant difference in task completion time; all 26 AI participants finished both tasks while 4 of 26 controls did not. Control outperformed treatment across all experience strata. Three of six AI-interaction patterns (involving cognitive engagement) preserved learning; full-delegation patterns showed productivity gains but worst learning.",
     },    "ba_etal_2024": {
-        "setup": "In 2023, 77 medical interns (42 male, 35 female) in Sun Yat-sen University's five-year MBBS program completed a two-week pediatric cardiology internship rotation at the First Affiliated Hospital in Guangzhou, China. They were randomly allocated across four rotation groups into a ChatGPT-assisted arm (39) or a standard bedside-teaching arm (38). The ChatGPT-assisted arm used ChatGPT version 4.0, configured to the rotation's objectives, to interactively explore dynamically generated pediatric case vignettes (history-taking, physical exams, differential diagnosis, treatment), with educators reviewing student work and giving feedback. Both arms saw identical cases (e.g., Kawasaki disease, congenital heart disease, nephrotic syndrome), the same instructors, teaching materials (9th-ed. 'Pediatrics' textbook), and course intensity. Assessments were embedded in the rotation and no monetary incentives were reported.",
+        "setup": "In 2023, 77 medical interns (42 male, 35 female) in Sun Yat-sen University's five-year MBBS program completed a two-week pediatric internship rotation at the First Affiliated Hospital in Guangzhou, China. They were randomly allocated across four rotation groups into a ChatGPT-assisted arm (39) or a standard bedside-teaching arm (38). The ChatGPT-assisted arm used ChatGPT version 4.0, configured to the rotation's objectives, to interactively explore dynamically generated pediatric case vignettes (history-taking, physical exams, differential diagnosis, treatment), with educators reviewing student work and giving feedback. Both arms saw identical cases (e.g., Kawasaki disease, congenital heart disease, nephrotic syndrome), the same instructors, teaching materials (9th-ed. 'Pediatrics' textbook), and course intensity. Assessments were embedded in the rotation and no monetary incentives were reported.",
         "empirical_strategy": "Interns were randomized via a computer-generated list stratified by baseline clinical examination scores, with blinded Mini-CEX assessors; groups were balanced on gender, age, and baseline scores (p>0.05). The primary knowledge contrast is a between-group comparison of post-rotation closed-book theoretical exam scores using an independent-samples t-test (analyzed in R 4.2.2 and SPSS 26). For the atlas, Cohen's d and its standard error were back-calculated from the reported group means and SDs (d=-0.067, SE=0.228); the source meta-analysis reports Hedges g=-0.07, 95% CI [-0.51, 0.38].",
         "key_results": 'Theoretical exam scores were statistically indistinguishable and near ceiling: ChatGPT 92.21±2.37 vs traditional 92.38±2.68 out of 100 (t=0.295, p=0.768; d=-0.067). Mini-CEX clinical-skills ratings favored the ChatGPT group on clinical judgment (p=0.032), doctor-patient communication (p=0.02), professionalism (p=0.022), and overall competence (p=0.006), but these are reported as categorical case counts/percentages rather than means, so they are not SMD-extractable. Trainee satisfaction with the ChatGPT method was uniformly high, with no reported dissatisfaction.',
     },
@@ -1353,28 +1358,30 @@ ESTIMATE_OVERRIDES = {
     },
     "hausman_etal_2025__est11": {
         "se": None,
+        # [2026-12] The group counts are from Table 1, which covers only the
+        # years before ChatGPT. The sample annotation says so.
         "notes": "Year 2 after rollout; effect larger than Year 1. ~80% AI "
                  "adoption in 2023-24. Raw effect: +1.484 grade points (0-100 "
-                 "scale), SE 0.406 (Table 2). Not in SD units. n_total is the "
-                 "course-enrollment observation count of the full regression "
-                 "sample; arm Ns come from a narrower specification and do not "
-                 "sum to n_total by design. [Codex audit note, 2026-07]",
+                 "scale), SE 0.406 (Table 2). Not in SD units.",
     },
     "hausman_etal_2025__est12": {
         "se": None,
         "notes": "ITT effect (AI availability, not use). Student FE + semester FE "
                  "+ course controls. ~30% AI adoption in 2022-23. Raw effect: "
                  "+0.970 grade points (0-100 scale), SE 0.289 (Table 2). Not in "
-                 "SD units. n_total is the course-enrollment observation count "
-                 "of the full regression sample; arm Ns come from a narrower "
-                 "specification and do not sum to n_total by design. [Codex "
-                 "audit note, 2026-07]",
+                 "SD units.",
     },
     "hausman_etal_2025__est13": {
         "se": None,
         "notes": "Course-semester level. Largest effects for weakest students. "
                  "Raw effect: +3.014 grade points at the 25th percentile (0-100 "
                  "scale), SE 0.933 (Table 4). Not in SD units.",
+    },
+
+    # [2026-12] Ba: the interns had a pediatric rotation with common pediatric
+    # diseases (PDF p. 2). Cardiology is the authors' department.
+    "ba_etal_2024__est58": {
+        "treatment": "ChatGPT-assisted instruction (2 weeks, pediatric rotation)",
     },
 
     # [RA-2026-07] Henkel: endline is the end-of-intervention post-test (no
@@ -2095,7 +2102,8 @@ ADDITIONAL_ESTIMATES = [
         "nie_etal_2025", 0.23, None,
         "GPT-4 access (adopters, LATE)", "No GPT-4 access",
         "Exam score LATE (ignore missingness)",
-        domain="Coding", n=5831,
+        # [2026-12] Only the students who took the exam: 1,579 + 1,089 (p. 9).
+        domain="Coding", n=2668,
         subgroup="Spec: LATE ignore missingness",
         notes="ES=0.23; raw LATE +4.49pp, 90% BCa CI [-0.31, 9.66] (Table 2; "
               "fn. 4 reports [-0.34, 8.98]; pp units). Paper reports no SE."),

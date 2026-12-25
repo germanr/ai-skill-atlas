@@ -11,9 +11,11 @@ export const CSV_METADATA_COLUMNS = Object.freeze([
   "estimate_sample_review_basis", "estimate_sample_notes", "estimate_sample_missing_reasons",
   "provenance_missing_reasons",
 ]);
+// UNIT_MEANINGS below defines the units with an underscore.
 export const SAMPLE_UNITS = Object.freeze([
-  "unknown", "participants", "students", "sessions", "student_terms",
-  "student_years", "responses", "classes", "schools", "workers", "teams",
+  "unknown", "participants", "students", "sessions", "student_sessions",
+  "student_terms", "student_years", "student_courses", "course_semesters",
+  "responses", "classes", "schools", "workers", "teams",
 ]);
 
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
@@ -84,14 +86,27 @@ export function resolveEstimateMetadata(estimate, paper, metadata = {}) {
 
 const UNIT_LABELS = {
   participants: "participants", students: "students", sessions: "sessions",
-  student_terms: "student-terms", student_years: "student-years", responses: "responses",
+  student_sessions: "student-sessions", student_terms: "student-terms",
+  student_years: "student-years", student_courses: "student-courses",
+  course_semesters: "course-semesters", responses: "responses",
   classes: "classes", schools: "schools", workers: "workers", teams: "teams",
 };
 
-export function formatSample(sample) {
+// The study page prints these sentences for the units that its estimates use.
+export const UNIT_MEANINGS = Object.freeze({
+  student_sessions: "A student-session is one student in one session.",
+  student_terms: "A student-term is one student in one term.",
+  student_years: "A student-year is one student in one school year.",
+  student_courses: "A student-course is one student in one course in one semester.",
+  course_semesters: "A course-semester is one course in one semester.",
+});
+
+// A count whose unit nobody has checked appears as a number alone on cards, in
+// tables, and in lists. The study page passes flagUnchecked and says so.
+export function formatSample(sample, { flagUnchecked = false } = {}) {
   if (sample?.n == null) return "Not reported";
   const number = sample.n.toLocaleString("en-US");
-  if (sample?.review_status !== "reviewed") return `${number} (unit unreviewed)`;
+  if (sample?.review_status !== "reviewed") return flagUnchecked ? `${number} (unit not checked)` : number;
   const unit = UNIT_LABELS[sample.unit];
   if (!unit) return `${number} (unit not reported)`;
   return `${number} ${unit}`;

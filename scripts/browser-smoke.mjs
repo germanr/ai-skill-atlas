@@ -834,6 +834,44 @@ async function main() {
     await details.getByText("Source review", { exact: true }).waitFor();
   });
 
+  await test("sample counts keep their unit unbroken on cards and in the table", async () => {
+    // The text of each element and its number of text lines.
+    const measure = nodes => nodes.map(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const tops = [];
+      for (const box of range.getClientRects()) if (box.width > 0 && !tops.some(top => Math.abs(top - box.top) < 4)) tops.push(box.top);
+      return { text: node.textContent.trim(), lines: tops.length };
+    });
+    await home();
+    const cards = await page.locator("#studies [data-study-sample]").evaluateAll(measure);
+    assert.ok(cards.length > 0, "Study cards show no sample count");
+    for (const { text, lines } of cards) {
+      assert.match(text, /^[\d,]+(?: [a-z-]+)?$/, `A study card has an unexpected sample text: ${text}`);
+      assert.equal(lines, 1, `A study card breaks its sample count over ${lines} lines: ${text}`);
+    }
+    // Hausman et al. count grades: one student in one course in one semester.
+    const tableURL = new URL(homeURL);
+    tableURL.search = "?view=table&design=obs&sample=all&outcome=all&q=Hausman";
+    await page.goto(tableURL.href, { waitUntil: "domcontentloaded" });
+    const units = page.locator("#evidence table tbody span").filter({ hasText: /^(?:student-courses|course-semesters)$/ });
+    await units.first().waitFor();
+    for (const { text, lines } of await units.evaluateAll(measure)) assert.equal(lines, 1, `The table breaks the unit ${text}`);
+    // The study page explains a count of observations, and gives no group counts in another unit.
+    const studyURL = new URL(homeURL);
+    studyURL.searchParams.set("paper", "bastani_etal_2025");
+    await page.goto(studyURL.href, { waitUntil: "domcontentloaded" });
+    await page.getByText("839 students", { exact: true }).first().waitFor();
+    await page.locator("details").evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
+    const text = await page.locator("body").innerText();
+    assert.match(text, /2,848\s+student-sessions/);
+    assert.match(text, /One observation is one student in one of four class sessions/);
+    assert.doesNotMatch(text, /(?:242|277|320) student-sessions/);
+    // The page defines a compound unit, and only the units that its estimates use.
+    assert.match(text, /A student-session is one student in one session\./);
+    assert.doesNotMatch(text, /A student-course is/);
+  });
+
   await test("dataset counts distinguish records from available standardized effects", async () => {
     await home();
     const standardizedCount = estimates.filter(row => Number.isFinite(row.effect_size_sd)).length;

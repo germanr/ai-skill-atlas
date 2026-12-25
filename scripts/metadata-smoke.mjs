@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   CSV_METADATA_COLUMNS, evidenceEstimateKey, flattenEstimateMetadata, formatSample,
-  resolveEstimateMetadata, resolveStudyMetadata, validateMetadataRelease,
+  resolveEstimateMetadata, resolveStudyMetadata, UNIT_MEANINGS, validateMetadataRelease,
 } from "../src/evidence-metadata.mjs";
 
 const read = name => JSON.parse(readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8"));
@@ -41,18 +41,58 @@ for (const [session, n] of [["one", 210], ["two", 205]]) {
   assert.equal(resolved.provenance.review_basis, "analysis_output");
 }
 
-const unreviewed = estimates.find(e => !metadata.estimates[e.estimate_id]);
-const unresolved = resolveEstimateMetadata(unreviewed, paper(unreviewed.paper_key), metadata);
+// The unit review of December 24, 2026: observations that are not people, group
+// counts in another unit than the total, and the three corrected counts.
+const estimateText = id => formatSample(resolveEstimateMetadata(estimate(id), paper(estimate(id).paper_key), metadata).sample);
+const studyText = key => formatSample(resolveStudyMetadata(paper(key), metadata).sample);
+assert.equal(estimateText("bastani_etal_2025__est1"), "2,848 student-sessions");
+assert.equal(estimateText("hausman_etal_2025__est11"), "500,611 student-courses");
+assert.equal(estimateText("hausman_etal_2025__est13"), "10,076 course-semesters");
+assert.equal(estimateText("wang_etal_2025__est47"), "4,136 sessions");
+assert.equal(estimateText("nie_etal_2025__sg1"), "2,668 students");
+assert.equal(studyText("kumar_etal_2023"), "1,202 participants");
+assert.equal(studyText("lira_etal_2025"), "7,238 participants");
+assert.equal(estimateText("wang_etal_2026__est175"), "1,817 student-sessions");
+// A reader needs a definition of every compound unit that an estimate uses.
+for (const { sample } of Object.values(metadata.estimates)) {
+  if (sample?.unit.includes("_")) assert.ok(UNIT_MEANINGS[sample.unit], `The unit ${sample.unit} has no definition`);
+}
+for (const id of ["bastani_etal_2025__est1", "wang_etal_2025__est47", "kestin_etal_2025__est21", "hausman_etal_2025__est11"]) {
+  const { sample } = metadata.estimates[id];
+  assert.ok(estimate(id).n_treatment > 0 && estimate(id).n_control > 0);
+  assert.equal(sample.treatment_n, null, `${id}: the group counts have another unit or other years than the total`);
+  assert.equal(sample.control_n, null);
+  assert.ok(sample.missing_reasons.treatment_n && sample.missing_reasons.control_n && sample.notes);
+}
+// The papers print these group counts, and the data file has none.
+for (const [id, treatment, control] of [
+  ["liu_etal_2026__sg2", 189, 82], ["liu_etal_2026__sg3", 189, 37], ["chung_etal_2025__sg1", 203, 208],
+  ["chung_etal_2025__sg2", 156, 143], ["nie_etal_2025__sg1", 1579, 1089], ["wiles_etal_2024__sg2", 162, 136],
+]) {
+  const { sample } = metadata.estimates[id];
+  assert.equal(estimate(id).n_treatment, null);
+  assert.deepEqual([sample.treatment_n, sample.control_n], [treatment, control], id);
+  assert.equal(treatment + control, sample.n, `${id}: the two groups do not add up to the total`);
+}
+
+// This record loses its annotation here, because every published count has a checked unit.
+const unreviewed = estimate("wiles_etal_2024__est49");
+const withoutReview = structuredClone(metadata);
+delete withoutReview.estimates[unreviewed.estimate_id];
+const unresolved = resolveEstimateMetadata(unreviewed, paper(unreviewed.paper_key), withoutReview);
 assert.equal(unresolved.sample.unit, "unknown");
 assert.equal(unresolved.sample.review_status, "unreviewed");
-assert.match(formatSample(unresolved.sample), /unit unreviewed/);
+// Cards, tables, and lists show the number alone. The study page adds the words.
+assert.equal(formatSample(unresolved.sample), "300");
+assert.equal(formatSample(unresolved.sample, { flagUnchecked: true }), "300 (unit not checked)");
+assert.equal(formatSample(resolveEstimateMetadata(unreviewed, paper(unreviewed.paper_key), metadata).sample, { flagUnchecked: true }), "300 workers");
 assert.equal(unresolved.provenance.source_version, null);
 assert.equal(unresolved.provenance.review_date, null);
 assert.equal(resolveEstimateMetadata(unreviewed).sample.unit, "unknown");
 assert.equal(resolveStudyMetadata(papers[0]).sample.unit, "unknown");
 assert.equal(formatSample({ n: null, unit: "students", review_status: "reviewed" }), "Not reported");
 assert.equal(formatSample({ n: null, unit: "unknown", review_status: "unreviewed" }), "Not reported");
-assert.equal(flattenEstimateMetadata(unreviewed, paper(unreviewed.paper_key), metadata).estimate_analyzed_n, null);
+assert.equal(flattenEstimateMetadata(unreviewed, paper(unreviewed.paper_key), withoutReview).estimate_analyzed_n, null);
 
 const flat = flattenEstimateMetadata(estimate("learnlm_team_2025__est29"), learnlm, metadata);
 assert.deepEqual(Object.keys(flat), [...CSV_METADATA_COLUMNS]);
@@ -77,7 +117,15 @@ let result = validateMetadataRelease({ papers, estimates: [revised], previousEst
 assert.equal(result.valid, false);
 assert.deepEqual(result.requiredReviewIds, [existing.estimate_id]);
 assert.ok(result.errors.some(error => error.includes("not been reviewed")));
-assert.equal(validateMetadataRelease({ papers, estimates: [unreviewed], metadata }).valid, false);
+// A new estimate needs both parts. A checked unit alone leaves its source unreviewed.
+const asNewEstimate = data => validateMetadataRelease({
+  papers, estimates, previousEstimates: estimates.filter(row => row !== unreviewed), metadata: data,
+});
+assert.ok(asNewEstimate(withoutReview).errors.some(error => error.includes("requires metadata")));
+const unitOnly = asNewEstimate(metadata);
+assert.deepEqual(unitOnly.requiredReviewIds, [unreviewed.estimate_id]);
+assert.ok(unitOnly.errors.some(error => error.includes("source provenance has not been reviewed")));
+assert.ok(unitOnly.errors.every(error => !error.includes("sample")), unitOnly.errors.join("\n"));
 
 const testOnlyMetadata = structuredClone(metadata);
 testOnlyMetadata.estimates = { [existing.estimate_id]: testOnlyMetadata.estimates[existing.estimate_id] };
@@ -176,4 +224,9 @@ assert.equal(validateMetadataRelease({
   ...editorialInput, previousEstimates: estimates.filter(row => row.estimate_id !== editorialOriginal.estimate_id),
 }).valid, false, "Editorial receipts cannot approve a new estimate.");
 assert.equal(JSON.stringify({ papers, estimates, metadata }), before, "Editorial validation must not mutate data or review status.");
-console.log(`Metadata smoke checks passed (${papers.length} learning studies, ${estimates.length} learning estimates, ${creativeEstimates.length} creativity estimates).`);
+// The site allows a count without a checked unit, so this number is a report.
+const unchecked = [
+  ...papers.map(row => resolveStudyMetadata(row, metadata).sample),
+  ...estimates.map(row => resolveEstimateMetadata(row, paper(row.paper_key), metadata).sample),
+].filter(sample => sample.n !== null && sample.review_status !== "reviewed").length;
+console.log(`Metadata smoke checks passed (${papers.length} learning studies, ${estimates.length} learning estimates, ${creativeEstimates.length} creativity estimates, ${unchecked} counts without a checked unit).`);

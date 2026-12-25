@@ -6,7 +6,7 @@ import { randomEffectsMean, ciOf, bibtexAuthors, filterEstimates, isPlottableEst
 import RELEASE from "./src/release.json";
 import RELEASE_INDEX from "./public/releases/index.json";
 import EVIDENCE_METADATA from "./src/evidence_metadata.json";
-import { resolveStudyMetadata, resolveEstimateMetadata, formatSample } from "./src/evidence-metadata.mjs";
+import { resolveStudyMetadata, resolveEstimateMetadata, formatSample, UNIT_MEANINGS } from "./src/evidence-metadata.mjs";
 import { parseViewState, serializeViewState } from "./src/view-state.mjs";
 import { buildEstimatesCSV } from "./src/export.mjs";
 
@@ -17,8 +17,14 @@ const fmtSE = (n) => (n == null ? "—" : n.toFixed(3));
 const fmtCI = (lo, hi) => (lo == null || hi == null ? "—" : `[${fmtSD(lo)}, ${fmtSD(hi)}]`);
 const studyMetadata = (paper) => resolveStudyMetadata(paper, EVIDENCE_METADATA);
 const estimateMetadata = (estimate, paper) => resolveEstimateMetadata(estimate, paper, EVIDENCE_METADATA);
-const studySample = (paper) => formatSample(studyMetadata(paper).sample);
-const estimateSample = (estimate, paper) => formatSample(estimateMetadata(estimate, paper).sample);
+const studySample = (paper, options) => formatSample(studyMetadata(paper).sample, options);
+const estimateSample = (estimate, paper, options) => formatSample(estimateMetadata(estimate, paper).sample, options);
+// The study page says when nobody has checked the unit of a count. Cards and tables show the number alone.
+const FLAG_UNCHECKED = { flagUnchecked: true };
+// Keeps a unit such as "student-courses" on one line. A narrow column breaks between the number and the unit.
+const SampleText = ({ children }) => children.split(" ").map((word, i) => (
+  <React.Fragment key={i}>{i > 0 && " "}<span style={{ whiteSpace: "nowrap" }}>{word}</span></React.Fragment>
+));
 // Short labels for the lines that summarize a study. The study record has the full design text.
 const DESIGN_LABEL = { field_rct: "Field experiment", lab_rct: "Lab experiment", online_rct: "Online experiment", observational: "Observational study" };
 const designLabel = (paper) => (paper.lab_vs_field === "Mixed" ? "Mixed designs" : DESIGN_LABEL[paper.design_class] || null);
@@ -964,7 +970,7 @@ function EstimatesTable({ estimates, papers, onSelectPaper }) {
                 <td style={{ ...td, ...num, fontWeight: 600, color: e.effect_size_sd >= 0 ? C.pos : C.neg }}>{fmtSD(e.effect_size_sd)}</td>
                 <td style={{ ...td, ...num, color: C.ink2 }}>{fmtSE(e.se)}</td>
                 <td style={{ ...td, ...num, color: C.ink2, whiteSpace: "nowrap" }}>{fmtCI(lo, hi)}</td>
-                <td style={{ ...td, ...num, color: C.ink2, minWidth: 145, fontSize: 11 }}>{estimateSample(e, p)}</td>
+                <td style={{ ...td, ...num, color: C.ink2, minWidth: 145, fontSize: 11 }}><SampleText>{estimateSample(e, p)}</SampleText></td>
                 <td style={{ ...td, whiteSpace: "nowrap" }}>
                   <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: dom.color, marginRight: 7, verticalAlign: "middle" }} />
                   <span style={{ fontSize: 12 }}>{e.learning_domain}</span>
@@ -1048,8 +1054,10 @@ function StudyCard({ paper, onClick, idx, viewEffect, viewDomains }) {
       </div>
       <div style={{ marginTop: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 5 }}>
-          <span style={{ ...SC({ fontSize: 9, color: C.ink3 }), minWidth: 0 }}>
-            {paper.population_category} · {studySample(paper)}
+          {/* The count has its own line, or a narrow card breaks between the number and its unit. */}
+          <span style={{ ...SC({ fontSize: 9, color: C.ink3 }), minWidth: 0, lineHeight: 1.5 }}>
+            <span style={{ display: "block" }}>{paper.population_category}</span>
+            <span data-study-sample style={{ display: "block" }}>{studySample(paper)}</span>
           </span>
           <span style={{
             fontSize: 12.5, fontFamily: F.mono, fontWeight: 600, flexShrink: 0, whiteSpace: "nowrap",
@@ -1202,7 +1210,7 @@ function EstimateRow({ est, paper, domain, last }) {
         </div>
       </div>
       <div style={{ fontFamily: F.mono, fontSize: 10.5, color: C.ink3, marginBottom: 12 }}>
-        {est.outcome_timing} · {estimateSample(est, paper)}
+        {est.outcome_timing} · <SampleText>{estimateSample(est, paper, FLAG_UNCHECKED)}</SampleText>
         {est.se != null && <span data-statistic="se"> · SE {fmtSE(est.se)}</span>}
         {ciLo != null && ciHi != null && <span data-statistic="ci"> · 95% CI {fmtCI(ciLo, ciHi)}</span>}
       </div>
@@ -1276,8 +1284,8 @@ function SourceDetails({ metadata }) {
     ["Source review", provenance.review_status === "reviewed" ? `Reviewed (${provenance.review_basis?.replaceAll("_", " ")})` : "Pending primary-source review"],
     ["Metadata check", provenance.review_date ? `${provenance.review_date}${provenance.review_basis === "local_coding" ? " (existing local coding only)" : ""}` : "Not recorded"],
     ["Sample definition", sample.review_status === "reviewed" ? (sample.review_basis === "local_coding" ? "Checked against existing local coding" : "Reviewed against the source") : "Unit and denominator not yet reviewed"],
-    ["Treatment count", sample.treatment_n == null ? null : formatSample({ ...sample, n: sample.treatment_n })],
-    ["Control count", sample.control_n == null ? null : formatSample({ ...sample, n: sample.control_n })],
+    ["Treatment count", sample.treatment_n == null ? null : formatSample({ ...sample, n: sample.treatment_n }, FLAG_UNCHECKED)],
+    ["Control count", sample.control_n == null ? null : formatSample({ ...sample, n: sample.control_n }, FLAG_UNCHECKED)],
     ["Sample notes", sample.notes],
     ["Derivation / coding notes", sourceField("derivation_notes", null)],
   ].filter(([, value]) => value);
@@ -1348,6 +1356,10 @@ function ReportCard({ paper, estimates, onBack }) {
     (acc[k] = acc[k] || []).push(e);
     return acc;
   }, {});
+  // The sentences that define units such as "student-courses", for the units that this study uses.
+  const unitMeanings = [...new Set(myEstsAll.map(e => estimateMetadata(e, paper).sample)
+    .filter(sample => sample.n != null && sample.review_status === "reviewed")
+    .map(sample => UNIT_MEANINGS[sample.unit]).filter(Boolean))];
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -1384,7 +1396,7 @@ function ReportCard({ paper, estimates, onBack }) {
     ["Setting", [paper.lab_vs_field, paper.setting_detail].filter(Boolean).join(" — ")],
     ["Study design", paper.study_design],
     ["Preregistration", registrationFact(paper)],
-    ["Study sample", studySample(paper)],
+    ["Study sample", studySample(paper, FLAG_UNCHECKED)],
     ["Sample notes", studyMetadata(paper).sample.notes],
     ["Recruited participants", studyMetadata(paper).sample.recruited_n == null ? null : fmt(studyMetadata(paper).sample.recruited_n)],
     ["Randomized participants", studyMetadata(paper).sample.randomized_n == null ? null : fmt(studyMetadata(paper).sample.randomized_n)],
@@ -1503,7 +1515,7 @@ function ReportCard({ paper, estimates, onBack }) {
           </div>
           <SourceDetails metadata={studyMetadata(paper)} />
           <p style={{ fontSize: 11.5, color: C.ink3, marginTop: 10, lineHeight: 1.6 }}>
-            Study participants and analyzed observations can differ. Each estimate below has its own sample count. Missing units are marked unreviewed rather than assumed to count people.
+            {["Study participants and analyzed observations can differ. Each estimate below has its own sample count and unit.", ...unitMeanings].join(" ")}
           </p>
         </Section>
 
@@ -1804,7 +1816,7 @@ export function AboutPage({ onBack, nPapers, nEstimates, papers, onSelectPaper, 
             <div style={{ display: "grid", gap: 9, marginTop: 6 }}>
               {[
                 ["study_sample_n / unit", "Study-level sample count and its unit. Recruited and randomized counts are kept separate when both are known."],
-                ["estimate_analyzed_n / unit", "Reviewed count of the sample behind the estimate, and its unit. Blank when the sample definition is unreviewed or unavailable. n_total keeps the original count."],
+                ["estimate_analyzed_n / unit", "Reviewed count of the sample behind the estimate, and its unit: people, or observations such as student_sessions (one student in one session) and student_courses (one student in one course in one semester). Blank when the sample definition is unreviewed or unavailable. n_total keeps the original count."],
                 ["sample_review_status", "Whether the sample definition was checked, and whether the check used local coding or the primary source."],
                 ["source_document / locator", "Source document and the page, table, or analysis output that supports the estimate. Blank fields are unreviewed."],
                 ["source_version / review_date", "Version of the source document and date of the metadata check. Both are separate from the release date."],
