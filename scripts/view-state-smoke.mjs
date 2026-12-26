@@ -13,8 +13,9 @@ const paperKey = "bastani_etal_2025";
 assert(options.paperKeys.includes(paperKey));
 
 assert.deepEqual(parseViewState("", options), { state: VIEW_DEFAULTS, invalidParams: [] });
-assert.equal(parseViewState("", { ...options, defaultView: "table" }).state.view, "table");
-assert.equal(parseViewState("?view=chart", { ...options, defaultView: "table" }).state.view, "chart");
+// Every screen opens with the chart. A link that names the table opens the table.
+assert.equal(VIEW_DEFAULTS.view, "chart");
+assert.equal(parseViewState("?view=chart", options).state.view, "chart");
 assert.equal(parseViewState("?view=table", options).state.view, "table");
 
 const chosen = {
@@ -68,7 +69,7 @@ assert(returned.endsWith("#evidence"));
 
 const defaultsUrl = serializeViewState(VIEW_DEFAULTS, "/atlas/#studies", options);
 assert.equal(defaultsUrl, "/atlas/?view=chart#studies");
-assert.equal(parseViewState(defaultsUrl, { ...options, defaultView: "table" }).state.view, "chart");
+assert.equal(parseViewState(defaultsUrl, options).state.view, "chart");
 const setUrl = serializeViewState({ activeDomains: new Set(["Math", "Language", "Math"]) }, "/", options);
 assert.deepEqual(parseViewState(setUrl, options).state.activeDomains, ["Language", "Math"]);
 assert.deepEqual(parseViewState(new URLSearchParams("timing=immediate&q=Germ%C3%A1n"), options).state.search, "Germán");
@@ -93,4 +94,4 @@ for (const [field, values] of Object.entries(choices)) {
     assert.equal(parseViewState(url, options).state[field], value, `${field}=${value}`);
   }
 }
-console.log("View-state smoke checks passed: filters, validation, navigation, and viewport-independent shared views.");
+console.log("View-state smoke checks passed: filters, validation, navigation, the first view, and shared views.");

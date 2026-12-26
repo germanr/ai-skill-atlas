@@ -141,8 +141,8 @@ async function main() {
   if (!homeURL.pathname.endsWith("/")) homeURL.pathname += "/";
   browser = await chromium.launch({ executablePath: browserExecutable(), headless: true });
 
-  async function newPage(viewport) {
-    const context = await browser.newContext({ viewport, acceptDownloads: true, reducedMotion: "reduce", serviceWorkers: "block" });
+  async function newPage(viewport, options = {}) {
+    const context = await browser.newContext({ viewport, acceptDownloads: true, reducedMotion: "reduce", serviceWorkers: "block", ...options });
     // Never send test traffic to analytics, fonts, or other external services.
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
@@ -642,7 +642,8 @@ async function main() {
 
   await test("chart labels are distinct and the chart is as wide as its box on desktop, tablet, and phone", async () => {
     const queries = ["?view=chart", "?view=chart&sample=all&outcome=all", "?view=chart&comparison=ai_vs_active&sample=all&outcome=all", "?view=chart&comparison=ai_bundled&sample=all&outcome=all"];
-    for (const [width, height, layout] of [[1440, 1000, "columns"], [820, 1180, "stacked"], [390, 844, "stacked"]]) {
+    // A phone set to larger text is 320 px wide.
+    for (const [width, height, layout] of [[1440, 1000, "columns"], [820, 1180, "stacked"], [390, 844, "stacked"], [320, 693, "stacked"]]) {
       const view = await newPage({ width, height });
       try {
         for (const query of queries) {
@@ -683,7 +684,7 @@ async function main() {
   await test("phone pages keep table rows short, card numbers apart, and controls large enough to tap", async () => {
     const mobile = await newPage({ width: 390, height: 844 });
     try {
-      await mobile.goto(homeURL.href, { waitUntil: "domcontentloaded" });
+      await mobile.goto(new URL("?view=table", homeURL).href, { waitUntil: "domcontentloaded" });
       await mobile.locator("#evidence table").waitFor();
       const table = await mobile.locator("#evidence table").evaluate(node => {
         const scroller = node.parentElement;
@@ -794,31 +795,88 @@ async function main() {
     await mobile.context().close();
   });
 
-  await test("390px mobile defaults to Table and keeps document width within the viewport", async () => {
+  await test("a phone opens with the chart, a row opens its study, and Table shows every matching record", async () => {
     const mobile = await newPage({ width: 390, height: 844 });
+    const chart = mobile.locator(forestSelector);
+    const recordIDs = target => target.locator("[data-estimate-id]").evaluateAll(nodes => nodes.map(node => node.dataset.estimateId));
+    const checkWidth = async where => {
+      const width = await mobile.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+      assert.ok(width.document <= width.viewport + 1 && width.body <= width.viewport + 1, `The page with the ${where} scrolls sideways on a phone: ${JSON.stringify(width)}`);
+    };
     await mobile.goto(homeURL.href, { waitUntil: "domcontentloaded" });
-    await mobile.locator("#evidence table").waitFor();
-    assert.equal(await mobile.locator(forestSelector).count(), 0, "Mobile opened the wide chart by default");
-    sameMembers(await mobile.locator("#evidence table [data-estimate-id]").evaluateAll(nodes => nodes.map(node => node.dataset.estimateId)), idsOf(defaultRows), "Mobile table lost matching records");
-    const width = await mobile.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
-    assert.ok(width.document <= width.viewport + 1 && width.body <= width.viewport + 1, `Mobile document overflows: ${JSON.stringify(width)}`);
+    await chart.waitFor();
+    assert.equal(await mobile.locator("#evidence table").count(), 0, "A phone opened with the table");
+    sameMembers(await recordIDs(chart), idsOf(defaultRows.filter(hasInterval)), "The phone chart lost estimates");
+    // The chart leaves out the records without an interval, so the page must say how many there are and where to find them.
+    const omitted = defaultRows.filter(e => !hasInterval(e)).length;
+    assert.ok(omitted > 1, "The default view has no records without an interval to test");
+    await mobile.getByText(new RegExp(`${omitted} records lack a standardized effect or uncertainty interval and are available in Table and CSV`)).waitFor();
+    await checkWidth("chart");
+
+    const row = chart.locator("[data-estimate-id]").first();
+    const { paper_key: key } = estimateById.get(await row.getAttribute("data-estimate-id"));
+    const height = await row.evaluate(node => node.getBoundingClientRect().height);
+    assert.ok(height >= 40, `A chart row is ${height} px tall on a phone`);
+    await row.click();
+    await mobile.getByRole("heading", { name: paperByKey.get(key).title, exact: true }).waitFor();
+    await mobile.goBack();
+    await chart.waitFor();
+
+    await mobile.getByRole("button", { name: "Table", exact: true }).click();
+    const table = mobile.locator("#evidence table");
+    await table.waitFor();
+    assert.equal(await chart.count(), 0, "The chart stayed on the page with the table");
+    sameMembers(await recordIDs(table), idsOf(defaultRows), "The phone table lost matching records");
+    await eventually(async () => assert.equal(new URL(mobile.url()).searchParams.get("view"), "table"), "The address does not name the table");
+    await checkWidth("table");
     await mobile.context().close();
   });
 
-  await test("an explicit shared chart overrides the mobile Table default", async () => {
-    const mobile = await newPage({ width: 390, height: 844 });
-    const chartURL = new URL(homeURL);
-    chartURL.searchParams.set("view", "chart");
-    await mobile.goto(chartURL.href, { waitUntil: "domcontentloaded" });
-    await mobile.locator(forestSelector).waitFor();
-    assert.equal(await mobile.locator("#evidence table").count(), 0);
-    sameMembers(await mobile.locator(forestSelector).locator("[data-estimate-id]").evaluateAll(nodes => nodes.map(node => node.dataset.estimateId)), idsOf(defaultRows.filter(hasInterval)), "Explicit mobile chart lost estimates");
-    await mobile.reload({ waitUntil: "domcontentloaded" });
-    await mobile.locator(forestSelector).waitFor();
-    assert.equal(new URL(mobile.url()).searchParams.get("view"), "chart");
-    const width = await mobile.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
-    assert.ok(width.document <= width.viewport + 1, "Explicit chart caused page-level mobile overflow");
-    await mobile.context().close();
+  await test("a link that names the table or the chart opens that view on a phone, also after a reload", async () => {
+    for (const [view, wanted, other] of [["table", "#evidence table", forestSelector], ["chart", forestSelector, "#evidence table"]]) {
+      const mobile = await newPage({ width: 390, height: 844 });
+      const link = new URL(homeURL);
+      link.searchParams.set("view", view);
+      await mobile.goto(link.href, { waitUntil: "domcontentloaded" });
+      await mobile.locator(wanted).waitFor();
+      await mobile.reload({ waitUntil: "domcontentloaded" });
+      await mobile.locator(wanted).waitFor();
+      assert.equal(await mobile.locator(other).count(), 0, `A ${view} link opened the other view`);
+      assert.equal(new URL(mobile.url()).searchParams.get("view"), view);
+      await mobile.context().close();
+    }
+  });
+
+  await test("going back from a study returns to the same place in the chart, the table, and the cards", async () => {
+    for (const [device, viewport, touch] of [["phone", { width: 390, height: 844 }, true], ["computer", { width: 1440, height: 900 }, false]]) {
+      // Motion stays on, as most readers have it. The reader goes back as soon as the study opens.
+      const view = await newPage(viewport, { reducedMotion: "no-preference", hasTouch: touch, isMobile: touch });
+      for (const [place, query, selector, index] of [
+        ["chart", "?view=chart", `${forestSelector} [data-estimate-id]`, 12],
+        ["table", "?view=table", "#evidence table [data-estimate-id]", 30],
+        ["cards", "?view=chart", "#studies [data-paper-key]", 12],
+      ]) {
+        const where = `${place} on a ${device}`;
+        await view.goto(new URL(query, homeURL).href, { waitUntil: "domcontentloaded" });
+        const row = view.locator(selector).nth(index);
+        await row.waitFor();
+        await row.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
+        // The table scrolls inside its own box. The entry animation of the cards does not change these positions.
+        const position = () => row.evaluate(node => ({ page: window.scrollY, box: node.closest('[role="region"]')?.scrollTop || 0 }));
+        const before = await position();
+        assert.ok(before.page > 0 && (place !== "table" || before.box > 0), `The test did not scroll to a row of the ${where}`);
+        if (touch) await row.tap(); else await row.click();
+        await view.getByRole("button", { name: "All studies", exact: true }).waitFor();
+        assert.equal(await view.evaluate(() => window.scrollY), 0, `A study opened from the ${where} does not start at its top`);
+        await view.goBack();
+        await row.waitFor();
+        await delay(400);
+        const after = await position();
+        assert.ok(Math.abs(after.page - before.page) < 3 && Math.abs(after.box - before.box) < 3, `Going back to the ${where} moved the reader from ${JSON.stringify(before)} to ${JSON.stringify(after)}`);
+        if (touch) assert.equal(await view.getByTestId("estimate-hover-card").count(), 0, `A hover card covers the ${where} after going back`);
+      }
+      await view.context().close();
+    }
   });
 
   await test("verified participant and observation counts use separate labels", async () => {

@@ -173,6 +173,22 @@ A link with a `paper` value that the atlas does not hold opens the browse page w
 
 The source link of Contractor and Reyes (2026) was `https://www.germanr.com/ai-learning`, which answered 404. It is now `https://germanr.com/papers/cr_ai_learning.pdf`, in the builder, in `code/sources/contractor-reyes-2026-09.json`, in `src/papers.json` and in ten entries of `src/evidence_metadata.json`. On December 24, 2026 a script requested each of the 69 web addresses in the study records and the metadata. It found no other dead link: 49 addresses answered, the 11 DOI links that turned the script away are registered at doi.org, and 8 addresses turn automated requests away (OSF, SSRN, JMIR and one NBER file), so the script could not confirm them. `scripts/audit-smoke.mjs` pins the new link.
 
+## Chart first on phones (release `2026-12-26.1`)
+
+The home page opens with the chart at every screen width. Before this release, a screen narrower than 640 px opened with the table. The first row of the chart is the pooled mean, each estimate has its confidence interval, and since release `2026-12-24.1` the chart needs no sideways scrolling on a phone.
+
+With the data of this release, the default chart shows 56 of the 65 matching estimates, because nine lack a confidence interval. A line above the chart gives their number and says that they are in the table.
+
+A link that names its view opens that view, as before, and every link that the site writes names its view. The option `defaultView` of `parseViewState` is gone, because nothing uses it now. No study record or estimate changed.
+
+Three changes concern a reader who opens a study and goes back:
+
+- A study page starts at its top at once. It used to glide there, and a reader who went back during the glide landed in another place on the browse page.
+- The table keeps its place. It scrolls inside its own box, and the site used to restore only the position of the page. This applies to every screen.
+- A touch screen shows no hover card on the chart (`CAN_HOVER`). After going back, the card covered the next rows, and a tap on it opened the study under it.
+
+`scripts/browser-smoke.mjs` checks the first view, the study behind a chart row and the table on a 390 px screen, and the way back from a study on a phone and on a computer. It now also measures the chart at 320 px, the width of a phone set to larger text.
+
 ## Pooling, titles, and standard errors (November 2026)
 
 The pooled mean counts each study once. `aggregateByStudy` in `src/shared.mjs` first combines a study's poolable estimates in the current view by inverse-variance weighting, and `randomEffectsMean` then runs DerSimonian-Laird across the study-level effects. This is the method of the paper's `4-figures.do`. The within-study step treats a study's estimates as independent. The paper adds the measured covariance between Bastani's two arms; the site does not store it. `k` in the result counts studies and `nEstimates` counts the estimates behind them.

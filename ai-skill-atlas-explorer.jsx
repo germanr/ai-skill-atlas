@@ -86,9 +86,7 @@ const VIEW_OPTIONS = {
   populations: [...new Set(PAPERS_RAW.map(p => p.population_category).filter(Boolean))],
   paperKeys: PAPERS_RAW.map(p => p.paper_key),
 };
-const parseCurrentView = () => parseViewState(window.location.href, {
-  ...VIEW_OPTIONS, defaultView: window.innerWidth < 640 ? "table" : "chart",
-});
+const parseCurrentView = () => parseViewState(window.location.href, VIEW_OPTIONS);
 
 const F = {
   serif: "'Newsreader', Georgia, 'Times New Roman', serif",
@@ -826,8 +824,8 @@ function ForestPlot({ estimates, papers, onSelectPaper, sortMode = "effect" }) {
             </text>
           </svg>
 
-          {/* Tooltip */}
-          {hovered && (() => {
+          {/* Tooltip. Not on a touch screen: a tap opens the study, and the card would cover the rows below. */}
+          {CAN_HOVER && hovered && (() => {
             const e = plotable.find(x => x.estimate_id === hovered);
             if (!e) return null;
             const p = papers.find(p => p.paper_key === e.paper_key);
@@ -1363,7 +1361,8 @@ function ReportCard({ paper, estimates, onBack }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    // At once: a page that still glides to the top spoils the position of a reader who goes back early.
+    window.scrollTo({ top: 0, behavior: "instant" });
     headingRef.current?.focus({ preventScroll: true });
   }, [paper.paper_key]);
 
@@ -2219,7 +2218,9 @@ function AppInner() {
     // Wait until history traversal finishes. Native fragment processing can
     // otherwise move focus back to the page after React restores the row.
     const timer = setTimeout(() => {
-      const { attribute, value, left, top } = lastFocusRef.current;
+      const { attribute, value, left, top, boxLeft, boxTop } = lastFocusRef.current;
+      const tableBox = document.querySelector(".est-table")?.parentElement;
+      if (tableBox) { tableBox.scrollLeft = boxLeft; tableBox.scrollTop = boxTop; }
       document.querySelector(`[${attribute}="${CSS.escape(value)}"]`)?.focus({ preventScroll: true });
       window.scrollTo({ left, top, behavior: "instant" });
       lastFocusRef.current = null;
@@ -2230,9 +2231,12 @@ function AppInner() {
   const openPaper = (p) => {
     const source = document.activeElement?.closest("[data-estimate-id], [data-paper-key]");
     const attribute = source?.hasAttribute("data-estimate-id") ? "data-estimate-id" : "data-paper-key";
+    // The table scrolls inside its own box, so the box has a position of its own.
+    const tableBox = document.querySelector(".est-table")?.parentElement;
     lastFocusRef.current = {
       attribute, value: source?.getAttribute(attribute) || p.paper_key,
       left: window.scrollX, top: window.scrollY,
+      boxLeft: tableBox?.scrollLeft || 0, boxTop: tableBox?.scrollTop || 0,
     };
     setSelectedPaper(p);
     // Preserve the browse fragment so Back does not trigger a second anchor

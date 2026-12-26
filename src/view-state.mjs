@@ -34,7 +34,7 @@ function parametersOf(input) {
 
 /**
  * Parse a URL, query string, or URLSearchParams into validated view state.
- * options: { domains, populations, paperKeys, defaultView: "chart" | "table" }.
+ * options: { domains, populations, paperKeys }.
  * Lists may be arrays or Sets. Returned selection lists are arrays.
  * invalidParams contains query-key names, once each, for the UI's notice.
  * Unknown query keys are ignored, so tracking parameters do not become filters.
@@ -55,9 +55,8 @@ export function parseViewState(input, options = {}) {
   };
 
   for (const [field, config] of Object.entries(SCALARS)) {
-    const fallback = field === "view" && options.defaultView === "table" ? "table" : config.fallback;
-    const value = singleValue(config.key, fallback);
-    state[field] = config.values.includes(value) ? value : fallback;
+    const value = singleValue(config.key, config.fallback);
+    state[field] = config.values.includes(value) ? value : config.fallback;
     if (!config.values.includes(value)) invalid.add(config.key);
   }
 
@@ -86,8 +85,8 @@ export function parseViewState(input, options = {}) {
  * Merge state into currentUrl, preserving any omitted state fields, navigation,
  * unknown query parameters, the base path, and the hash. Explicit paperKey:null
  * clears the report. Explicit section:"learning" clears the creativity route.
- * Serialize view even when it is "chart", so a shared link overrides a phone's
- * table default. Other default choices are omitted. Validate using parse options.
+ * Serialize view even when it is "chart", so that a shared link always names its
+ * view. Other default choices are omitted. Validate using parse options.
  * Prefix the result with the current origin when copying an absolute link.
  */
 export function serializeViewState(state, currentUrl = "/", options = {}) {
