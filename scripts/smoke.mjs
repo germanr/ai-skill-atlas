@@ -3,7 +3,12 @@
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { randomEffectsMean, aggregateByStudy, ciOf, bibtexAuthors, filterEstimates, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, preregisteredEstimateIds, chartRowLabels, cutAtWord, fullStudyLabel } from "../src/shared.mjs";
+import {
+  MIN_POOLED_STUDIES, aggregateByStudy, averageSentence, bibtexAuthors, bibtexEntry, bibtexText, chartRowLabels, ciOf, countStudies, cutAtWord,
+  filterEstimates, fullStudyLabel, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, isStudentPaper, matchesSearch,
+  normalCdf, ordinal, percentileAfter, pooledAverage, preregisteredEstimateIds, randomEffectsMean, resultLabels, searchWords,
+  selectEstimates, studyDirections, studySearchText,
+} from "../src/shared.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const papers = JSON.parse(readFileSync(join(root, "src", "papers.json"), "utf-8"));
@@ -131,6 +136,30 @@ const studentPaperKeys = new Set(papers.filter(p => !["Adults general", "Profess
 const defaultView = filterEstimates(estimates, { paperKeys: studentPaperKeys });
 const defaultPool = randomEffectsMean(defaultView);
 const defaultPoolable = defaultView.filter(isPoolableEstimate);
+check(papers.every(p => isStudentPaper(p) === studentPaperKeys.has(p.paper_key)), "isStudentPaper disagrees with the two non-student populations");
+check(JSON.stringify(selectEstimates(papers, estimates).map(e => e.estimate_id)) === JSON.stringify(defaultView.map(e => e.estimate_id)),
+  "selectEstimates without choices must return the default view");
+check(countStudies(selectEstimates(papers, estimates, { search: "Hausman", designMode: "obs" })) === 1, "selectEstimates must apply the search with the other choices");
+
+// ── an average needs three studies ──────────────────────────────────────────
+check(MIN_POOLED_STUDIES === 3, "the smallest number of studies for an average changed");
+check(pooledAverage([]) === null && pooledAverage(threeRows.slice(0, 3)) === null, "fewer than three studies must give no average");
+check(pooledAverage(threeRows)?.mean === pooledRows.mean, "three studies must give the random-effects mean");
+check(pooledAverage(defaultView)?.mean === defaultPool.mean, "the default average changed");
+
+// ── the sentences of the first screen ───────────────────────────────────────
+const directions = studyDirections(defaultView);
+check(directions.gain + directions.loss + directions.unclear === defaultPool.k, "each pooled study must count once as gain, loss, or unclear");
+const oneOfEach = studyDirections([
+  { paper_key: "up", effect_size_sd: 0.5, se: 0.1 }, { paper_key: "down", effect_size_sd: -0.5, se: 0.1 },
+  { paper_key: "wide", effect_size_sd: 0.5, se: 0.4 }, { paper_key: "no error", effect_size_sd: 0.5, se: null },
+]);
+check(JSON.stringify(oneOfEach) === JSON.stringify({ gain: 1, loss: 1, unclear: 1 }), "studyDirections must compare the interval with zero");
+for (const [z, share] of [[0, 0.5], [0.16, 0.5635595], [1, 0.8413447], [1.96, 0.9750021], [-1, 0.1586553], [-2.5, 0.0062097]]) {
+  check(Math.abs(normalCdf(z) - share) < 1e-6, `normalCdf(${z}) must be ${share}`);
+}
+check(percentileAfter(0) === 50 && percentileAfter(0.156) === 56 && percentileAfter(-0.2) === 42, "percentileAfter is wrong");
+check([1, 2, 3, 4, 11, 12, 13, 21, 52, 53, 56, 111].map(ordinal).join(" ") === "1st 2nd 3rd 4th 11th 12th 13th 21st 52nd 53rd 56th 111th", "ordinal is wrong");
 check(defaultPool.k === new Set(defaultPoolable.map(e => e.paper_key)).size && defaultPool.nEstimates === defaultPoolable.length,
   "default pooled estimate must count each study once");
 // Rows that repeat a main row's data are secondary rows, outside the default view.
@@ -216,7 +245,12 @@ check(c3.lo === null && c3.hi === null, "ciOf with nothing must be null");
 for (const p of papers) {
   const out = bibtexAuthors(p.authors_full || p.authors_short);
   check(out.length > 0, `${p.paper_key}: empty BibTeX authors`);
-  check(!out.includes("&"), `${p.paper_key}: '&' left in BibTeX authors: ${out}`);
+  check(!/(^|[^\\])[&%$#_]/.test(out), `${p.paper_key}: a special character without its escape in BibTeX authors: ${out}`);
+  // A team is one name in braces, which BibTeX does not split.
+  if (/\bTeam\b/.test(p.authors_short)) {
+    check(/^\{[^{}]*\}$/.test(out), `${p.paper_key}: a team must be one BibTeX name: ${out}`);
+    continue;
+  }
   // any comma must belong to a "Surname, F." token, i.e. be followed by initials
   const tokens = out.split(" and ");
   for (const t of tokens) {
@@ -228,6 +262,73 @@ for (const p of papers) {
 }
 check(bibtexAuthors("Zara Contractor and Germán Reyes") === "Zara Contractor and Germán Reyes", "and-form roundtrip");
 check(bibtexAuthors("Xu, X., Qiao, L., & Zhao, W.") === "Xu, X. and Qiao, L. and Zhao, W.", "surname-initial pairing");
+check(bibtexText("R&D #1: 50% of $x_1$") === String.raw`R\&D \#1: 50\% of \$x\_1\$`, "bibtexText must escape the characters that LaTeX reads as commands");
+for (const p of papers) {
+  const entry = bibtexEntry(p);
+  const body = entry.slice(entry.indexOf("\n"));
+  check(entry.startsWith(`@article{${p.paper_key},\n`), `${p.paper_key}: the BibTeX entry lacks its key`);
+  check(!/(^|[^\\])[&%$#_]/.test(body), `${p.paper_key}: the BibTeX entry has a special character without its escape`);
+  check(entry.replace(/\\[{}]/g, "").split("{").length === entry.replace(/\\[{}]/g, "").split("}").length, `${p.paper_key}: the braces of the BibTeX entry do not close`);
+  check(body.includes(`title   = {{${bibtexText(p.title)}}}`), `${p.paper_key}: the BibTeX title needs double braces`);
+}
+
+// ── search: every study, by the names and citations that the site prints ────
+const searchTexts = new Map(papers.map(p => [p.paper_key, studySearchText(p)]));
+const found = query => papers.filter(p => matchesSearch(searchTexts.get(p.paper_key), searchWords(query))).map(p => p.paper_key);
+for (const p of papers) {
+  for (const query of [p.authors_short, `${p.authors_short} ${p.year}`, `${p.authors_short} (${p.year})`, p.title, p.title.toUpperCase(),
+    (p.authors_full || p.authors_short).split(/,|&| and /)[0].trim(), p.country].filter(Boolean)) {
+    check(found(query).includes(p.paper_key), `${p.paper_key}: the search "${query}" does not find the study`);
+  }
+}
+check(found("Munoz-Morales").includes("barrera_osorio_and_munoz_morales_2026") && found("muñoz morales").includes("barrera_osorio_and_munoz_morales_2026"),
+  "the search must read names with and without accents");
+check(["", "  ,  ", "b"].every(query => found(query).length === papers.length), "a search must start with its second character");
+check(["zzzz", "Bastani zzzz", "???", "学习"].every(query => found(query).length === 0), "every word of a search must match, also a word with signs or with other letters");
+// A longer word can stand inside a word of the record. A short word, or a number, must start one.
+const records = pattern => papers.filter(p => pattern.test([p.title, p.authors_short, p.authors_full, p.venue, p.ai_tool, p.summary].join(" "))).map(p => p.paper_key);
+const from = (...countries) => papers.filter(p => countries.includes(p.country)).map(p => p.paper_key);
+const same = (a, b) => a.length > 0 && a.length === b.length && a.every(key => b.includes(key));
+check(records(/[a-z]gpt/i).length > 0 && same(found("GPT"), records(/gpt/i)), "GPT must find ChatGPT");
+check(same(found("GPT4"), found("GPT-4")), "GPT4 and GPT-4 must find the same studies");
+check(same(found("K-12"), records(/\bk-?12/i)), "the parts of K-12 must stay together");
+check(found("UK").every(key => [...records(/\buk/i), ...from("UK", "England")].includes(key)), "a word of two letters must start a word of the record");
+for (const [query, keys] of [["U.S.", from("USA")], ["United States", from("USA")], ["United Kingdom", from("UK", "England")], ["Türkiye", from("Turkey")]]) {
+  check(keys.length > 0 && keys.every(key => found(query).includes(key)), `the search "${query}" misses a study from this country`);
+}
+
+// ── names of the results on a study page ────────────────────────────────────
+for (const p of papers) {
+  const rows = estimates.filter(e => e.paper_key === p.paper_key && !e.is_subgroup);
+  const names = resultLabels(rows);
+  check(names.length === rows.length && names.every(n => n.name.length > 0 && n.name.length <= 96 && n.detail.length <= 130), `${p.paper_key}: a result name is empty or too long`);
+  check(new Set(names.map(n => `${n.name}|${n.detail}`)).size === rows.length, `${p.paper_key}: two results on the study page have the same name`);
+}
+
+// ── the sentence on the study page about the average at the top of the home page ───────
+const toTwo = n => n.toFixed(2);
+for (const p of papers) {
+  const rows = estimates.filter(e => e.paper_key === p.paper_key && !e.is_subgroup);
+  const inside = defaultPoolable.filter(e => e.paper_key === p.paper_key).length;
+  const start = rows.length === 1 ? (inside ? "This estimate enters" : "This estimate does not enter")
+    : inside === 0 ? `${rows.length === 2 ? "Neither estimate" : `None of these ${rows.length} estimates`} enters`
+      : inside === rows.length ? `${inside === 2 ? "Both" : `All ${inside}`} estimates enter`
+        : `${inside} of these ${rows.length} estimates ${inside === 1 ? "enters" : "enter"}`;
+  const sentence = averageSentence(p, rows, toTwo);
+  check(sentence.startsWith(`${start} the average at the top of the home page`), `${p.paper_key}: wrong sentence about the average: ${sentence}`);
+  check(!/undefined|NaN|\.\./.test(sentence) && sentence.endsWith("."), `${p.paper_key}: a broken sentence about the average: ${sentence}`);
+}
+const student = { paper_key: "a", population_category: "Undergraduate" };
+const plain = { paper_key: "a", effect_size_sd: 0.2, se: 0.1, comparison_type: "ai_vs_bau", design_class: "field_rct" };
+check(averageSentence(student, [plain, { ...plain, outcome_with_ai: true }, { ...plain, comparison_type: "ai_vs_active" }], toTwo) ===
+  "1 of these 3 estimates enters the average at the top of the home page. Of the others, 1 was measured with AI in use and 1 compares AI with other help.",
+  "averageSentence must count each reason");
+check(averageSentence(student, [plain, { ...plain, effect_size_sd: 0.4 }], toTwo) ===
+  "Both estimates enter the average at the top of the home page. The study counts once. With the default filters, the card of the study shows the simple average of both estimates, 0.30 SD.",
+  "averageSentence must give the simple average of the card");
+check(averageSentence(student, [plain, { ...plain, effect_size_sd: 0.4 }, { ...plain, outcome_with_ai: true }], toTwo) ===
+  "2 of these 3 estimates enter the average at the top of the home page. The other one was measured with AI in use. With the default filters, the card of the study shows the simple average of the 2 estimates that enter, 0.30 SD.",
+  "averageSentence must name the estimates in the average of the card");
 
 // ── chart row labels: within the limit, and no two rows of a view alike ─────
 check(cutAtWord("one two three four", 30) === "one two three four", "cutAtWord changed a text that is shorter than the limit");

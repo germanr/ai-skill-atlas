@@ -3,7 +3,7 @@ import { ciOf, isPreregisteredEstimate } from "./shared.mjs";
 import { flattenEstimateMetadata, CSV_METADATA_COLUMNS } from "./evidence-metadata.mjs";
 
 export const ESTIMATE_CSV_COLUMNS = [
-  "estimate_id", "paper_key", "authors", "year", "study_label", "effect_size_sd", "se",
+  "estimate_id", "paper_key", "authors", "year", "title", "study_label", "effect_size_sd", "se",
   "ci_lower", "ci_upper", "n_treatment", "n_control", "n_total", "learning_domain", "outcome",
   "outcome_timing", "treatment", "control", "comparison_type", "estimand", "estimation_method",
   "outcome_with_ai", "is_subgroup", "subgroup", "coding_notes", "design_class",
@@ -27,6 +27,10 @@ function registrationColumns(paper) {
     preregistration_note: paper.preregistration_note ?? null,
   };
 }
+
+// The first character of the CSV files that the home page writes. Excel then reads
+// the accents in names. The files in the archived releases do not have it.
+export const CSV_BYTE_ORDER_MARK = "\uFEFF";
 
 export const EXPORT_CONTEXT_COLUMNS = ["release_id", "release_date", "view_url", "selection"];
 
@@ -60,6 +64,7 @@ export function buildEstimatesCSV(estimates, papers, {
       preregistered: paper.preregistration_status ? isPreregisteredEstimate(estimate, paper) : null,
       authors: paper.authors_full || paper.authors_short || "",
       year: paper.year,
+      title: paper.title,
       ci_lower: lo,
       ci_upper: hi,
       ...(metadata ? flattenEstimateMetadata(estimate, paper, metadata) : {}),

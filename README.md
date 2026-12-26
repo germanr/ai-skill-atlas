@@ -1,6 +1,6 @@
 # The AI and Human Skill Atlas
 
-A living atlas of evidence on how generative AI affects human skill formation. The default view shows randomized experiments on learning. Observational studies are available through the Design filter. The atlas builds on the meta-analysis in Contractor & Reyes (2026).
+A living atlas of evidence on how generative AI affects human skill formation. The default view shows randomized experiments on learning. Observational studies are available through the filter "Study type". The atlas builds on the meta-analysis in Contractor & Reyes (2026).
 
 Live: https://aiskillatlas.org/ (previously germanr.github.io/ai-skill-atlas, which now redirects)
 
@@ -28,7 +28,7 @@ npx playwright-core install chromium
 npm run test:browser
 ```
 
-The browser checks start and stop their own local server. Set `ATLAS_TEST_URL` to test an existing server, or `ATLAS_CHROMIUM_PATH` to use a specific Chromium executable. GitHub Pages deployment runs both the data checks and the browser checks before building.
+The browser checks start and stop their own local server. Set `ATLAS_TEST_URL` to test an existing server, or `ATLAS_CHROMIUM_PATH` to use a specific Chromium executable. `ATLAS_TEST_PART=2/4` runs every fourth check from the second, so four runs at once cover the suite. GitHub Pages deployment runs both the data checks and the browser checks before building.
 
 ## Updating data
 
@@ -89,7 +89,7 @@ The proposed integration of the existing heterogeneity extractions is described 
 
 Five papers from the [September 2026 screening](docs/literature-screening-2026-09-23.md) entered the atlas on October 3, 2026: Maier et al. (2026), Ates (2026), Oreopoulos, Liut, Sungu, and Low (2026, NUMI), Oreopoulos and Low (2026, Khanmigo), and Cruces et al. (2026). Their numbers were extracted by Claude from the linked PDFs and have not been checked by a human research assistant. [The verification queue](docs/ra-verification-queue.md) lists every paper in that state, the rows whose values changed after the July 2026 RA rounds, and what to check for each one.
 
-The Khanmigo trial introduced a fourth comparison type, `ai_bundled`, for programs that introduce a platform or curriculum together with its AI tutor. Those rows never enter the AI-versus-business-as-usual pool; they appear only under the "AI bundled with other changes" filter.
+The Khanmigo trial introduced a fourth comparison type, `ai_bundled`, for programs that introduce a platform or curriculum together with its AI tutor. Those rows never enter the AI-versus-business-as-usual pool; they appear only under the option "No AI (AI came with other changes)" of the filter "AI compared with".
 
 Three more papers entered on October 5, 2026. Heldreth et al. (2026) is a lab experiment with Google's Learn Your Way platform. Rismanchian et al. (2026) is an observational study that compares ALEKS item types before and after ChatGPT's release; its effects are odds ratios and have no SD conversion. Barrera-Osorio and Muñoz-Morales (2026) is a school-randomized trial in Bogotá of an AI lesson-planning platform for teachers. Its rows are preliminary midline results from a non-random subsample of schools, and they are coded `ai_bundled` because the platform came with a teacher training program. Claude extracted the numbers for all three, and all three are in the verification queue.
 
@@ -121,7 +121,7 @@ All four studies have a source PDF under a Creative Commons Attribution license,
 
 ## Preregistration filter (release `2026-12-23.6`)
 
-The Registration filter splits the records by whether their study was preregistered. `code/sources/preregistration.json` holds the coding, one entry for each study. The builder copies it to the study records in `src/papers.json`, in the fields `preregistered`, `preregistration_status`, `preregistration_records`, `preregistration_note` and `preregistration_not_covered`. The estimate rows do not change. A changed estimate row counts as revised in a release, and a revised row needs reviewed sample and source metadata, which most older rows lack. `isPreregisteredEstimate` in `src/shared.mjs` therefore derives an estimate's status from its study record.
+The filter "Registered in advance" splits the records by whether their study was preregistered. `code/sources/preregistration.json` holds the coding, one entry for each study. The builder copies it to the study records in `src/papers.json`, in the fields `preregistered`, `preregistration_status`, `preregistration_records`, `preregistration_note` and `preregistration_not_covered`. The estimate rows do not change. A changed estimate row counts as revised in a release, and a revised row needs reviewed sample and source metadata, which most older rows lack. `isPreregisteredEstimate` in `src/shared.mjs` therefore derives an estimate's status from its study record.
 
 A study has one of five statuses:
 
@@ -157,7 +157,7 @@ This release changes how the site shows the records. `src/estimates.json` is unc
 
 The chart takes its width from its box: `ForestPlot` measures `.plot-scroll` with a `ResizeObserver`. At 900 px or more it has three columns: a label column of 380 px, the plot, and the value. Under 900 px each row puts its label above the interval, on one or two lines, so a tablet and a phone show the whole chart with no sideways scrolling. The box scrolls sideways only when it is narrower than 280 px.
 
-The builder cuts an uncurated chart label at 40 characters of the outcome. `fullStudyLabel` in `src/shared.mjs` puts the full outcome back. `chartRowLabels` then makes the labels of a view distinct. Rows with one label get the first field that tells them apart (treatment, outcome, control, subgroup, timing), and two labels that read the same after the cut keep the head and their distinct tails. `fitRowLabels` in the main file measures each label in the page's font and lowers the character limit until no label is wider than its space. `scripts/smoke.mjs` checks that every filter view has distinct labels at four limits.
+The builder cuts an uncurated chart label at 40 characters of the outcome. `fullStudyLabel` in `src/shared.mjs` puts the full outcome back. `chartRowLabels` then makes the labels of a view distinct. Rows with one label get the first field that tells them apart (treatment, outcome, control, subgroup, timing), and two labels that read the same after the cut keep the head and their distinct tails. `fitRowLabels` in the main file measures each label in the page's font and lowers the character limit until no label is wider than its space. The plot measures again when the width of a hidden text changes: a web font has arrived, or the reader has set wider letters in the browser. `scripts/smoke.mjs` checks that every filter view has distinct labels at four limits.
 
 The hover card shows the estimand and leaves the estimation method to the study page, because a method text runs to 464 characters. The card measures its own height. It opens below the row when the space there is tall enough, and above the row when only the space above is tall enough.
 
@@ -177,7 +177,7 @@ The source link of Contractor and Reyes (2026) was `https://www.germanr.com/ai-l
 
 The home page opens with the chart at every screen width. Before this release, a screen narrower than 640 px opened with the table. The first row of the chart is the pooled mean, each estimate has its confidence interval, and since release `2026-12-24.1` the chart needs no sideways scrolling on a phone.
 
-With the data of this release, the default chart shows 56 of the 65 matching estimates, because nine lack a confidence interval. A line above the chart gives their number and says that they are in the table.
+With the data of this release, the default chart shows 56 of the 65 matching estimates, because nine lack a confidence interval. A note gives their number and says that they are in the table.
 
 A link that names its view opens that view, as before, and every link that the site writes names its view. The option `defaultView` of `parseViewState` is gone, because nothing uses it now. No study record or estimate changed.
 
@@ -188,6 +188,26 @@ Three changes concern a reader who opens a study and goes back:
 - A touch screen shows no hover card on the chart (`CAN_HOVER`). After going back, the card covered the next rows, and a tap on it opened the study under it.
 
 `scripts/browser-smoke.mjs` checks the first view, the study behind a chart row and the table on a 390 px screen, and the way back from a study on a phone and on a computer. It now also measures the chart at 320 px, the width of a phone set to larger text.
+
+## Interface revision (release `2026-12-26.2`)
+
+This release changes how the site shows the records. No study record and no estimate changed, and the average on the first screen is the same.
+
+**Filters.** `CHOICES` in the main file holds each filter option with its label and with its words in the line "Current view". "AI compared with" has four options: "No AI (business as usual)" (`ai_vs_bau`), "Other help, no AI (active control)" (`ai_vs_active`), "Another AI design" (`ai_design`) and "No AI (AI came with other changes)" (`ai_bundled`). The URL parameters and their values are the same as before, so older links open the same selection. The number beside an option counts the studies with that option under the other filters (`selectEstimates` and `countStudies` in `src/shared.mjs`). On a screen of 620 px or less the filters open in a panel that covers the screen. Back closes it, and the page stays where it was. The button "Show n studies" closes it and brings the results to the top of the screen.
+
+**Average.** The site shows an average only when at least three studies enter it (`MIN_POOLED_STUDIES` and `pooledAverage` in `src/shared.mjs`). `randomEffectsMean` still gives a result for one study, and the tests use it.
+
+**First screen.** The sentences under the title come from the data: the average, the percentile that a typical student reaches with that effect (`percentileAfter`), and the number of studies with a clear gain, a clear loss and no clear effect (`studyDirections`, from the 95% interval of each study).
+
+**Search and the list of studies.** The search reads all studies: title, authors, year, venue, country, population, main subject, AI tool and summary, without accents (`studySearchText`). A search starts with its second character, and a study matches when its record has every word (`matchesSearch`). A word of three or more letters can stand inside a longer word, so "GPT" finds "ChatGPT". A shorter word, or a number, must start a word. Studies that match the search and not the filters appear in their own group, and their cards show no effect. A button under the title "The studies" adds the studies that the filters hide, and writes `list=all` in the URL.
+
+**Results measured with AI in use.** Every row with `outcome_with_ai` says so in the chart, the table, the hover card and the study page. On a study page these rows come after the rows measured without AI. `averageSentence` in `src/shared.mjs` writes which estimates of a study enter the average at the top of the home page, and why the others stay out.
+
+**Links.** The rows of the chart and the table, the cards and the search matches are links, so a reader can open a study in a new tab. The parameter `estimate` names the row that the reader opened, and the study page marks it. A link with a selection shows a bar at the top of the page, with the selection and its average. "Copy view link" writes a link that ends at `#results`, and older links that end at `#evidence` still work. A reload returns to the same place on the page. A click on a result of a study page leads to its full record, and Back returns to the result. When the width of the window changes, for example when a phone turns, the page stays at the same row, card or paragraph (`useHeldPlace`).
+
+**Files and print.** The CSV files of the two download buttons start with a byte-order mark, so that Excel reads the accents. The archived `exports/learning-estimates.csv` has no mark. All have the new column `title`. `bibtexText` escapes the characters that have a meaning in LaTeX. A printed page leaves out the filters and the buttons.
+
+`scripts/browser-smoke.mjs` has 19 more checks, 49 in all. They cover the search, the hidden studies, the bar for links, the sentence for screen readers, a phone that turns, the labels for AI in use, the study page and its axis, links in a new tab, the menu, reloads, the header and the scale that stay in view, the filter panel, BibTeX, print, high contrast, limits near zero, a 320 px screen, and the creativity page.
 
 ## Pooling, titles, and standard errors (November 2026)
 
@@ -207,7 +227,7 @@ Asirvatham et al. (2026) was added on October 24, 2026 with 14 estimates from se
 
 Filters, search, chart/table choice, and both sort orders are stored in the URL. “Copy view link” opens the same selection on another device, including the chosen chart/table view. If clipboard access fails, a selectable link appears. Browser Back/Forward and returning from a study preserve the selection. Invalid URL values fall back to valid choices with a notice. Filter changes replace the current history entry rather than adding one entry per keystroke.
 
-“All timings / Immediate / Delayed” uses the existing `outcome_timing` field. It changes the chart, table, study cards, counts, and filtered export. It does not change the default headline pooled estimate. Timing and AI availability during assessment remain separate filters. Differences between immediate and delayed subsets do not identify learning decay. No timing classifications were changed in this implementation; unresolved source questions are in `evidence_metadata.json` under `timing_audit`.
+The filter "Time of the test" (any time, immediate, delayed) uses the existing `outcome_timing` field. It changes the chart, table, study cards, counts, and filtered export. It does not change the default headline pooled estimate. Timing and AI availability during assessment remain separate filters. Differences between immediate and delayed subsets do not identify learning decay. No timing classifications were changed in this implementation; unresolved source questions are in `evidence_metadata.json` under `timing_audit`.
 
 A shared view always uses the current dataset. It is not a frozen result. Exports record the release ID, release date, and filter selection. Full exports explicitly identify their full-dataset scope.
 

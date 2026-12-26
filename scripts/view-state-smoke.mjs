@@ -8,8 +8,10 @@ const options = {
   domains: [...new Set(estimates.map(estimate => estimate.learning_domain).filter(Boolean))],
   populations: [...new Set(papers.map(paper => paper.population_category).filter(Boolean))],
   paperKeys: papers.map(paper => paper.paper_key),
+  estimateIds: estimates.filter(estimate => !estimate.is_subgroup).map(estimate => estimate.estimate_id),
 };
 const paperKey = "bastani_etal_2025";
+const estimateKey = estimates.find(estimate => estimate.paper_key === paperKey && !estimate.is_subgroup).estimate_id;
 assert(options.paperKeys.includes(paperKey));
 
 assert.deepEqual(parseViewState("", options), { state: VIEW_DEFAULTS, invalidParams: [] });
@@ -22,7 +24,7 @@ const chosen = {
   designMode: "field", sampleMode: "all", activeDomains: ["Math", "Language"],
   activePopulations: ["High school", "Undergraduate"], comparisonType: "ai_vs_active",
   outcomeMode: "all", timingMode: "delayed", registrationMode: "preregistered", search: "Contractor and Reyes & learning",
-  sortBy: "author", view: "table", plotSort: "precision", section: "creativity", paperKey,
+  sortBy: "author", listMode: "all", view: "table", plotSort: "precision", section: "creativity", paperKey, estimateKey,
 };
 const originalUrl = new URL("https://aiskillatlas.org/atlas/?utm_source=seminar#evidence");
 const shared = serializeViewState(chosen, originalUrl, options);
@@ -60,6 +62,8 @@ assert.ok(!serializeViewState({ registrationMode: "all" }, "/", options).include
 const returned = serializeViewState({ paperKey: null, section: "learning" }, reportUrl, options);
 const returnState = parseViewState(returned, options).state;
 assert.equal(returnState.paperKey, null);
+assert.equal(returnState.estimateKey, null, "The marked result must go with its study page");
+assert.equal(returnState.listMode, "all");
 assert.equal(returnState.section, "learning");
 assert.equal(returnState.designMode, "field");
 assert.equal(returnState.search, chosen.search);
@@ -77,6 +81,10 @@ assert.equal(parseViewState(new URL("https://aiskillatlas.org/?design=online"), 
 assert.equal(parseViewState("design=obs&sample=nonstudents", options).state.sampleMode, "nonstudents");
 assert.deepEqual(parseViewState("?utm_source=seminar", options).invalidParams, []);
 assert.equal(serializeViewState({ designMode: "invalid", activeDomains: ["Unknown"] }, "/", options), "/?view=chart");
+// The marked result needs its study page, and a wrong one has no notice.
+assert.deepEqual(parseViewState(`?estimate=${estimateKey}`, options), { state: VIEW_DEFAULTS, invalidParams: [] });
+assert.deepEqual(parseViewState(`?paper=${paperKey}&estimate=missing`, options), { state: { ...VIEW_DEFAULTS, paperKey }, invalidParams: [] });
+assert.equal(parseViewState(`?paper=${paperKey}&estimate=${estimateKey}`, options).state.estimateKey, estimateKey);
 assert.equal(parseViewState("?sort=n", options).state.sortBy, "effect");
 assert.deepEqual(parseViewState("?sort=n", options).invalidParams, ["sort"]);
 
@@ -85,7 +93,7 @@ const choices = {
   designMode: ["rct", "lab", "field", "online", "obs"], sampleMode: ["students", "nonstudents", "all"],
   comparisonType: ["ai_vs_bau", "ai_vs_active", "ai_design", "ai_bundled"], outcomeMode: ["without_ai", "all"],
   timingMode: ["all", "immediate", "delayed"], registrationMode: ["all", "preregistered", "not_preregistered"],
-  sortBy: ["effect", "year", "author"],
+  sortBy: ["effect", "year", "author"], listMode: ["matching", "all"],
   view: ["chart", "table"], plotSort: ["effect", "precision", "year"], section: ["learning", "creativity"],
 };
 for (const [field, values] of Object.entries(choices)) {

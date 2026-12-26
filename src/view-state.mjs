@@ -1,5 +1,6 @@
 // URL state only. This module has no React, DOM, or data-file dependencies.
-// Pass the complete allowed domain, population, and paper-key lists in options.
+// Pass the complete allowed domain, population, paper-key, and estimate-id lists
+// in options.
 const SCALARS = Object.freeze({
   designMode: { key: "design", values: ["rct", "lab", "field", "online", "obs"], fallback: "rct" },
   sampleMode: { key: "sample", values: ["students", "nonstudents", "all"], fallback: "students" },
@@ -8,17 +9,18 @@ const SCALARS = Object.freeze({
   timingMode: { key: "timing", values: ["all", "immediate", "delayed"], fallback: "all" },
   registrationMode: { key: "registration", values: ["all", "preregistered", "not_preregistered"], fallback: "all" },
   sortBy: { key: "sort", values: ["effect", "year", "author"], fallback: "effect" },
+  listMode: { key: "list", values: ["matching", "all"], fallback: "matching" },
   view: { key: "view", values: ["chart", "table"], fallback: "chart" },
   plotSort: { key: "plotSort", values: ["effect", "precision", "year"], fallback: "effect" },
   section: { key: "section", values: ["learning", "creativity"], fallback: "learning" },
 });
 const LISTS = Object.freeze({ activeDomains: "domain", activePopulations: "population" });
-const KNOWN_KEYS = [...Object.values(SCALARS).map(item => item.key), ...Object.values(LISTS), "q", "paper"];
+const KNOWN_KEYS = [...Object.values(SCALARS).map(item => item.key), ...Object.values(LISTS), "q", "paper", "estimate"];
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
 export const VIEW_DEFAULTS = Object.freeze({
   ...Object.fromEntries(Object.entries(SCALARS).map(([field, config]) => [field, config.fallback])),
-  activeDomains: Object.freeze([]), activePopulations: Object.freeze([]), search: "", paperKey: null,
+  activeDomains: Object.freeze([]), activePopulations: Object.freeze([]), search: "", paperKey: null, estimateKey: null,
 });
 
 function parametersOf(input) {
@@ -34,7 +36,7 @@ function parametersOf(input) {
 
 /**
  * Parse a URL, query string, or URLSearchParams into validated view state.
- * options: { domains, populations, paperKeys }.
+ * options: { domains, populations, paperKeys, estimateIds }.
  * Lists may be arrays or Sets. Returned selection lists are arrays.
  * invalidParams contains query-key names, once each, for the UI's notice.
  * Unknown query keys are ignored, so tracking parameters do not become filters.
@@ -77,6 +79,11 @@ export function parseViewState(input, options = {}) {
   const allowedPapers = new Set(options.paperKeys || []);
   state.paperKey = paper !== null && allowedPapers.has(paper) ? paper : null;
   if (paper !== null && !allowedPapers.has(paper)) invalid.add("paper");
+  // The result that a study page marks. The page is complete without it, so a
+  // wrong value has no notice.
+  const estimate = singleValue("estimate", null);
+  invalid.delete("estimate");
+  state.estimateKey = state.paperKey !== null && new Set(options.estimateIds || []).has(estimate) ? estimate : null;
   return { state, invalidParams: [...invalid] };
 }
 
@@ -84,7 +91,8 @@ export function parseViewState(input, options = {}) {
  * Return pathname + query + hash for history or a copyable view link.
  * Merge state into currentUrl, preserving any omitted state fields, navigation,
  * unknown query parameters, the base path, and the hash. Explicit paperKey:null
- * clears the report. Explicit section:"learning" clears the creativity route.
+ * clears the report and its marked result. Explicit section:"learning" clears
+ * the creativity route.
  * Serialize view even when it is "chart", so that a shared link always names its
  * view. Other default choices are omitted. Validate using parse options.
  * Prefix the result with the current origin when copying an absolute link.
@@ -112,6 +120,10 @@ export function serializeViewState(state, currentUrl = "/", options = {}) {
     url.searchParams.delete("paper");
     if (state.paperKey != null) url.searchParams.set("paper", String(state.paperKey));
   }
+  if (has(state, "estimateKey")) {
+    url.searchParams.delete("estimate");
+    if (state.estimateKey != null) url.searchParams.set("estimate", String(state.estimateKey));
+  }
 
   const normalized = parseViewState(url, options).state;
   for (const key of KNOWN_KEYS) url.searchParams.delete(key);
@@ -123,5 +135,6 @@ export function serializeViewState(state, currentUrl = "/", options = {}) {
   }
   if (normalized.search) url.searchParams.set("q", normalized.search);
   if (normalized.paperKey !== null) url.searchParams.set("paper", normalized.paperKey);
+  if (normalized.estimateKey !== null) url.searchParams.set("estimate", normalized.estimateKey);
   return url.pathname + url.search + url.hash;
 }
