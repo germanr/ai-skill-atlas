@@ -28,7 +28,7 @@ npx playwright-core install chromium
 npm run test:browser
 ```
 
-The browser checks start and stop their own local server. Set `ATLAS_TEST_URL` to test an existing server, or `ATLAS_CHROMIUM_PATH` to use a specific Chromium executable. `ATLAS_TEST_PART=2/4` runs every fourth check from the second, so four runs at once cover the suite. GitHub Pages deployment runs both the data checks and the browser checks before building.
+The browser checks start and stop their own local server. Set `ATLAS_TEST_URL` to test an existing server, or `ATLAS_CHROMIUM_PATH` to use a specific Chromium executable. `ATLAS_CHROMIUM_ARGS` passes arguments to the browser: `--blink-settings=editingBehaviorType=2` gives it the text-marking rules of Linux, which GitHub uses. `ATLAS_TEST_PART=2/4` runs every fourth check from the second, so four runs at once cover the suite. GitHub Pages deployment runs both the data checks and the browser checks before building.
 
 ## Updating data
 

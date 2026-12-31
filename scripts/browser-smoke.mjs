@@ -164,7 +164,8 @@ async function main() {
   homeURL.search = "";
   homeURL.hash = "";
   if (!homeURL.pathname.endsWith("/")) homeURL.pathname += "/";
-  browser = await chromium.launch({ executablePath: browserExecutable(), headless: true });
+  const browserArguments = (process.env.ATLAS_CHROMIUM_ARGS || "").split(" ").filter(Boolean);
+  browser = await chromium.launch({ executablePath: browserExecutable(), headless: true, args: browserArguments });
 
   async function newPage(viewport, options = {}) {
     const context = await browser.newContext({ viewport, acceptDownloads: true, reducedMotion: "reduce", serviceWorkers: "block", ...options });
@@ -1528,15 +1529,20 @@ async function main() {
       assert.equal(new URL(page.url()).searchParams.has("paper"), false, `A new tab from the ${where} changed the first tab`);
       await tab.close();
     }
-    // Text that the reader marks in the table stays marked, and the study does not open.
+    // Text that the reader marks in the table stays marked, and the study does not open. The mouse follows the first line
+    // of the text: a drag below the text marks nothing on Linux and macOS, and the page takes it as a click on the row.
     await page.getByRole("button", { name: "Table", exact: true }).click();
     const cell = page.locator("#evidence table tbody tr").first().locator("td").nth(2);
     const studyIsOpen = () => new URL(page.url()).searchParams.has("paper");
     await cell.scrollIntoViewIfNeeded();
-    const { x, y, width, height } = await cell.boundingBox();
-    await page.mouse.move(x + 2, y + height / 2);
+    const { x, y, width, height } = await cell.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getClientRects()[0].toJSON();
+    });
+    await page.mouse.move(x + 1, y + height / 2);
     await page.mouse.down();
-    await page.mouse.move(x + width - 2, y + height / 2, { steps: 5 });
+    await page.mouse.move(x + width - 1, y + height / 2, { steps: 5 });
     await page.mouse.up();
     assert.ok((await page.evaluate(() => String(getSelection()))).trim().length > 0, "The text of the table cannot be marked");
     assert.equal(studyIsOpen(), false, "Marking text in the table must not open the study");
