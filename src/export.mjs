@@ -1,5 +1,5 @@
 // Deterministic CSV serialization shared by browser downloads and release snapshots.
-import { ciOf, isPreregisteredEstimate } from "./shared.mjs";
+import { ciOf, isPreregisteredEstimate, testGroup, useGroup } from "./shared.mjs";
 import { flattenEstimateMetadata, CSV_METADATA_COLUMNS } from "./evidence-metadata.mjs";
 
 export const ESTIMATE_CSV_COLUMNS = [
@@ -11,6 +11,7 @@ export const ESTIMATE_CSV_COLUMNS = [
   "study_design", "ai_tool", "ai_design", "incentives", "venue", "effect_unit",
   "preregistered", "preregistration_status", "preregistration_registry", "preregistration_id",
   "preregistration_date", "preregistration_url", "preregistration_note",
+  "ai_at_test", "ai_at_test_note", "ai_use", "ai_use_note",
 ];
 
 // One cell for each field of a study's registration records. A study with two
@@ -62,6 +63,10 @@ export function buildEstimatesCSV(estimates, papers, {
       // registration does not cover. A study record without the coding leaves
       // the cell empty.
       preregistered: paper.preregistration_status ? isPreregisteredEstimate(estimate, paper) : null,
+      ai_at_test: testGroup(estimate, paper)?.value,
+      ai_at_test_note: testGroup(estimate, paper)?.reason,
+      ai_use: useGroup(estimate, paper)?.value,
+      ai_use_note: useGroup(estimate, paper)?.reason,
       authors: paper.authors_full || paper.authors_short || "",
       year: paper.year,
       title: paper.title,

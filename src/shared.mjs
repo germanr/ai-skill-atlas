@@ -23,24 +23,50 @@ export function preregisteredEstimateIds(papers, estimates) {
     .map(estimate => estimate.estimate_id));
 }
 
+// Two codes for groups of a study's estimates, in papers.json (code/sources/ai-use.json):
+// what the paper shows about AI in the test, and whether the use of the AI was guided.
+const groupOf = (groups, estimate) => (groups || []).find(group => group.estimates.includes(estimate.estimate_id)) || null;
+export const testGroup = (estimate, paper) => groupOf(paper?.ai_at_test, estimate);
+export const useGroup = (estimate, paper) => groupOf(paper?.ai_use, estimate);
+// Both codes of every estimate, by estimate id.
+export function aiCodes(papers) {
+  const codes = new Map();
+  for (const paper of papers) {
+    for (const [field, name] of [["ai_at_test", "test"], ["ai_use", "use"]]) {
+      for (const group of paper[field] || []) {
+        for (const id of group.estimates) codes.set(id, { ...codes.get(id), [name]: group.value });
+      }
+    }
+  }
+  return codes;
+}
+// A test counts as taken without AI when the paper says so ("stated"), or when the paper gives
+// no rule on AI and the setting makes the use of AI unlikely ("setting").
+export const isWithoutAI = (testCode) => testCode === "stated" || testCode === "setting";
+
 // The browse view contains full-sample effects. Subgroup effects remain in
 // study records and the full export, where they cannot enter the pooled mean.
-// registrationMode needs preregisteredIds (see preregisteredEstimateIds).
+// registrationMode needs preregisteredIds (see preregisteredEstimateIds). outcomeMode and
+// useMode need codes (see aiCodes).
 export function filterEstimates(estimates, {
   paperKeys, designMode = "rct", comparisonType = "ai_vs_bau",
   outcomeMode = "without_ai", activeDomains = new Set(), timingMode = "all",
-  registrationMode = "all", preregisteredIds = null,
+  registrationMode = "all", preregisteredIds = null, useMode = "all", codes = null,
 }) {
   const designClasses = { lab: "lab_rct", field: "field_rct", online: "online_rct", obs: "observational" };
   if (registrationMode !== "all" && !(preregisteredIds instanceof Set)) {
     throw new Error("filterEstimates: the registration filter needs preregisteredIds.");
+  }
+  if ((outcomeMode !== "all" || useMode !== "all") && !(codes instanceof Map)) {
+    throw new Error("filterEstimates: the filters on the test and on the use of the AI need codes.");
   }
   return estimates.filter(e => {
     const design = e.design_class || "field_rct";
     return paperKeys.has(e.paper_key) && e.is_subgroup !== true &&
       (designMode === "rct" ? design !== "observational" : design === designClasses[designMode]) &&
       (e.comparison_type || "ai_vs_bau") === comparisonType &&
-      (outcomeMode !== "without_ai" || e.outcome_with_ai !== true) &&
+      (outcomeMode === "all" || (outcomeMode === "without_ai" ? isWithoutAI(codes.get(e.estimate_id)?.test) : codes.get(e.estimate_id)?.test === outcomeMode)) &&
+      (useMode === "all" || codes.get(e.estimate_id)?.use === useMode) &&
       (timingMode === "all" || e.outcome_timing === timingMode) &&
       (registrationMode === "all" || preregisteredIds.has(e.estimate_id) === (registrationMode === "preregistered")) &&
       (activeDomains.size === 0 || activeDomains.has(e.learning_domain));
@@ -61,14 +87,14 @@ const inSample = (paper, sampleMode) =>
 // view, and for the number of studies that it prints next to each option.
 export function selectEstimates(papers, estimates, {
   sampleMode = "students", activePopulations = new Set(), search = "", ...choices
-} = {}, { preregisteredIds = null, searchTexts = null } = {}) {
+} = {}, { preregisteredIds = null, searchTexts = null, codes = aiCodes(papers) } = {}) {
   const words = searchWords(search);
   const paperKeys = new Set(papers.filter(paper =>
     inSample(paper, sampleMode) &&
     (activePopulations.size === 0 || activePopulations.has(paper.population_category)) &&
     (words.length === 0 || matchesSearch(searchTexts?.get(paper.paper_key) ?? studySearchText(paper), words)),
   ).map(paper => paper.paper_key));
-  return filterEstimates(estimates, { ...choices, paperKeys, preregisteredIds });
+  return filterEstimates(estimates, { ...choices, paperKeys, preregisteredIds, codes });
 }
 export const countStudies = (estimates) => new Set(estimates.map(e => e.paper_key)).size;
 
@@ -230,35 +256,38 @@ function tieBreakers(records, max) {
   return records.map((_, k) => `row ${k + 1}`);
 }
 
-// One label for each row of the forest plot, at most maxChars long. No two rows
-// of one view get the same label: records with one label get the text that
-// tells them apart, and labels that differ only after the cut keep their end.
+// One label for each row of the forest plot, at most maxChars long. maxChars is one limit
+// for all rows, or a list with the limit of each row. No two rows of one view get the same
+// label: records with one label get the text that tells them apart, and labels that differ
+// only after the cut keep their end.
 export function chartRowLabels(rows, maxChars = 64) {
+  const limits = rows.map((_, i) => (Array.isArray(maxChars) ? maxChars[i] : maxChars));
+  const lowest = (members) => Math.min(...members.map(i => limits[i]));
   const full = rows.map(fullStudyLabel);
   const extra = new Array(rows.length).fill("");
-  const tieMax = Math.max(10, Math.min(22, Math.floor(maxChars * 0.38)));
   for (const members of groupsOf(full)) {
+    const tieMax = Math.max(10, Math.min(22, Math.floor(lowest(members) * 0.38)));
     const breakers = tieBreakers(members.map(i => rows[i]), tieMax);
     members.forEach((i, k) => { extra[i] = breakers[k]; });
   }
   const labels = full.map((text, i) => (extra[i]
-    ? `${cutAtWord(text, Math.max(10, maxChars - extra[i].length - 3))} · ${extra[i]}`
-    : cutAtWord(text, maxChars)));
+    ? `${cutAtWord(text, Math.max(10, limits[i] - extra[i].length - 3))} · ${extra[i]}`
+    : cutAtWord(text, limits[i])));
 
-  const tailMax = Math.max(10, Math.min(30, Math.floor(maxChars / 2)));
   for (const members of groupsOf(labels)) {
+    const tailMax = Math.max(10, Math.min(30, Math.floor(lowest(members) / 2)));
     const texts = members.map(i => full[i]);
     if (new Set(texts).size < texts.length) continue;
     const start = wordStart(texts[0], commonPrefixLength(texts));
     for (const i of members) {
       const tail = cutAtWord(closeOnly(full[i].slice(start)), tailMax);
-      const head = cutAtWord(full[i].slice(0, start).trimEnd(), Math.max(8, maxChars - tail.length - 3)).replace(/…$/, "");
+      const head = cutAtWord(full[i].slice(0, start).trimEnd(), Math.max(8, limits[i] - tail.length - 3)).replace(/…$/, "");
       labels[i] = `${head.replace(/[\s,;:·([–—-]+$/, "")} … ${tail}`;
     }
   }
   // Last resort: number the rows that still read the same.
   for (const members of groupsOf(labels)) {
-    members.forEach((i, k) => { labels[i] = `${cutAtWord(labels[i], maxChars - 4)} (${k + 1})`; });
+    members.forEach((i, k) => { labels[i] = `${cutAtWord(labels[i], limits[i] - 4)} (${k + 1})`; });
   }
   return labels;
 }
@@ -303,6 +332,8 @@ const LEFT_OUT = [
   [(e) => e.design_class === "observational", "comes from an observational study", "come from an observational study"],
   [(e, paper) => !isStudentPaper(paper), "has a sample of people who are not students", "have samples of people who are not students"],
   [(e) => e.outcome_with_ai === true, "was measured with AI in use", "were measured with AI in use"],
+  [(e, paper) => !isWithoutAI(testGroup(e, paper)?.value), "comes from a test for which the paper does not say if students could use AI",
+    "come from tests for which the paper does not say if students could use AI"],
   [(e) => e.comparison_type === "ai_vs_active", "compares AI with other help", "compare AI with other help"],
   [(e) => e.comparison_type === "ai_design", "compares two AI designs", "compare two AI designs"],
   [(e) => e.comparison_type === "ai_bundled", "compares a program of AI and other changes with no AI", "compare a program of AI and other changes with no AI"],

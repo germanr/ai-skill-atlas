@@ -1,6 +1,6 @@
 # Human verification queue
 
-Last updated: December 24, 2026. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
+Last updated: December 31, 2026. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
 
 ## December 14, 2026
 
@@ -30,6 +30,10 @@ Confirm the distinction between the 1,053-student regression sample and each con
 
 | Paper | Added | By | Status |
 | --- | --- | --- | --- |
+| Li et al. (2026), Instructor-designed AI improves learning in a randomized trial across 19 universities | December 31, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Zhang et al. (2026), Teacher-regulated generative AI in structured group tasks: independent performance and metacognitive judgements in higher education | December 31, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| LearnLM Team and Eedi (2026), Measuring the impact of AI tutoring, from near transfer to standardised tests: An expanded RCT in UK mathematics classrooms | December 31, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
+| Northcutt et al. (2026), StudentBench: AI and human tutoring yield equivalent GRE learning gains | December 31, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
 | Asher et al. (2026), Turning Errors into Successes: Designing LLM Tutoring Around Scaffolded Error Correction | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
 | Yan et al. (2025), The effects of generative AI agents and scaffolding on enhancing students' comprehension of visual learning analytics | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
 | Zhao et al. (2026), Scaffolded AI-Supported Problem-Based Learning for Medical Interns: Exploratory Retrospectively Registered Randomized Controlled Evaluation With a Voluntary Feasibility Follow-Up | December 23, 2026 | Claude | Not verified; one model extraction, checked by a second model reader against the source |
@@ -60,12 +64,59 @@ Confirm the distinction between the 1,053-student regression sample and each con
 | Oreopoulos, Liut, Sungu, and Low (2026), Making AI Tutoring Productive (NUMI) | October 3, 2026 | Claude | Not verified |
 | Oreopoulos and Low (2026), One Click Away (Khanmigo) | October 3, 2026 | Claude | Not verified |
 | Cruces, Fernández Meijide, Galiani, Gálvez, and Lombardi (2026) | October 3, 2026 | Claude | Not verified |
-| Franco, Irmert, and Isaksson (2026) | August 23, 2026 | Claude | Not verified; the September 23 audit removed its SD conversion |
+| Franco, Irmert, and Isaksson (2026) | August 23, 2026 | Claude | Not verified; the September 23 audit removed its SD conversion, and release `2026-12-31.1` added one with an SD from Figure 3 (Part B) |
 | Stromberg, Lei, and Wu (2026), observational | July 8, 2026 | Claude | Added after round 1; not named in the round 2 or round 3 commit messages, so verification is undocumented |
 
 ### What to check for each new paper
 
-Every record for the October 2026 papers carries this sentence in its provenance notes, with its own extraction date (2026-10-03 or 2026-10-05): "Extracted and checked by Claude (model) against the linked PDF on 2026-10-03; not yet verified by a human research assistant." The checks below are the ones a person should do before that sentence is removed. The Wen et al. (2026) records carry the same sentence with the date 2026-11-24. The records of the 21 studies added on December 23, 2026 carry it with the date 2026-12-23 (17 studies with release `2026-12-23.3` and four with release `2026-12-23.5`). For the three studies with no hosted copy, the sentence names "the source PDF" in place of "the linked PDF". For Veng and Rutherford (2026), it names "the publisher's HTML full text": the two readers worked from that page, and release `2026-12-23.4` added the PDF.
+Every record for the October 2026 papers carries this sentence in its provenance notes, with its own extraction date (2026-10-03 or 2026-10-05): "Extracted and checked by Claude (model) against the linked PDF on 2026-10-03; not yet verified by a human research assistant." The checks below are the ones a person should do before that sentence is removed. The Wen et al. (2026) records carry the same sentence with the date 2026-11-24. The records of the 21 studies added on December 23, 2026 carry it with the date 2026-12-23 (17 studies with release `2026-12-23.3` and four with release `2026-12-23.5`). The records of the four studies and ten rows added on December 31, 2026 carry it with the date 2026-12-31. For the studies with no hosted copy, the sentence names "the source PDF" in place of "the linked PDF". For Veng and Rutherford (2026), it names "the publisher's HTML full text": the two readers worked from that page, and release `2026-12-23.4` added the PDF.
+
+The four studies below entered with release `2026-12-31.1`. One Claude agent extracted each study, and a second Claude agent checked every value against the source. The source record is `code/sources/additions-2026-12-31.json`. Each list gives the checks that the two readers left for a person. Page numbers are PDF pages unless the item says otherwise.
+
+**Li et al. (2026).** Estimates `li_etal_2026__est214` to `li_etal_2026__est215` (2 rows). Local PDF `Li et al (2026) - Instructor-Designed AI Improves Learning Across 19 Universities.pdf`. Source: arXiv preprint arXiv:2611.19099v1 [cs.AI], 14 Nov 2026 (stamp on p. 1).
+
+1. On p. 4 and in Figure 3a (p. 25), check the student-level effect on learning: 0.32, SE 0.13, P = 0.019, 95 percent CI 0.06 to 0.59, N 9,202.
+2. On p. 4 and in Figure 3b (p. 25), check the class-level effect on learning: 0.26, SE 0.12, P = 0.038, 95 percent CI 0.02 to 0.51, N 101.
+3. On pp. 15 and 16, check the counts of the learning analysis: 44 experimental class-terms with 4,768 students, and 101 class-terms with 9,202 students (student level) or 10,471 students (class level) with historical terms.
+4. In Figure ED1 (p. 32), check the 23 class-terms and 2,432 enrollments left out of the learning analysis, with their five reasons: 6 (972), 10 (869), 4 (383), 2 (186) and 1 (22).
+5. On p. 15, check that all exams in the analysis were proctored and in person, and that the authors did not preregister the filter on AI-proof assessments.
+6. On p. 16, check the definition of the AI indicator: a control class counts as an AI class in the next term in which it is taught.
+7. Compare the 67 historical class-terms on p. 3 with the counts on pp. 15 and 16, which imply 57 for learning.
+8. On p. 12, the paper names the Open Science Framework without a link, so find the public record and compare its dates and its amendments with pp. 12, 30 and 31.
+
+**Zhang et al. (2026).** Estimate `zhang_etal_2026__est216`. Local PDF `Zhang, Yang et al (2026) - Teacher-Regulated GenAI in Structured Group Tasks.pdf`. Source: Frontiers in Psychology, volume 17, article 2007654, Original Research. Received 23 September 2026, revised 25 October 2026, accepted 27 October 2026, published 13 November 2026. DOI 10.3389/fpsyg.2026.2007654 (p. 1).
+
+1. Table 1, p. 7 (rotated on the page): row Test total shows 8.84 (1.119) for AI (n = 62) and 8.64 (0.915) for Non-AI (n = 64).
+2. Table 2, p. 8: row Test total shows B = 0.506, SE = 0.188, df = 22.786, t = 2.693, p = 0.013, 95% CI [0.117, 0.894] and descriptive d = 0.196.
+3. The standardized effect: 0.506 / 1.0205 = 0.496 and SE 0.188 / 1.0205 = 0.184, while the paper prints only the descriptive d of 0.196 from the raw means (Table 2 and its note, p. 8).
+4. Figure 1, p. 4 (read from the figure image): 153 enrolled, 139 consented, 13 excluded (3 withdrawals, 7 without the judgement form, 3 without the test), 126 analyzed, with 29 and 33 AI students and 49 and 15 comparison students in Classes 1 and 2.
+5. The assignment on p. 4: 28 pre-existing groups, 14 per arm, 1:1 restricted randomization in SPSS, class not used as a stratum, and 27 groups (13 and 14) in the analysis.
+6. The test conditions on pp. 5 and 6: students took the test alone on Rain Classroom and were instructed not to use AI support, and AI access was restricted to the discussion phase.
+7. The supplementary material (link on p. 13): Appendix K for exclusions by arm, Appendix I for the intraclass correlation of the test, Appendix F for the share of maximum scores by arm, Appendices D and E for the items and points, Appendices G and H for the robustness models, and Appendices A and B for any instruction on how to use the AI tool.
+8. Registration: the only mention is the sentence "No single outcome was formally preregistered or designated as the sole primary outcome" on pp. 6 and 7.
+
+**LearnLM Team and Eedi (2026).** Estimates `learnlm_team_and_eedi_2026__est217` to `learnlm_team_and_eedi_2026__est235` (19 rows). No hosted copy. The atlas links to https://services.google.com/fh/files/misc/learnlm_oct26.pdf. Source: Technical report by the LearnLM Team, Google and Eedi, dated 2026-10-29 on the first page (p. 21 calls it "This tech report").
+
+1. Check the three Star Maths effects against standard remediation in Section 3.3, pp. 8 and 9: -0.01 SD (-0.15 to 0.14) with question context, 0.02 SD (-0.12 to 0.16) with personalised context and -0.09 SD (-0.25 to 0.07) with expert tutoring.
+2. Check the shares in Section 3.2, p. 7, in the order standard, question, personalised, expert: 43.4, 56.9, 56.5 and 57.7 percent on mistake correction, and 50.5, 58.4, 58.3 and 59.1 percent on near transfer.
+3. Check the shares in Section 3.2, p. 8, in the same order: 59.6, 62.1, 63.5 and 61.8 percent on the quiz, and 47.6, 59.9, 59.0 and 58.9 percent on the returning question.
+4. Check the assigned counts of 220, 368, 371 and 220 students in Methods, p. 16, against Figure 1, p. 3, and the total of 1,179.
+5. Look for the released appendix (announced on p. 22) and add the number of students analyzed on each outcome, the intervals of the differences between arms and the number of help requests.
+6. Read p. 4 (tests without help from a tutor or AI) with p. 16 (help button at any point except the second question of a unit), and decide if the near-transfer rows can keep the reading stated absent.
+7. Decide if standard remediation is business as usual, because p. 14 calls it an active, evidence-based control condition and p. 16 says that its students could request a chat with a tutor.
+8. Open the registry entry AEARCTR-0018079 (cited on pp. 5, 16 and 19) and record the registration date and the primary outcomes, because the report prints only April 2026 and names no primary outcome.
+
+**Northcutt et al. (2026).** Estimates `northcutt_etal_2026__est236` to `northcutt_etal_2026__est241` (6 rows). No hosted copy. The atlas links to https://arxiv.org/abs/2609.28470. Source: arXiv preprint arXiv:2609.28470v2 [cs.AI], 30 Sep 2026 (stamp in the left margin of p. 1).
+
+1. Table B.2, p. 28: AI minus control is 6.86 [4.02, 9.69] in Quantitative, 5.47 [2.46, 8.47] in Verbal and 6.15 [4.08, 8.21] in both sections, with 95 percent intervals and p < .001 for each.
+2. Appendix B.2, p. 28: AI minus human is 0.88 [-1.80, 3.56] in Quantitative, -2.19 [-4.31, -0.07] in Verbal and -0.58 [-2.18, 1.03] in both sections. The text prints the 90 percent level next to the Quantitative and the combined interval. The Verbal interval has no level of its own.
+3. Table A.1, p. 17: the sessions and the pre-test SDs by arm (21.16, 18.23, 21.22, 19.47, 15.43, 19.08) are the inputs of the four standardized effects.
+4. Pages 4, 10 and 16: decide if the category University (mixed) is right for paid adults aged 18 to 67 whom the paper calls students without a statement on enrollment.
+5. Pages 17 and 20: confirm that the notice on the test page prohibits other tools, chats and LLMs, and that the caption of Figure A.2 says that pre-tests and post-tests use the same page.
+6. Table A.2, p. 18: the counts sum to 1,441 excluded records (981 Quantitative and 460 Verbal), and the table gives no split by arm.
+7. Page 3 links to public data and code: look there for the post-test SD by arm, the number assigned to each arm, the exclusions by arm, the background of the students, and the dates of the human and control sessions.
+8. Look for a registration outside the paper, because its 47 pages name no registry, no registration number and no analysis plan.
+9. Table A.1, p. 17: the human arm starts about 5 points lower on the pre-test than the AI arm in both sections, and 57 of its 79 Verbal students took form P first. Look in the public data for the assignment rule and for session dates by arm.
 
 The four studies below entered with release `2026-12-23.5`: Asher et al. (2026), Yan et al. (2025), Zhao et al. (2026) and Kumar et al. (2024). The process and the source record are the same as for the 17 studies that follow them. Three of the four have no standardized effect, because their papers do not print the SDs that a standardized effect needs. Each list gives the checks that the two readers left for a person. Page numbers are PDF pages unless the item says otherwise.
 
@@ -140,7 +191,7 @@ The 17 studies below entered with release `2026-12-23.3`. One Claude agent extra
 3. Check the printed mean differences on p. 6: 22.39 and 16.60 for Task 1, 20.15 for Task 2.
 4. Check the ANOVA results: Task 1 and Task 2 on p. 6, Task 3 on p. 7.
 5. Check that pp. 5-6 say that students took the quizzes without external tools.
-6. Check that p. 6, Figure 1 (p. 7) and p. 11 do not say whether tools were allowed at the retention test.
+6. Check that p. 6, Figure 1 (p. 7) and p. 11 do not say whether tools were allowed at the retention test. The nine rows of this test have the code `not_stated` and stay out of the default view.
 7. Check the 12 retention means and SDs in Table 5 (p. 10).
 8. Confirm the country, the level of the students and the learning domain code, because the paper does not state the first two.
 9. Compute the nine retention effects again from Table 5 (p. 10) and the group sizes on p. 5.
@@ -420,7 +471,7 @@ The September 23 to 24, 2026 audit (Claude) changed the stored values of these r
 | --- | --- | --- |
 | Bassner et al. (2026) | est59, est60; Ns on est61, est62, est63, est84 | Gain effects and SEs recomputed in Stata from the public arm statistics (`code/audit/bassner_gain_precision.do`); contrast Ns now exclude the other AI arm |
 | Contractor and Reyes (2026) | all nine rows | Re-pinned to the September 2026 PDF and the matching regression output (`code/sources/contractor-reyes-2026-09.json`); own paper |
-| Franco et al. (2026) | est85, est86 | SD-unit effect, SE, and CI removed because the SD = 1.9 standardizer was not verified; raw coefficients kept in notes |
+| Franco et al. (2026) | est85, est86 | SD-unit effect, SE, and CI removed because the SD = 1.9 standardizer was not verified; raw coefficients kept in notes. Release `2026-12-31.1` stores SD-unit values again (see the changes of December 31) |
 | Henkel et al. (2024) | est15 | Individual-level SE removed for a school-randomized trial |
 | Lehmann et al. (2024) | sg2, sg4 | SE and CI removed because the required coefficient covariance is not reported |
 | Lira et al. (2025) | est38 | SE corrected to 0.049 (Table S20); three-arm N removed |
@@ -454,6 +505,57 @@ Release `2026-11-11.1` changed these rows after the human rounds. Release `2026-
 
 **Titles and author lists.** The same release replaced 17 working labels with the titles printed on the linked PDFs (Ba, Barcaui, Bassner, Bastani, Dai, De Simone, Fischer, Gan, Henkel, Hou, Huang, Kavadella, Kazemitabaar, Kestin, LearnLM 2025, LearnLM 2026, Wang) and completed five author lists (Fischer, Kim, Kumar, Liu, Shen and Tamkin). The list is `PRINTED_TITLES` in `code/build_website_data.py`. Check each against the first page of its PDF. Henkel's PDF prints "AI- Math Tutor" with a stray space; the atlas uses the title of the published version, "AI-Math Tutor".
 
+### Changes of December 31, 2026 (Claude)
+
+Release `2026-12-31.1` changed these rows. Release `2026-12-30.1` holds the earlier values. `scripts/audit-smoke.mjs` recomputes the new values from the printed numbers. An RA should confirm each printed number against the source.
+
+| Paper | Rows changed | What changed |
+| --- | --- | --- |
+| Franco et al. (2026) | est85, est86 | SD-unit effects +0.0415 (SE 0.1022) and -0.1237 (SE 0.0999), with an SD computed from the confidence bars of Figure 3; both rows enter the average |
+| Kumar et al. (2025) | est27, est28; new est242, est243 | Effects and SEs from the shares of right answers in Figure 3; the country is now "Not stated" |
+| LearnLM Team (2025) | est29, est30, est31 | Percentage points converted to SD units; est29 and est30 are now `ai_vs_bau`; est30 is a secondary row and is marked as measured with AI |
+| Kestin et al. (2025) | est21, est22 | SE 0.0973 and an interval added to est21; est22 is a secondary row |
+| Nie et al. (2025) | est42; new est244 | est244, the effect of access on all students, is the main row; est42, the effect on the students who used GPT-4, is a secondary row |
+| Ba et al. (2024) | new est245 to est251 | The seven clinical ratings of Table 1: est245 (overall competence) is a main row, and the other six are secondary rows |
+| Hausman et al. (2026) | est10 to est13, sg1 to sg6 | Marked as measured with AI in use, because home assignments and projects count in these grades; numbers unchanged |
+| Kim et al. (2025), Lehmann et al. (2024), Nie et al. (2025) | est23, est24; est32, est35; sg2 | Marked as measured with AI in use; numbers unchanged |
+| Lira et al. (2026), Shen and Tamkin (2026) | study records | The country is now "Not stated" |
+
+**Franco et al. (2026).** Local PDF `Franco et al (2026) - Does AI Help or Hurt Learning.pdf`.
+
+1. Table 2, column 1, p. 28: +0.078 points (SE 0.192) for the AI-assisted group and -0.234 points (SE 0.189) for the AI-guided group. Table A1, p. 41: 201, 181 and 190 analyzed students.
+2. Figure 3, p. 33: the confidence bars of the three means. The coordinates in the PDF give SDs of 1.88 and 1.89 points for the two pairs. Ask the authors for the SD of the exam score, and replace the computed SD when they answer.
+
+**Kumar et al. (2025).** Local PDF `Kumar et al (2025) - AIED - Math Education with Large Language Models.pdf`.
+
+1. Figure 3, p. 4: shares of right answers in the test phase and their SEs. For the arms that tried the problem first: 52.8 percent (SE 2.9) with no explanation, 69.0 (2.7) with the customized explanation and 65.8 (2.6) with the stock explanation.
+2. Section 4.1, p. 5: the contrasts z = -4.20 and z = -3.46, and z = -1.67 with a one-sided p of 0.05 for est242.
+3. Confirm that the error bars show one SE and that each participant answered two test questions. The SEs of the figure treat the answers as independent.
+
+**LearnLM Team (2025).** Local PDF `AI Team (2025) - AI Tutoring UK Classrooms.pdf`.
+
+1. Table F.6, p. 27: +10.1 percentage points [+4.6, +15.4] against static hints and +5.5 [-1.4, +12.4] against human tutors. Table F.5, p. 26: 56.2 percent with static hints and 60.7 with human tutors.
+2. Pages 24 and 25: +27.7 percentage points for the second attempt. The text prints the interval [+24.6, +30.4], and Table F.3 prints [+24.7, +30.5]. The atlas uses the interval in the text.
+3. Page 15: decide if static hints are business as usual. The platform showed them before the trial, so the atlas codes `ai_vs_bau`.
+
+**Kestin et al. (2025).** Local PDF `Kestin et al (2025) - AI Tutoring Outperforms Active Learning.pdf`.
+
+1. Page 3: the effect size of 0.63 from the linear regression and the range of 0.73 to 1.3 from the quantile regression. Page 2: 142 and 174 test scores.
+2. Supplementary information of the article (the atlas hosts no copy), Table S1: coefficient 0.63 and RMSE 0.86.
+3. The SE is 0.86 x sqrt(1/142 + 1/174) = 0.097. It does not account for the two scores of the same student or for the groups in class. Ask the authors for the SE of the regression.
+
+**Nie et al. (2025).** Local PDF `Nie et al (2025) - ACM LaS - GPT Surprise Coding Class.pdf`, which is the preprint of the article.
+
+1. Table 2, p. 9: +0.67 points, 90 percent interval [-0.37, 1.72], for access with imputed scores, and +6.86 points [0.30, 14.13] for the students who used GPT-4.
+2. Page 9: the SD of 20.0 points among the control students who took the exam, and the counts of 1,579 and 1,089 exam takers. The paper prints an effect size of 0.09 for the first estimate, which implies an SD of about 7 points. Decide which SD the atlas uses.
+3. Page 31: the paper calls the use of GPT-4 on the exam cheating. This sentence is the reason for the code `stated`.
+
+**Ba et al. (2024).** Local PDF `Ba et al (2024) - ChatGPT-Assisted vs Traditional Pediatric Teaching.pdf`.
+
+1. Table 1, p. 5: the counts of interns in each rating category, for each of the seven ratings and both groups. For overall competence, 28 of 39 interns in the ChatGPT group and 15 of 38 in the traditional group exceeded expectations (p = 0.006).
+2. Page 2: the authors assigned groups of three to four students. The SEs treat the interns as independent.
+3. Page 4: one assessor rated all interns and did not know their group.
+
 ### Published versions (release `2026-12-23.1`, Claude)
 
 Three venue lines now name the published version. Crossref confirmed each one on November 11, 2026. No estimate changed, and the linked PDFs are the same files as before.
@@ -483,7 +585,7 @@ Three venue lines now name the published version. Crossref confirmed each one on
 
 `code/sources/preregistration.json` codes whether each study was preregistered. Two Claude agents read each paper independently, and we read the registry records by script on December 23, 2026. No human research assistant has verified the coding. The README section on the preregistration filter gives the rules.
 
-For each of the 27 studies with a registry record, open the record and compare its date with the study dates in the entry. These cases need a person:
+For each of the 29 studies with a registry record, open the record and compare its date with the study dates in the entry. These cases need a person:
 
 1. **Oreopoulos et al. (2026).** Confirm that AEARCTR-0018315 is the record of this experiment and that AEARCTR-0018678, the number in the paper, is the record of a later trial. The pre-analysis plan of April 9, 2026 does not say whether the authors had seen the outcome data by then.
 2. **Barrera-Osorio and Muñoz-Morales.** The record is dated January 26, 2026, after the midline tests that the paper reports and before the endline. Code the study again when a version with endline results replaces the hosted paper.
@@ -495,6 +597,10 @@ For each of the 27 studies with a registry record, open the record and compare i
 8. **Oreopoulos and Low; Franco et al.; LearnLM Team (2026).** The registry shows an analysis plan document that is newer than the registration. Oreopoulos and Low added theirs on May 14, 2026, after the last testing period in the paper. Franco et al. added theirs on December 4, 2024, one day after the start date in the record: ask the authors for the date of the first session. The record of the LearnLM Team had a plan on September 18, 2025, and a new document replaced it on January 27, 2026, after data collection. For each study, open the plan and check which of the paper's analyses a plan from before the data names. The plans of Wiles et al. and Asirvatham et al. are not public, and the record of Cruces et al. has no plan document.
 9. **Yano et al.** The OSF record describes one experiment with 40 participants and does not mention the reference lists of Experiment 2 (July 2024). The paper says that both experiments followed the registered protocol. Decide whether the row of Experiment 2 counts as preregistered.
 10. **Search coverage.** The search for the 28 experiments that report no registration did not include the Chinese Clinical Trial Registry, which refused the script. Search it for the six experiments that ran in China: Fan et al. (2024), Ba et al., Dai et al., Wu et al., Gu et al., and Yang et al. (2026).
+
+11. **Li et al. (2026).** The paper gives the dates of its registration and its amendments, and no number. We found the records q6d2w (February 28, 2025) and 2jrbm (August 15, 2025) at OSF by the names of the authors. Confirm that they are the records of this experiment, and look for the amendments of March 6, 2025 and August 24, 2026.
+12. **LearnLM Team and Eedi (2026).** AEARCTR-0018079 is dated April 9, 2026. The baseline test and a classroom test of the procedures came before it, and the trial began on April 13. Compare the primary outcome of the record (the Star Maths score) with the report, which names no single primary outcome.
+13. **Northcutt et al. (2026).** The paper names no registration, and one web search found none. Search the registries by the names of the authors.
 
 ## Part D. Units of the sample counts (release `2026-12-24.2`, Claude)
 
@@ -512,6 +618,17 @@ On December 24, 2026, Claude read in the linked PDFs what each of 127 counts ref
 10. **Dai et al.** The study count adds the 121 and 266 students of two experiments in the same grade of one school. Ask the authors how many students are in both.
 11. **Kim et al.** The abstract prints 19,709 students, and the data section prints 18,904. Ask the authors which count is right.
 12. **Hausman et al. and Wiles et al.** The linked PDFs are the working papers of 2025 and 2024, and the records name the journal articles of 2026. The counts and page numbers come from the linked PDFs. Compare them with the articles.
+
+## Part E. AI in the test and use of the AI (release `2026-12-31.1`, Claude)
+
+`code/sources/ai-use.json` holds two codes for each estimate, with a reason and pages. Claude agents read each paper and coded it, and the lead agent read all the reasons. No human research assistant has verified the codes. The README section on the two codes gives the definitions. The code for the test decides if a row enters the default view and the average, so check that code first.
+
+1. **Tests with no word on AI (36 rows, 15 studies).** Read the pages of each reason and confirm that the paper says nothing about AI or other help: De Simone et al. (est7), Fan et al. (est9, sg3 to sg5), Henkel et al., Kestin et al., LearnLM Team 2025 (est29, est31), Vanzo et al., Xu et al., Gan et al., Hou et al., Ates (est98 to est100), Heldreth et al. (est111), Akgun and Toker (the test three weeks later), Gu et al. (est174), Yang et al. 2026 (est189), and LearnLM Team and Eedi (est225, est226). Then ask the authors if students could use AI. Start with the five studies that would enter the average of the home page if students had no AI: Fan et al., Gan et al., Hou et al., LearnLM Team (2025) and Vanzo et al.
+2. **Tests that count because of their setting (80 rows, 22 studies).** Confirm for each study that the setting makes the use of AI unlikely. Four cases are less clear than the others: Huang et al. (a skill test on a simulator), Hahn et al. (a paper test during a lecture, est186 and est187), Kumar et al. 2024 (a proctored exam with no word on AI), and Heldreth et al. (a computer test in a laboratory, est110).
+3. **Near transfer in LearnLM Team and Eedi (est221, est222, est231, est232).** Page 4 says that students answered without help from a tutor or AI. Page 16 says that a button for a chat with a tutor was open at this question. The atlas uses the code `stated`. These rows have no SE, so the average does not change with the code.
+4. **Nie et al. (2025).** The code `stated` rests on one sentence of the appendix (p. 31).
+5. **Guided and unguided use.** Check the studies that have rows of both kinds: Bastani et al., Xu et al., Bassner et al., Hou et al., Franco et al., Maier et al., Wang et al. (2026), and Yan et al. Then check the studies in which the instructions held only tips or a short training, which the atlas codes as unguided.
+6. **Kim et al. (est23, est24).** Students could open the AI only after they had submitted an answer (p. 30), and they could then revise and submit again (p. 16). The paper does not say if the correctness rate counts first answers only. Decide if the mark "measured with AI in use" is right. The rows are observational and compare AI with other help, so they are outside the default view in both cases.
 
 ## How to record a verification
 

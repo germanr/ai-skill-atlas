@@ -4,8 +4,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  MIN_POOLED_STUDIES, aggregateByStudy, averageSentence, bibtexAuthors, bibtexEntry, bibtexText, chartRowLabels, ciOf, countStudies, cutAtWord,
-  filterEstimates, fullStudyLabel, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, isStudentPaper, matchesSearch,
+  MIN_POOLED_STUDIES, aggregateByStudy, aiCodes, averageSentence, bibtexAuthors, bibtexEntry, bibtexText, chartRowLabels, ciOf, countStudies, cutAtWord,
+  filterEstimates, fullStudyLabel, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, isStudentPaper, isWithoutAI, matchesSearch,
   pooledAverage, preregisteredEstimateIds, randomEffectsMean, resultLabels, searchWords, selectEstimates, studySearchText,
 } from "../src/shared.mjs";
 
@@ -73,6 +73,30 @@ check(estimates.every(e => preregisteredIds.has(e.estimate_id) === isPreregister
 check(estimates.every(e => !("preregistered" in e)), "preregistration is stored on study records, never on estimate rows");
 check(preregisteredIds.size > 0 && preregisteredIds.size < estimates.length, "the registration filter needs both groups in the data");
 
+// ── AI in the test and use of the AI: two codes for each estimate ───────────
+const TEST_CODES = new Set(["stated", "setting", "not_stated", "available"]);
+const USE_CODES = new Set(["guided", "unguided", "neither"]);
+for (const p of papers) {
+  for (const [field, values] of [["ai_at_test", TEST_CODES], ["ai_use", USE_CODES]]) {
+    const groups = p[field] || [];
+    const listed = groups.flatMap(group => group.estimates);
+    check(listed.length === idsOfPaper(p.paper_key).length && new Set(listed).size === listed.length && idsOfPaper(p.paper_key).every(id => listed.includes(id)),
+      `${p.paper_key}: ${field} must hold each estimate of the study once`);
+    for (const group of groups) {
+      check(values.has(group.value), `${p.paper_key}: invalid value in ${field}: ${group.value}`);
+      check(group.control_value == null || (values.has(group.control_value) &&
+        group.estimates.every(id => estimates.find(e => e.estimate_id === id).comparison_type === "ai_design")),
+        `${p.paper_key}: a value for the second arm belongs to a comparison of two AI designs`);
+      check(typeof group.reason === "string" && /[.)]$/.test(group.reason) && group.pages.length > 0, `${p.paper_key}: each group in ${field} needs a reason and its pages`);
+    }
+  }
+}
+const codes = aiCodes(papers);
+check(codes.size === estimates.length && estimates.every(e => codes.get(e.estimate_id)?.test && codes.get(e.estimate_id)?.use), "aiCodes must give both codes of every estimate");
+check(estimates.every(e => (codes.get(e.estimate_id).test === "available") === (e.outcome_with_ai === true)), "the code on AI in the test disagrees with outcome_with_ai");
+check(["stated", "setting"].every(isWithoutAI) && !["not_stated", "available", undefined].some(isWithoutAI), "only stated and setting count as a test without AI");
+check(estimates.every(e => !("ai_at_test" in e) && !("ai_use" in e)), "the two codes are stored on study records, never on estimate rows");
+
 // CI consistency where fully populated (0.02 tolerance for rounded inputs)
 for (const e of estimates) {
   if (e.effect_size_sd != null && e.se != null && e.ci_lower != null && e.ci_upper != null) {
@@ -132,13 +156,14 @@ const noKeys = randomEffectsMean([{ effect_size_sd: 0.2, se: 0.1 }, { effect_siz
 check(noKeys.k === 2, "rows without a paper_key count as separate studies");
 
 const studentPaperKeys = new Set(papers.filter(p => !["Adults general", "Professional"].includes(p.population_category)).map(p => p.paper_key));
-const defaultView = filterEstimates(estimates, { paperKeys: studentPaperKeys });
+const defaultView = filterEstimates(estimates, { paperKeys: studentPaperKeys, codes });
 const defaultPool = randomEffectsMean(defaultView);
 const defaultPoolable = defaultView.filter(isPoolableEstimate);
 check(papers.every(p => isStudentPaper(p) === studentPaperKeys.has(p.paper_key)), "isStudentPaper disagrees with the two non-student populations");
 check(JSON.stringify(selectEstimates(papers, estimates).map(e => e.estimate_id)) === JSON.stringify(defaultView.map(e => e.estimate_id)),
   "selectEstimates without choices must return the default view");
-check(countStudies(selectEstimates(papers, estimates, { search: "Hausman", designMode: "obs" })) === 1, "selectEstimates must apply the search with the other choices");
+check(countStudies(selectEstimates(papers, estimates, { search: "Hausman", designMode: "obs", outcomeMode: "all" })) === 1, "selectEstimates must apply the search with the other choices");
+check(defaultView.every(e => ["stated", "setting"].includes(codes.get(e.estimate_id).test)), "the default view must hold only tests taken without AI");
 
 // ── an average needs three studies ──────────────────────────────────────────
 check(MIN_POOLED_STUDIES === 3, "the smallest number of studies for an average changed");
@@ -153,28 +178,32 @@ for (const id of ["fischer_etal_2025__est69", "learnlm_team_2026__est77", "de_si
   check(repeated?.is_subgroup === true && Boolean(repeated.subgroup) && !defaultView.some(e => e.estimate_id === id),
     `${id}: a row that repeats another main row must be a labeled secondary row`);
 }
-// Barcaui and Vanzo carry back-calculated SEs and enter the pool.
-for (const id of ["barcaui_2025__est0", "vanzo_etal_2024__est43"]) {
-  check(defaultPoolable.some(e => e.estimate_id === id), `${id}: must be pooled in the default view`);
-}
+// Barcaui and Vanzo carry back-calculated SEs, so an average can use them. Vanzo's paper does not
+// say if students could use AI in the test, so its row is outside the default view.
+const notStatedView = selectEstimates(papers, estimates, { outcomeMode: "not_stated" });
+check(defaultPoolable.some(e => e.estimate_id === "barcaui_2025__est0"), "Barcaui must be pooled in the default view");
+check(!defaultView.some(e => e.paper_key === "vanzo_etal_2024") && notStatedView.filter(isPoolableEstimate).some(e => e.estimate_id === "vanzo_etal_2024__est43"),
+  "Vanzo must be pooled only among the tests for which the paper does not say if students could use AI");
 
 // ── regression cases from the September 2026 chart/filter audit ─────────────
 const screenshotKeys = new Set(["hausman_etal_2025", "lehmann_etal_2024", "stromberg_etal_2026"]);
-const observational = filterEstimates(estimates, { paperKeys: screenshotKeys, designMode: "obs" });
-const observationalPlot = observational.filter(isPlottableEstimate);
-check(observational.length === 9 && observationalPlot.length === 3, "observational slice must distinguish matching and plotted records");
+// The rows of Hausman and of Lehmann's field study are course grades, for which students could use AI.
+const observational = filterEstimates(estimates, { paperKeys: screenshotKeys, designMode: "obs", outcomeMode: "all", codes });
+check(observational.length === 10 && observational.filter(isPlottableEstimate).length === 4, "observational slice must distinguish matching and plotted records");
+const observationalPlot = filterEstimates(estimates, { paperKeys: screenshotKeys, designMode: "obs", codes }).filter(isPlottableEstimate);
+check(observationalPlot.length === 3, "the observational slice of tests without AI has three plotted rows");
 check(new Set(observationalPlot.map(e => e.paper_key)).size === 1, "observational plot has one study, not three");
 const observationalMean = randomEffectsMean(observationalPlot);
 check(observationalMean?.k === 1 && observationalMean?.nEstimates === 3, "three plotted rows of one observational study are one pooled unit");
 check(observationalPlot.some(e => e.effect_size_sd < -1), "screenshot regression must exercise an off-axis point");
 // The pooled interval can still extend below the axis: one study, one imprecise estimate.
-const offAxisPool = randomEffectsMean(filterEstimates(estimates, { paperKeys: new Set(["shen_and_tamkin_2026"]) }));
+const offAxisPool = randomEffectsMean(filterEstimates(estimates, { paperKeys: new Set(["shen_and_tamkin_2026"]), codes }));
 check(offAxisPool?.k === 1 && offAxisPool.lo < -1 && offAxisPool.hi > -1 && offAxisPool.hi < 0, "pooled-interval regression must exercise an interval below the axis");
 
-const math = filterEstimates(estimates, { paperKeys, comparisonType: "ai_design", activeDomains: new Set(["Math"]) });
+const math = filterEstimates(estimates, { paperKeys, comparisonType: "ai_design", activeDomains: new Set(["Math"]), codes });
 check(!math.some(e => e.paper_key === "chung_etal_2025"), "Math must not include Chung's coding-exam outcomes");
 check(math.every(e => e.learning_domain === "Math" && e.is_subgroup !== true), "domain filter must select estimate subjects and exclude subgroups");
-const coding = filterEstimates(estimates, { paperKeys, comparisonType: "ai_design", activeDomains: new Set(["Coding"]) });
+const coding = filterEstimates(estimates, { paperKeys, comparisonType: "ai_design", activeDomains: new Set(["Coding"]), codes });
 check(coding.some(e => e.paper_key === "chung_etal_2025"), "Coding must include Chung's coding-exam outcomes");
 check(!coding.some(e => e.learning_domain === "Math"), "Coding must not include Math outcomes from Coding papers");
 // No checked-in record is CI-only since Barcaui's SE was back-calculated
@@ -202,14 +231,27 @@ for (const designMode of ["rct", "lab", "field", "online", "obs"]) {
     check(withoutPlan.every(e => !preregisteredIds.has(e.estimate_id)), `${designMode}/${comparisonType}: not-preregistered filter includes a registered estimate`);
     const registrationIds = new Set([...withPlan, ...withoutPlan].map(e => e.estimate_id));
     check(registrationIds.size === slice.length && slice.every(e => registrationIds.has(e.estimate_id)), `${designMode}/${comparisonType}: registration groups do not recover all records`);
+    // The filters on the test and on the use of the AI also split the same records.
+    const idsOf = choices => filterEstimates(estimates, { paperKeys, designMode, comparisonType, codes, ...choices }).map(e => e.estimate_id);
+    const rest = (field, values) => slice.filter(e => values.includes(codes.get(e.estimate_id)[field])).map(e => e.estimate_id);
+    check(JSON.stringify(idsOf({ outcomeMode: "without_ai" })) === JSON.stringify(rest("test", ["stated", "setting"])) &&
+      JSON.stringify(idsOf({ outcomeMode: "not_stated" })) === JSON.stringify(rest("test", ["not_stated"])),
+      `${designMode}/${comparisonType}: the filter on the test disagrees with the codes`);
+    check(["guided", "unguided"].every(value => JSON.stringify(idsOf({ outcomeMode: "all", useMode: value })) === JSON.stringify(rest("use", [value]))),
+      `${designMode}/${comparisonType}: the filter on the use of the AI disagrees with the codes`);
   }
 }
 // With "all" the filter needs no id set and changes nothing. Any other choice needs the set.
-check(filterEstimates(estimates, { paperKeys, registrationMode: "all" }).length === filterEstimates(estimates, { paperKeys }).length,
+check(filterEstimates(estimates, { paperKeys, registrationMode: "all", codes }).length === filterEstimates(estimates, { paperKeys, codes }).length,
   "registration 'all' must not change the default view");
-let refused = false;
-try { filterEstimates(estimates, { paperKeys, registrationMode: "preregistered" }); } catch { refused = true; }
-check(refused, "the registration filter must refuse to run without the preregistered ids");
+const refuses = (choices, reason) => {
+  try { filterEstimates(estimates, { paperKeys, ...choices }); } catch (error) { return reason.test(error.message); }
+  return false;
+};
+check(refuses({ registrationMode: "preregistered", codes }, /preregisteredIds/), "the registration filter must refuse to run without the preregistered ids");
+// The filters on the test and on the use of the AI need the codes of the estimates.
+check(refuses({}, /codes/) && refuses({ outcomeMode: "not_stated" }, /codes/) && refuses({ outcomeMode: "all", useMode: "guided" }, /codes/),
+  "the filters on the test and on the use of the AI must refuse to run without the codes");
 // A registration can leave out part of a paper: Lehmann's field study (Study 1)
 // was not registered, and its two preregistered experiments were.
 const lehmann = paperOf.get("lehmann_etal_2024");
@@ -303,17 +345,24 @@ for (const p of papers) {
   check(sentence.startsWith(`${start} the average at the top of the home page`), `${p.paper_key}: wrong sentence about the average: ${sentence}`);
   check(!/undefined|NaN|\.\./.test(sentence) && sentence.endsWith("."), `${p.paper_key}: a broken sentence about the average: ${sentence}`);
 }
-const student = { paper_key: "a", population_category: "Undergraduate" };
-const plain = { paper_key: "a", effect_size_sd: 0.2, se: 0.1, comparison_type: "ai_vs_bau", design_class: "field_rct" };
-check(averageSentence(student, [plain, { ...plain, outcome_with_ai: true }, { ...plain, comparison_type: "ai_vs_active" }], toTwo) ===
+const student = { paper_key: "a", population_category: "Undergraduate", ai_at_test: [
+  { value: "stated", estimates: ["a1"] }, { value: "not_stated", estimates: ["a2"] }, { value: "setting", estimates: ["a3"] }, { value: "available", estimates: ["a4"] },
+] };
+const plain = { estimate_id: "a1", paper_key: "a", effect_size_sd: 0.2, se: 0.1, comparison_type: "ai_vs_bau", design_class: "field_rct" };
+const withAI = { ...plain, estimate_id: "a4", outcome_with_ai: true };
+check(averageSentence(student, [plain, withAI, { ...plain, comparison_type: "ai_vs_active" }], toTwo) ===
   "1 of these 3 estimates enters the average at the top of the home page. Of the others, 1 was measured with AI in use and 1 compares AI with other help.",
   "averageSentence must count each reason");
 check(averageSentence(student, [plain, { ...plain, effect_size_sd: 0.4 }], toTwo) ===
   "Both estimates enter the average at the top of the home page. The study counts once. With the default filters, the card of the study shows the simple average of both estimates, 0.30 SD.",
   "averageSentence must give the simple average of the card");
-check(averageSentence(student, [plain, { ...plain, effect_size_sd: 0.4 }, { ...plain, outcome_with_ai: true }], toTwo) ===
+check(averageSentence(student, [plain, { ...plain, effect_size_sd: 0.4 }, withAI], toTwo) ===
   "2 of these 3 estimates enter the average at the top of the home page. The other one was measured with AI in use. With the default filters, the card of the study shows the simple average of the 2 estimates that enter, 0.30 SD.",
   "averageSentence must name the estimates in the average of the card");
+check(averageSentence(student, [plain, { ...plain, estimate_id: "a2", effect_size_sd: 0.4 }], toTwo) ===
+  "1 of these 2 estimates enters the average at the top of the home page. The other one comes from a test for which the paper does not say if students could use AI." &&
+  averageSentence(student, [{ ...plain, estimate_id: "a3" }], toTwo) === "This estimate enters the average at the top of the home page.",
+  "averageSentence must name a test for which the paper does not say if students could use AI");
 
 // ── chart row labels: within the limit, and no two rows of a view alike ─────
 check(cutAtWord("one two three four", 30) === "one two three four", "cutAtWord changed a text that is shorter than the limit");
@@ -335,18 +384,24 @@ for (const designMode of ["rct", "lab", "field", "online", "obs"])
   for (const registrationMode of ["all", "preregistered", "not_preregistered"])
     for (const sampleMode of ["students", "nonstudents", "all"])
       for (const comparisonType of COMPARISONS)
-        for (const outcomeMode of ["without_ai", "all"])
+        for (const [outcomeMode, useMode] of [["without_ai", "all"], ["all", "all"], ["not_stated", "all"], ["without_ai", "guided"], ["without_ai", "unguided"], ["all", "guided"], ["all", "unguided"]])
           for (const timingMode of ["all", "immediate", "delayed"])
             for (const domain of labelDomains) {
               const keys = new Set(papers.filter(p => sampleMode === "all" || (sampleMode === "students") !== nonStudentPopulations.has(p.population_category)).map(p => p.paper_key));
-              const rows = filterEstimates(estimates, { paperKeys: keys, designMode, registrationMode, comparisonType, outcomeMode, timingMode, activeDomains: new Set(domain ? [domain] : []), preregisteredIds }).filter(isPlottableEstimate);
+              const rows = filterEstimates(estimates, { paperKeys: keys, designMode, registrationMode, comparisonType, useMode, outcomeMode, timingMode, activeDomains: new Set(domain ? [domain] : []), preregisteredIds, codes }).filter(isPlottableEstimate);
               if (!rows.length) continue;
               labelViews += 1;
+              const tags = rows.map(row => ({ available: " · with AI", not_stated: " · AI not stated" })[codes.get(row.estimate_id).test] || "");
               for (const limit of [30, 46, 64, 100]) {
                 const labels = chartRowLabels(rows, limit);
-                const where = `chart labels (${designMode}, ${registrationMode}, ${sampleMode}, ${comparisonType}, ${outcomeMode}, ${timingMode}, ${domain || "all domains"}, limit ${limit})`;
+                const where = `chart labels (${designMode}, ${registrationMode}, ${sampleMode}, ${comparisonType}, ${useMode}, ${outcomeMode}, ${timingMode}, ${domain || "all domains"}, limit ${limit})`;
                 check(labels.length === rows.length && labels.every(label => label.length > 0 && label.length <= limit), `${where}: a label is empty or longer than the limit`);
                 check(new Set(labels).size === labels.length, `${where}: two rows have the same label`);
+                // In the chart, a row with a tag has less space for its label, and the other rows keep the full limit.
+                if (limit < 46 || !tags.some(Boolean)) continue;
+                const tagged = chartRowLabels(rows, tags.map(tag => limit - tag.length)).map((label, i) => label + tags[i]);
+                check(tagged.every(label => label.length <= limit), `${where}: a label with its tag is longer than the limit`);
+                check(new Set(tagged).size === tagged.length, `${where}: two rows with their tags have the same label`);
               }
             }
 check(labelViews > 1000, `chart labels: only ${labelViews} filter views had rows`);

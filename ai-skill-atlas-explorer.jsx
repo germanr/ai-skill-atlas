@@ -3,7 +3,7 @@ import PAPERS_RAW from "./src/papers.json";
 import ESTIMATES_RAW from "./src/estimates.json";
 import CREATIVITY_DATA from "./src/creativity_papers.json";
 import {
-  aggregateByStudy, averageSentence, bibtexEntry, chartRowLabels, ciOf, countStudies, cutAtWord, fullStudyLabel, isPlottableEstimate,
+  aggregateByStudy, aiCodes, averageSentence, bibtexEntry, chartRowLabels, ciOf, countStudies, cutAtWord, fullStudyLabel, isPlottableEstimate,
   isPoolableEstimate, isStudentPopulation, matchesSearch, pooledAverage, preregisteredEstimateIds,
   resultLabels, searchWords, selectEstimates, studySearchText,
 } from "./src/shared.mjs";
@@ -114,9 +114,15 @@ const CHOICES = {
     { value: "ai_design", label: "Another AI design", scope: "AI compared with another AI design" },
     { value: "ai_bundled", label: "No AI (AI came with other changes)", scope: "AI that came with other changes, compared with no AI" },
   ],
+  useMode: [
+    { value: "all", label: "Any", scope: null },
+    { value: "guided", label: "Guided", scope: "guided use of the AI" },
+    { value: "unguided", label: "Unguided", scope: "unguided use of the AI" },
+  ],
   outcomeMode: [
     { value: "without_ai", label: "Without AI (learning)", scope: "tests taken without AI" },
-    { value: "all", label: "With or without AI", scope: "tests taken with or without AI" },
+    { value: "not_stated", label: "AI not stated", scope: "tests for which the paper does not say if students could use AI" },
+    { value: "all", label: "Any test", scope: "tests taken with or without AI" },
   ],
   timingMode: [
     { value: "all", label: "Any time", scope: "immediate and delayed tests" },
@@ -138,13 +144,20 @@ const DIRECTION_WORDS = {
 const directionWords = (comparisonType, withAI) => DIRECTION_WORDS[comparisonType].map(pair => pair.map(words => (
   withAI ? words.replace(/learning$/, "learning or performance") : words)));
 const WITH_AI = "Measured with AI in use";
+const NOT_STATED = "The paper does not say if students could use AI in the test";
 
 // ─── Data that every page uses ───
 const PAPER_BY_KEY = new Map(PAPERS_RAW.map(p => [p.paper_key, p]));
 // Estimates of studies registered before their outcome data (see src/shared.mjs).
 const PREREGISTERED_IDS = preregisteredEstimateIds(PAPERS_RAW, ESTIMATES_RAW);
+// What the papers show about AI in the test and about the use of the AI (see src/shared.mjs).
+const AI_CODES = aiCodes(PAPERS_RAW);
+const testNotStated = (e) => AI_CODES.get(e.estimate_id)?.test === "not_stated";
+// The mark of a result whose test was not, or not clearly, taken without AI.
+const testMark = (e) => (e.outcome_with_ai ? WITH_AI : testNotStated(e) ? NOT_STATED : null);
 const SELECT_OPTIONS = {
   preregisteredIds: PREREGISTERED_IDS,
+  codes: AI_CODES,
   searchTexts: new Map(PAPERS_RAW.map(p => [p.paper_key, studySearchText(p)])),
 };
 const selectView = (filters) => selectEstimates(PAPERS_RAW, ESTIMATES_RAW, filters, SELECT_OPTIONS);
@@ -1231,16 +1244,20 @@ const noAverage = (estimates) => {
     : `Too few studies for an average (${k < inChart ? `only ${k} of ${inChart} can enter it` : nStudies(k)})`;
 };
 
-// A row label on at most two lines of at most lineChars characters.
-const twoLines = (label, lineChars) => {
-  if (label.length <= lineChars) return [label];
-  let at = label.lastIndexOf(" ", lineChars);
-  if (at < lineChars * 0.5) at = lineChars;
-  return [label.slice(0, at).trimEnd(), cutAtWord(label.slice(at).trimStart(), lineChars)];
+// A row label on at most two lines of at most lineChars characters. The last line leaves
+// tagChars characters free for the tag of the row.
+const twoLines = (label, lineChars, tagChars) => {
+  if (label.length <= lineChars - tagChars) return [label];
+  const oneLine = label.length <= lineChars;
+  let at = label.lastIndexOf(" ", oneLine ? label.length : lineChars);
+  if (oneLine ? at < 0 : at < lineChars * 0.5) at = lineChars;
+  const rest = label.slice(at).trimStart();
+  return rest ? [label.slice(0, at).trimEnd(), cutAtWord(rest, lineChars - tagChars)] : [label];
 };
 
-// The tag of a result measured with AI in use. The label does not repeat it.
-const AI_TAG = " · with AI";
+// The tag of a result measured with AI in use, and of a result whose paper does not say if
+// students could use AI. The label does not repeat the first one.
+const tagOf = (e) => (e.outcome_with_ai ? " · with AI" : testNotStated(e) ? " · AI not stated" : "");
 const ROW_FONT = 12;
 const rowWidth = (text) => textWidth(text, `600 ${ROW_FONT}px ${F.sans}`);
 // The plot has this text in the font of its rows, and hides it.
@@ -1249,19 +1266,25 @@ const withoutTag = (e) => (e.outcome_with_ai ? { ...e, study_label: fullStudyLab
 
 // The row labels of a plot, cut so that none is wider than `space` px in the real font. The
 // limit starts from the average letter width and goes down until no label is too wide and
-// no two rows read the same. Stacked rows may use two lines.
+// no two rows read the same. Stacked rows may use two lines. A tag takes its space from the
+// label of its own row. When no limit keeps all rows apart, the longest labels that have
+// room stay.
 function fitRowLabels(rows, stacked, space) {
   const labeled = rows.map(withoutTag);
-  const tagWidth = rowWidth(AI_TAG);
-  let chars = Math.min(70, Math.floor(space / 5.6));
+  const tags = rows.map(tagOf);
+  const tagWidths = tags.map(tag => (tag ? rowWidth(tag) : 0));
+  let chars = Math.min(70, Math.floor(space / 5.6)), longest = null;
   for (;;) {
-    const labels = chartRowLabels(labeled, stacked ? 2 * chars - 20 : chars);
-    const lines = labels.map(label => (stacked ? twoLines(label, chars) : [label]));
+    const limits = tags.map(tag => Math.max(12, (stacked ? 2 * chars - 20 : chars) - tag.length));
+    const labels = chartRowLabels(labeled, limits);
+    const lines = labels.map((label, i) => (stacked ? twoLines(label, chars, tags[i].length) : [label]));
     // The width at the weight of the row under the pointer, which is the widest.
     const fits = lines.every((pair, i) => pair.every((line, k) =>
-      rowWidth(line) + (rows[i].outcome_with_ai && k === pair.length - 1 ? tagWidth : 0) <= space));
-    const distinct = new Set(lines.map((pair, i) => pair.join(" ") + (rows[i].outcome_with_ai ? AI_TAG : ""))).size === lines.length;
-    if (chars <= 16 || (fits && distinct)) return lines;
+      rowWidth(line) + (k === pair.length - 1 ? tagWidths[i] : 0) <= space));
+    const distinct = new Set(lines.map((pair, i) => pair.join(" ") + tags[i])).size === lines.length;
+    if (fits && distinct) return lines;
+    if (fits) longest ??= lines;
+    if (chars <= 16) return longest ?? lines;
     chars -= 1;
   }
 }
@@ -1272,7 +1295,7 @@ const spokenRow = (e) => {
   return [
     fullStudyLabel(e), e.learning_domain, `${fmtEffect(e)} SD`,
     lo != null && hi != null ? `95% confidence interval ${fmtLimit(lo)} to ${fmtLimit(hi)}` : null,
-    e.outcome_with_ai ? WITH_AI : null,
+    testMark(e),
   ].filter(Boolean).join(", ");
 };
 
@@ -1482,7 +1505,7 @@ function ForestPlot({ estimates, onOpen, hrefOf, sortMode = "effect", comparison
                   {lines.map((line, k) => (
                     <text key={k} data-row-label={k} x={stacked ? textL : labelW - 6} y={textY + lineH * k} textAnchor={stacked ? "start" : "end"} {...label}>
                       {line}
-                      {e.outcome_with_ai && k === lines.length - 1 && <tspan fill={C.accent} fontWeight={600}>{AI_TAG}</tspan>}
+                      {tagOf(e) && k === lines.length - 1 && <tspan fill={C.accent} fontWeight={600}>{tagOf(e)}</tspan>}
                     </text>
                   ))}
                   <g clipPath={clip}>
@@ -1552,7 +1575,7 @@ function ForestPlot({ estimates, onOpen, hrefOf, sortMode = "effect", comparison
                   }}>
                     {e.outcome}
                   </div>
-                  {e.outcome_with_ai && <div style={{ fontFamily: F.sans, fontSize: 11.5, fontWeight: 600, color: C.accent, marginTop: 4 }}>{WITH_AI}</div>}
+                  {testMark(e) && <div style={{ fontFamily: F.sans, fontSize: 11.5, fontWeight: 600, color: C.accent, marginTop: 4 }}>{testMark(e)}</div>}
                 </div>
                 <div style={row}>
                   <span style={name}>Effect size</span>
@@ -1647,7 +1670,7 @@ function EstimatesTable({ estimates, onOpen, hrefOf }) {
                 >
                   <th scope="row" style={{ ...td, minWidth: 190 }}>
                     <a href={hrefOf(paper, e.estimate_id)} onClick={inPlace(open)} style={{ fontWeight: 500 }}>{labels[i]}</a>
-                    {e.outcome_with_ai && <span style={{ display: "block", fontSize: 11.5, color: C.accent, marginTop: 2 }}>{WITH_AI}</span>}
+                    {testMark(e) && <span style={{ display: "block", fontSize: 11.5, color: C.accent, marginTop: 2 }}>{testMark(e)}</span>}
                   </th>
                   <td style={{ ...td, ...num, fontWeight: 600 }}>{fmtSD(e.effect_size_sd)}</td>
                   <td style={{ ...td, ...num, color: C.ink2 }}>{fmtSE(e.se)}</td>
@@ -1889,7 +1912,7 @@ function EstimateRow({ est, paper, last }) {
         </div>
       </div>
       <div style={{ fontFamily: F.mono, fontSize: 11, lineHeight: 1.6, color: C.ink3, marginBottom: 12 }}>
-        {est.outcome_with_ai && <span style={{ color: C.accent, fontWeight: 600 }}>{WITH_AI} · </span>}
+        {testMark(est) && <span style={{ color: C.accent, fontWeight: 600 }}>{testMark(est)} · </span>}
         {est.outcome_timing} · <SampleText>{estimateSample(est, paper, FLAG_UNCHECKED)}</SampleText>
         {est.se != null && <span data-statistic="se"> · SE {fmtSE(est.se)}</span>}
         {ciLo != null && ciHi != null && <span data-statistic="ci"> · 95% CI {fmtCI(ciLo, ciHi)}</span>}
@@ -2006,10 +2029,12 @@ function StudyResults({ paper, rows, marked }) {
     );
   }
   const types = new Set(rows.map(e => e.comparison_type || "ai_vs_bau"));
-  const withAI = rows.filter(e => e.outcome_with_ai), withoutAI = rows.filter(e => !e.outcome_with_ai);
-  const words = directionWords(types.size === 1 ? [...types][0] : "several", withAI.length > 0);
+  const withAI = rows.filter(e => e.outcome_with_ai), notStated = rows.filter(e => !e.outcome_with_ai && testNotStated(e));
+  const withoutAI = rows.filter(e => !testMark(e));
+  const words = directionWords(types.size === 1 ? [...types][0] : "several", withoutAI.length < rows.length);
   const groups = [
-    { title: withAI.length ? "Measured without AI (learning)" : null, rows: withoutAI },
+    { title: withoutAI.length < rows.length ? "Measured without AI (learning)" : null, rows: withoutAI },
+    { title: NOT_STATED, rows: notStated },
     { title: `${WITH_AI} (performance, which is not learning)`, rows: withAI },
   ].filter(group => group.rows.length > 0);
   // The record stands far below the results, so it gets its own history entry: Back returns
@@ -2109,6 +2134,26 @@ function registrationFact(paper) {
   return <span data-testid="preregistration">{lead}{paper.preregistration_note ? ` ${paper.preregistration_note}` : ""}</span>;
 }
 
+// The study record's lines on AI in the test and on the use of the AI (code/sources/ai-use.json).
+const CODE_WORDS = {
+  stated: "Without AI", setting: "Likely without AI", not_stated: "Not stated", available: "With AI",
+  guided: "Guided", unguided: "Unguided", neither: "Neither guided nor unguided", not_described: "Not described",
+};
+function codeFact(groups, name) {
+  if (!groups?.length) return null;
+  return (
+    <span data-testid={name}>
+      {groups.map((group, i) => (
+        <span key={i} style={{ display: "block", marginTop: i > 0 ? 5 : 0 }}>
+          <strong style={{ fontWeight: 600 }}>{CODE_WORDS[group.value]}{group.control_value && group.control_value !== group.value
+            ? ` (the comparison version: ${CODE_WORDS[group.control_value].toLowerCase()})` : ""}.</strong>{" "}
+          {group.reason} ({group.pages.length > 1 ? "pp." : "p."} {group.pages.join(", ")})
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function ReportCard({ paper, estimates, estimateKey, onBack }) {
   const headingRef = useRef(null);
   const { main, subgroups, categories } = useMemo(() => {
@@ -2116,10 +2161,10 @@ function ReportCard({ paper, estimates, estimateKey, onBack }) {
     const secondary = all.filter(e => e.is_subgroup === true);
     const byCategory = {};
     secondary.forEach(e => { (byCategory[e.subgroup || "Other"] ??= []).push(e); });
-    // Results measured with AI in use stand after the learning results.
+    // The learning results stand first, and the results measured with AI in use stand last.
     const primary = all.filter(e => e.is_subgroup !== true);
     return {
-      main: [...primary.filter(e => !e.outcome_with_ai), ...primary.filter(e => e.outcome_with_ai)],
+      main: [null, NOT_STATED, WITH_AI].flatMap(mark => primary.filter(e => testMark(e) === mark)),
       subgroups: secondary, categories: Object.entries(byCategory),
     };
   }, [paper, estimates]);
@@ -2171,6 +2216,8 @@ function ReportCard({ paper, estimates, estimateKey, onBack }) {
     ["Incentives", paper.incentives],
     ["AI tool", paper.ai_tool],
     ["AI design", paper.ai_design],
+    ["Use of the AI", codeFact(paper.ai_use, "ai-use")],
+    ["AI in the test", codeFact(paper.ai_at_test, "ai-at-test")],
     ["Subject", paper.learning_domain_primary],
     ["Coding notes", paper.coding_notes || null],
   ].filter(([, v]) => v != null && v !== "");
@@ -2345,6 +2392,10 @@ export function AboutPage({ papers = PAPERS_RAW, estimates = ESTIMATES_RAW }) {
   );
   const nStandardized = estimates.filter(e => Number.isFinite(e.effect_size_sd)).length;
   const nPreregistered = papers.filter(p => p.preregistered === true).length;
+  const codes = aiCodes(papers);
+  const notStated = estimates.filter(e => codes.get(e.estimate_id)?.test === "not_stated");
+  const nNotStated = notStated.length, notStatedStudies = countStudies(notStated);
+  const CODED_BY = "Claude (model) coded this label from the papers on December 31, 2026. A human research assistant has not yet verified it.";
 
   const h2 = {
     fontFamily: F.serif, fontSize: 23, fontWeight: 650, color: C.ink,
@@ -2487,9 +2538,11 @@ export function AboutPage({ papers = PAPERS_RAW, estimates = ESTIMATES_RAW }) {
             ["Average.", "Each study enters the average once. Only studies with eligible estimates contribute. When a study has several estimates in the current view, we first combine them into one by inverse-variance weighting, which treats them as independent. The average is the DerSimonian and Laird (1986) random-effects mean across studies. The shaded band in the chart is its 95 percent confidence interval, which accounts for between-study heterogeneity. The page shows an average only when at least three studies enter it."],
             ["Default view.", "The default chart and average include randomized experiments with student samples, tests taken without AI, and comparisons of AI with no AI (business as usual). The filters show the rest."],
             ["Study type.", "Each study is a lab, field, or online randomized experiment, or an observational study that relies on plausibly exogenous variation in access to AI. Lehmann et al. (2024) report studies of both kinds."],
-            ["Preregistration.", `A study counts as preregistered when a public registration record of the study predates the collection of its data. A record made during data collection counts when it says that the authors had not yet examined the data. A study does not count when the dates in the paper or in the record show that data collection began before the registration, or when the paper reports a preregistration and we could not find the record. In a paper with several studies, the estimates from a study that the paper calls not preregistered do not count. By this rule, ${nPreregistered} of the ${papers.length} studies are preregistered. Each study record names the registry and the record with its date, and explains the cases that needed a judgment. We did not compare the registered outcomes and analyses with those in the paper. An analysis plan can be newer than the registration, and the study record gives the dates where the registry shows this. Claude (model) coded the registrations from the papers and the registry records on December 23, 2026. A human research assistant has not yet verified the coding.`],
+            ["Preregistration.", `A study counts as preregistered when a public registration record of the study predates the collection of its data. A record made during data collection counts when it says that the authors had not yet examined the data. A study does not count when the dates in the paper or in the record show that data collection began before the registration, or when the paper reports a preregistration and we could not find the record. In a paper with several studies, the estimates from a study that the paper calls not preregistered do not count. By this rule, ${nPreregistered} of the ${papers.length} studies are preregistered. Each study record names the registry and the record with its date, and explains the cases that needed a judgment. We did not compare the registered outcomes and analyses with those in the paper. An analysis plan can be newer than the registration, and the study record gives the dates where the registry shows this. Claude (model) coded the registrations from the papers and the registry records on December 23 and 31, 2026. A human research assistant has not yet verified the coding.`],
             ["Samples.", "The samples include students from elementary school through university, adults from online panels, and professionals."],
             ["Outcomes measured with AI.", "Some studies measure the outcome while participants still have AI access, for example the score on the practice exercise itself. These outcomes measure performance with AI rather than learning. The atlas labels them \u201cMeasured with AI in use.\u201d"],
+            ["Tests taken without AI.", `A test counts as taken without AI when the paper says that students did not have AI or other help, or that the test did not allow it. It also counts when the paper gives no rule on AI and the setting makes the use of AI unlikely. Examples are a supervised exam on paper, a task in front of an examiner, and a standardized test that a state or a school district gives to its students. The study record then says \u201cLikely without AI.\u201d When the paper shows neither, the record says \u201cNot stated,\u201d and the estimate stays out of the default view and its average. This is the case for ${nNotStated} estimates from ${nStudies(notStatedStudies)}. To see them, choose \u201cAI not stated\u201d in the filter \u201cTest taken.\u201d ${CODED_BY}`],
+            ["Use of the AI.", `The use of the AI is guided when the tool or the assignment steered it toward learning. For example, the tool gave hints and held back the answer, it gave set feedback or prepared explanations, or students had to follow set steps. The use is unguided when students decided what to ask and how to use the answers, as with a standard chatbot. A learning goal, general tips, or a short training on prompts do not make the use guided. The label describes what the study set up, and students can have used the AI in other ways. An estimate has neither label when a teacher or tutor used the AI or checked its messages, when the AI did the student's own task by design, or when the estimate pools both kinds of use. ${CODED_BY}`],
             ["Time of the test.", "Immediate and Delayed follow each study's own timing. The two categories are broad and do not correspond to a common follow-up interval. Comparing the immediate and delayed subsets does not measure how much learning fades, because the two subsets contain different studies."],
             ["Sample counts.", "A study's sample count and an estimate's analyzed count are stored separately, and either can count people, sessions, or other units. We do not sum counts across outcomes or studies, because the units differ and the samples overlap."],
             ["Comparisons.", "Each estimate compares AI with one of four alternatives: no AI (business as usual), other help without AI (an active control), another AI design, or no AI when the AI came with other changes. In the last group, a platform or program is introduced together with its AI tutor, so the contrast does not isolate the AI. The atlas never pools the four comparisons. Each can be viewed on its own."],
@@ -2556,6 +2609,8 @@ export function AboutPage({ papers = PAPERS_RAW, estimates = ESTIMATES_RAW }) {
               ["comparison_type", "What the study compares AI with: ai_vs_bau (no AI, business as usual), ai_vs_active (other help without AI), ai_design (another AI design), or ai_bundled (no AI, and the AI came with other changes)."],
               ["estimand / estimation_method", "The parameter (ITT, LATE, and so on) and how it was estimated."],
               ["outcome_with_ai", "Whether participants had AI access during the test."],
+              ["ai_at_test", "What the paper shows about AI in the test: stated (the paper says that students did not have AI or other help, or that the test did not allow it), setting (the paper gives no rule on AI, and the setting makes the use of AI unlikely), not_stated (neither), or available (students had AI). The first two count as tests taken without AI."],
+              ["ai_use", "Whether the study guided the use of the AI: guided, unguided, neither, or not_described, as defined under Methods. In a comparison of two AI designs, the value describes the treatment version."],
               ["is_subgroup / subgroup", "Whether the row is a secondary row, left out of the chart and the average, and its label: a subgroup, or a row that repeats data from a main row."],
               ["coding_notes", "How we computed derived quantities, such as back-calculated standard errors, and design features that matter for interpretation."],
               ["design_class", "lab_rct, field_rct, or online_rct for randomized experiments by setting, or observational for studies without random assignment."],
@@ -2573,6 +2628,7 @@ export function AboutPage({ papers = PAPERS_RAW, estimates = ESTIMATES_RAW }) {
                 ["source_version / review_date", "Version of the source document and date of the metadata check. Both are separate from the release date."],
                 ["preregistration_status", "preregistered, registered_late (the registration came after data collection began), reported_unverified (the paper reports a preregistration and we found no record), none_stated (the paper says that the study was not preregistered), or not_reported."],
                 ["preregistration_registry / id / date / url / note", "The registry, the record's identifier, the date the authors submitted the record, its link, and our note on the case. A study with several records lists them with semicolons between them."],
+                ["ai_at_test_note / ai_use_note", "The reason for the two codes, in one sentence."],
                 ["release_id / selection", "The atlas release and the filter choices behind an export. A full export says that it covers the full dataset."],
               ].map(dictRow)}
             </div>
@@ -2869,8 +2925,8 @@ export class ErrorBoundary extends React.Component {
 }
 
 // ─── The filters as one value ───
-const asFilters = ({ search, designMode, registrationMode, sampleMode, comparisonType, outcomeMode, timingMode, activeDomains, activePopulations }) => ({
-  search, designMode, registrationMode, sampleMode, comparisonType, outcomeMode, timingMode,
+const asFilters = ({ search, designMode, registrationMode, sampleMode, comparisonType, useMode, outcomeMode, timingMode, activeDomains, activePopulations }) => ({
+  search, designMode, registrationMode, sampleMode, comparisonType, useMode, outcomeMode, timingMode,
   activeDomains: new Set(activeDomains), activePopulations: new Set(activePopulations),
 });
 const DEFAULT_FILTERS = asFilters(VIEW_DEFAULTS);
@@ -2886,7 +2942,7 @@ const EVERY = "__all";
 
 // The names of the filters, and of the other options that a link can hold.
 const OPTION_NAMES = {
-  population: "Level", domain: "Subject", comparison: "AI compared with", design: "Study type", outcome: "Test taken",
+  population: "Level", domain: "Subject", comparison: "AI compared with", use: "Use of the AI", design: "Study type", outcome: "Test taken",
   timing: "Time of the test", registration: "Registered in advance", sample: "Sample",
   q: "Search", sort: "Sort of the studies", list: "List of studies", view: "Chart or table", plotSort: "Sort of the chart", section: "Page",
 };
@@ -2917,6 +2973,7 @@ function filterGroups(filters, change) {
       "activePopulations", POPULATIONS.filter(inSample(filters.sampleMode))),
     several("subject", OPTION_NAMES.domain, "activeDomains", SUBJECTS, subject => DOMAIN[subject].color),
     one("comparison", OPTION_NAMES.comparison, "comparisonType"),
+    one("use", OPTION_NAMES.use, "useMode"),
     one("design", OPTION_NAMES.design, "designMode"),
     one("outcome", OPTION_NAMES.outcome, "outcomeMode"),
     one("timing", OPTION_NAMES.timing, "timingMode"),
@@ -2931,7 +2988,7 @@ function activeChoices(filters, change) {
   const add = (key, label, patch) => choices.push({ key, label: label.charAt(0).toUpperCase() + label.slice(1), patch, remove: () => change(patch) });
   for (const value of POPULATIONS) if (filters.activePopulations.has(value)) add(value, value, { activePopulations: without(filters.activePopulations, value) });
   for (const value of SUBJECTS) if (filters.activeDomains.has(value)) add(value, value, { activeDomains: without(filters.activeDomains, value) });
-  for (const field of ["comparisonType", "designMode", "outcomeMode", "timingMode", "registrationMode", "sampleMode"]) {
+  for (const field of ["comparisonType", "useMode", "designMode", "outcomeMode", "timingMode", "registrationMode", "sampleMode"]) {
     const fallback = DEFAULT_FILTERS[field];
     if (filters[field] !== fallback) add(field, choiceOf(field, filters[field]).scope, field === "sampleMode" ? samplePatch(filters, fallback) : { [field]: fallback });
   }
@@ -3232,18 +3289,19 @@ function AppInner() {
   const nPlottedStudies = countStudies(plotted);
   const nWithoutPlot = filteredEstimates.length - plotted.length;
   const average = pooledAverage(filteredEstimates);
-  const withAI = outcomeMode === "all";
+  const withAI = outcomeMode !== "without_ai";
   const nPooledWithAI = filteredEstimates.filter(e => isPoolableEstimate(e) && e.outcome_with_ai).length;
+  const nPooledNotStated = filteredEstimates.filter(e => isPoolableEstimate(e) && !e.outcome_with_ai && testNotStated(e)).length;
   const selection = {
     designMode: filters.designMode, sampleMode, activeDomains: [...filters.activeDomains], activePopulations: [...filters.activePopulations],
-    comparisonType, outcomeMode, timingMode, registrationMode: filters.registrationMode, search: words.length ? search : "", view, plotSort, sortBy,
+    comparisonType, useMode: filters.useMode, outcomeMode, timingMode, registrationMode: filters.registrationMode, search: words.length ? search : "", view, plotSort, sortBy,
   };
   const scope = (field) => choiceOf(field, filters[field]).scope;
   const scopeDescription = [
     scope("designMode"), scope("registrationMode"), scope("sampleMode"),
     filters.activeDomains.size ? SUBJECTS.filter(s => filters.activeDomains.has(s)).join(" / ") : "all subjects",
     filters.activePopulations.size ? POPULATIONS.filter(p => filters.activePopulations.has(p)).join(" / ") : null,
-    scope("comparisonType"), scope("outcomeMode"), scope("timingMode"),
+    scope("comparisonType"), scope("useMode"), scope("outcomeMode"), scope("timingMode"),
     words.length ? `search: “${search.trim()}”` : null,
   ].filter(Boolean).join(" · ");
 
@@ -3399,7 +3457,10 @@ function AppInner() {
                   {average
                     ? `Average (random effects): ${fmtSD(average.mean)} SD (95% CI ${fmtCI(average.lo, average.hi)}) across ${average.k} studies, from ${average.nEstimates} estimates (DerSimonian–Laird, τ̂² = ${average.tau2.toFixed(3)}). A study with several estimates counts once.`
                     : `${noAverage(filteredEstimates)}. The atlas shows an average only when at least three studies enter it.`}
-                  {average && nPooledWithAI > 0 && ` The average includes ${nPooledWithAI} ${nPooledWithAI === 1 ? "estimate" : "estimates"} measured with AI in use. The average at the top of the page covers only tests taken without AI.`}
+                  {average && nPooledWithAI + nPooledNotStated > 0 && ` The average includes ${[
+                    nPooledWithAI > 0 && `${nPooledWithAI} ${nPooledWithAI === 1 ? "estimate" : "estimates"} measured with AI in use`,
+                    nPooledNotStated > 0 && `${nPooledNotStated} ${nPooledNotStated === 1 ? "estimate" : "estimates"} from tests for which the paper does not say if students could use AI`,
+                  ].filter(Boolean).join(" and ")}. The average at the top of the page covers only tests taken without AI.`}
                   {plotted.some(beyondAxis) && ` ${ARROW_NOTE} The value at the right is the full estimate.`}
                   {plotted.some(e => !isPoolableEstimate(e)) && " Pale markers of one size are estimates that stay out of the average, because they use school-level units or lack a standard error."}
                 </p>

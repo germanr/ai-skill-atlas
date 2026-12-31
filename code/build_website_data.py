@@ -38,8 +38,12 @@ ESTIMATES_JSON = SITE / "src" / "estimates.json"
 OWN_SOURCE = SITE / "code" / "sources" / "contractor-reyes-2026-09.json"
 BASSNER_PRECISION = SITE / "code" / "audit" / "bassner_gain_precision.csv"
 ASIRVATHAM_SOURCE = SITE / "code" / "sources" / "asirvatham-2026-08.json"
-ADDITIONS_SOURCE = SITE / "code" / "sources" / "additions-2026-12.json"
+ADDITIONS_SOURCES = [
+    SITE / "code" / "sources" / "additions-2026-12.json",
+    SITE / "code" / "sources" / "additions-2026-12-31.json",
+]
 PREREGISTRATION_SOURCE = SITE / "code" / "sources" / "preregistration.json"
+AI_USE_SOURCE = SITE / "code" / "sources" / "ai-use.json"
 
 # ── helpers ────────────────────────────────────────────────────────────────
 
@@ -375,8 +379,8 @@ PAPER_META = {
     "Kumar et al. (2023)": dict(
         authors_full="Harsh Kumar, David M. Rothschild, Daniel G. Goldstein, Jake M. Hofman",
         venue="Working paper",
-        country="USA",
-        country_emoji="🇺🇸",
+        country="Not stated",  # [2026-12-31] Amazon Mechanical Turk (p. 4); the paper names no country
+        country_emoji="",
         population_category="Adults general",
         lab_vs_field="Online",
         incentives="Monetary fixed",
@@ -414,8 +418,8 @@ PAPER_META = {
     "Lira et al. (2025)": dict(
         authors_full="Benjamin Lira, Joshua D. Greene, Hunter Gehlbach, Angela L. Duckworth",
         venue="Working paper",
-        country="USA",
-        country_emoji="🇺🇸",
+        country="Not stated",  # [2026-12-31] the three experiments used Prolific (p. 8); the paper names no country for them
+        country_emoji="",
         population_category="Adults general",
         lab_vs_field="Online",
         incentives="Monetary fixed",
@@ -518,8 +522,8 @@ PAPER_META = {
     "Shen and Tamkin (2026)": dict(
         authors_full="Judy Hanwen Shen, Alex Tamkin",
         venue="Working paper",
-        country="USA",
-        country_emoji="🇺🇸",
+        country="Not stated",  # [2026-12-31] a crowd-worker platform; the paper names no country
+        country_emoji="",
         population_category="Adults general",
         lab_vs_field="Online",
         incentives="Monetary fixed",
@@ -589,7 +593,7 @@ PAPER_META = {
         lab_vs_field='Field',
         incentives="Participation rewards (their implementation verified by the First Affiliated Hospital's Science and Technology Department); not tied to test performance. No performance-based incentive described.",
         learning_domain_primary='Medicine',
-        summary='A single-center RCT with 110 third-year medical undergraduates at Jinan University (China) finds that a one-week orthopedics review using ChatGPT-4 raised unassisted exam scores by about 0.4 SD relative to ordinary internet/forum self-study, with significant spillovers to two of five end-of-semester final exams.',
+        summary='A single-center RCT with 110 third-year medical undergraduates at Jinan University (China) finds that a one-week orthopedics review using ChatGPT-4 raised exam scores by about 0.4 SD relative to ordinary internet/forum self-study, with significant spillovers to two of five end-of-semester final exams.',
         image_keywords='orthopedics medical education, medical students studying, X-ray bones skeleton, ChatGPT on laptop, China university',
         pdf_filename='Gan et al (2024) - ChatGPT in Orthopedic Education.pdf',
     ),
@@ -602,7 +606,7 @@ PAPER_META = {
         lab_vs_field='Lab',
         incentives='None stated',
         learning_domain_primary='Engineering',
-        summary='An online three-arm RCT with 95 undergraduates testing whether a five-step prompting framework changes what students learn from a course-grounded (RAG) generative-AI assistant. Guided AI use raised unassisted post-test scores (d~0.86), mainly through open-ended reasoning items, while free-form AI use produced a small estimated difference from slide-only review.',
+        summary='An online three-arm RCT with 95 undergraduates testing whether a five-step prompting framework changes what students learn from a course-grounded (RAG) generative-AI assistant. Guided AI use raised post-test scores (d~0.86), mainly through open-ended reasoning items, while free-form AI use produced a small estimated difference from slide-only review.',
         image_keywords='construction engineering education, generative AI assistant, chatbot tutoring, undergraduate students, online learning, laptop study',
         pdf_filename='Hou et al (2026) - Instructional Guidance in GenAI-Assisted Learning.pdf',
     ),
@@ -639,7 +643,7 @@ PAPER_META = {
         country_emoji='🇸🇱',
         population_category='Middle school',
         lab_vs_field='Field',
-        incentives='None for students (the endline math assessment was itself the outcome and was taken unassisted)',
+        incentives='None for students (the endline math assessment was itself the outcome)',
         learning_domain_primary='Math',
         summary="A preregistered cluster RCT in 48 junior-secondary math classrooms in Port Loko District, Sierra Leone: teachers wove Gemini's Guided Learning feature into half of their weekly lessons (~12h over eight weeks) while a control arm kept standard instruction. Endline IRT math scores rose 0.258 SD (ITT), and 0.380 SD for students who completed the requested 12 hours.",
         image_keywords='Sierra Leone junior secondary classroom, students sharing tablets, mathematics lesson, West Africa education, Gemini AI',
@@ -778,7 +782,7 @@ PAPER_CORRECTIONS = {
     "franco_etal_2026": dict(
         pdf_url="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6425840",
         n_total=572,  # analyzed across all three arms, out of 604 randomized
-        quality_flags="Exam-score SD not verified; raw exam-point coefficients are retained in estimate notes, with no SD conversion.",
+        quality_flags="The paper prints no exam-score SD. The atlas computes it from the confidence bars of Figure 3.",
     ),
     # [RA-2026-07 W. Erda] Card showed only the Iris arm's tool; the study
     # also has an unrestricted-ChatGPT arm.
@@ -851,6 +855,9 @@ PAPER_CORRECTIONS = {
         title="Math Education With Large Language Models: Peril or Promise?",
         pdf_filename="Kumar et al (2025) - AIED - Math Education with Large Language Models.pdf",
         incentives="None (flat $3.30 MTurk pay)",
+        setting_detail="Online (Amazon Mechanical Turk), adults, SAT-style math; the paper does not state the country of the participants",
+        avg_effect=0.192,
+        quality_flags="Effects computed from the accuracies and error bars of Figure 3; SD of a right or wrong answer",
         # [2026-12] All six conditions (Section 3.2). Each estimate compares
         # two of them, about 400 participants.
         n_total=1202,
@@ -859,6 +866,8 @@ PAPER_CORRECTIONS = {
         venue="Scientific Reports",
         lab_vs_field="Field",
         incentives="Participation credit (not graded)",
+        avg_effect=0.63,
+        quality_flags="active control; SE computed from the printed RMSE",
     ),
     "kim_etal_2025": dict(
         # [RA-2026-07 r2] Exact paper title (card had dropped "and Engagement").
@@ -872,6 +881,8 @@ PAPER_CORRECTIONS = {
     ),
     "learnlm_team_2025": dict(
         learning_domain_primary="Math",
+        avg_effect=0.158,
+        quality_flags="Effects computed from shares of correct answers; SD of a right or wrong answer",
         authors_full="LearnLM Team (Google & Eedi)",
     ),
     "lehmann_etal_2024": dict(
@@ -897,6 +908,7 @@ PAPER_CORRECTIONS = {
         # [RA-2026-07 r2] The writing tests were performance-incentivized
         # ("a 7-minute incentivized test of writing skill", Methods p.9).
         incentives="Prolific pay; performance-incentivized writing tests",
+        setting_detail="Online (Prolific), adults; the paper does not state the country of the participants in the experiments",
         # [RA-2026-07] Non-overlapping samples (the old 1,294 was only the
         # Study 2 follow-up subsample). [2026-12] The three experiments:
         # 2,238 + 2,997 + 2,003. Study 1 is a survey of 2,637 adults without an
@@ -908,6 +920,12 @@ PAPER_CORRECTIONS = {
         authors_full="Allen Nie, Yash Chandak, Miroslav Suzara, Ali Malik, Juliette Woodrow, Matt Peng, Mehran Sahami, Emma Brunskill, Chris Piech",
         title="The GPT Surprise: Offering Large Language Model Chat in a Massive Coding Class Reduced Engagement but Increased Adopters' Exam Performances",
         pdf_filename="Nie et al (2025) - ACM LaS - GPT Surprise Coding Class.pdf",
+        avg_effect=0.034,
+        quality_flags="More than half of the exam scores are imputed",
+    ),
+    "ba_etal_2024": dict(
+        avg_effect=0.297,
+        quality_flags="Theory exam: scores near the maximum, d computed from means and SDs. Clinical ratings: SD of a yes-or-no rating",
     ),
     "vanzo_etal_2024": dict(
         year=2025,
@@ -961,6 +979,7 @@ PAPER_CORRECTIONS = {
     ),
     "shen_and_tamkin_2026": dict(
         incentives="None (flat $150)",
+        setting_detail="Online, Python developers from a crowd-worker platform (at least 1 year of experience, no prior use of Trio); the paper does not state their country",
         # [RA-2026-07] Sample is freelance/professional software developers
         # (Sec 5.2.1), not general adults.
         population_category="Professional",
@@ -1063,7 +1082,7 @@ PAPER_SUMMARIES = {
     "franco_etal_2026": {
         "setup": "Pre-registered lab RCT at the University of Nottingham (CedEX lab, December 2024) with 572 analyzed students (604 randomized) from all fields of study. Students studied Esperanto for 15 minutes, then worked practice questions for about 20 minutes under one of three arms: browsing-only control (Google allowed, AI sites blocked), AI-assisted (logged-in premium ChatGPT), or AI-guided (ChatGPT plus brief written guidance on learning-oriented use). All students then took an unaided 15-question exam. Incentives: GBP 5 show-up, GBP 7 for at least 20 correct practice questions, GBP 1 per correct exam answer.",
         "empirical_strategy": "Pre-registered OLS of exam score on treatment indicators with baseline covariates (age, degree level, field of study, prior AI use, paid AI subscription); pre-registered heterogeneity by gender and high-GPA status and binary top-score (>10) and low-score (<5) outcomes. Exploratory prompt analysis links a copy-paste index (share of prompts containing verbatim practice-question text) to study behavior and exam scores.",
-        "key_results": "No statistically significant average effect on exam scores in either AI arm (about 8 of 15 correct in all arms). Adjusted effects are +0.078 exam points (SE 0.192) for AI-assisted access and -0.234 points (SE 0.189) for AI-guided access, on a 0-15 scale (Table 2). No verified exam-score SD is available for standardization. AI arms attempted 4.2-5.8 fewer practice questions (12-17 percent less) at a higher per-question success rate. Suggestive heterogeneity: high-GPA women gain under guided access while low-GPA students face a higher bottom-tail risk. The heaviest copy-pasters score 16 percent below the control mean; high-GPA women copy-paste least.",
+        "key_results": "No statistically significant average effect on exam scores in either AI arm (about 8 of 15 correct in all arms). Adjusted effects are +0.078 exam points (SE 0.192) for AI-assisted access and -0.234 points (SE 0.189) for AI-guided access, on a 0-15 scale (Table 2). In SD units, the effects are +0.04 and -0.12. The paper prints no exam-score SD, so the atlas computes it from the confidence bars of Figure 3. AI arms attempted 4.2-5.8 fewer practice questions (12-17 percent less) at a higher per-question success rate. Suggestive heterogeneity: high-GPA women gain under guided access while low-GPA students face a higher bottom-tail risk. The heaviest copy-pasters score 16 percent below the control mean; high-GPA women copy-paste least.",
     },
     "contractor_reyes_2026": {
         "setup": "In-person computer-lab RCT with 211 Middlebury College undergraduates across two sessions one week apart. Students were randomized to AI-allowed (logged-in ChatGPT GPT-4o) or AI-forbidden conditions during a 35-minute learning phase on one of three unfamiliar topics (blockchain, carbon capture, CRISPR), then wrote an analytical essay. Incentives: $50 for completing both sessions plus lottery tickets ($100 each, 30 drawn) tied to test correctness and essay quality.",
@@ -1128,7 +1147,7 @@ PAPER_SUMMARIES = {
     "kumar_etal_2023": {
         "setup": "Pre-registered online experiment with 1,202 MTurk adults on SAT-style math. 2x3 between-subjects design: order (Try First vs See Answer First) crossed with explanation type (Answer only / Stock GPT-4 / Customized GPT-4 with hidden tutor pre-prompt encoding problem-solving strategies). Practice phase on 2 of 4 SAT question types, then a 1-minute Snake distractor, then a test phase on the same question types but with altered numbers, no assistance. Flat $3.30 payment.",
         "empirical_strategy": "Mixed-effects logistic regression of per-question test response, with main effects and interaction of order x explanation type, random effects for participants, fixed effects for question type. Pre-planned contrasts compare cells via z-tests. Free-text strategy descriptions coded via manual labels then GPT-4 few-shot classification.",
-        "key_results": "LLM explanations boosted test accuracy. Largest gains in Try First: ~50% correct in Answer only vs >67% in Stock LLM (z=-3.46, p<0.001) and Customized LLM (z=-4.20, p<0.001). In See Answer First, only Customized LLM beat Answer only marginally. Participants’ strategy reports suggest that adopting strategies shown by the LLM contributed to the gains. LLM-condition participants reported lower perceived difficulty and >85% felt they learned something.",
+        "key_results": "LLM explanations boosted test accuracy. Largest gains in Try First: 53% correct in Answer only vs 66% in Stock LLM (z=-3.46, p<0.001) and 69% in Customized LLM (z=-4.20, p<0.001), read from Figure 3. In See Answer First: 51% in Answer only vs 54% in Stock LLM (z=-0.68, p=0.25) and 57% in Customized LLM (z=-1.67, p=0.05). Participants’ strategy reports suggest that adopting strategies shown by the LLM contributed to the gains. LLM-condition participants reported lower perceived difficulty and >85% felt they learned something.",
     },
     "learnlm_team_2025": {
         "setup": "Exploratory RCT (May-June 2025, 7 weeks) on the Eedi math platform with N=165 UK Year 9-10 students across 5 secondary schools. The intervention integrated LearnLM (Gemini 2.0 Flash fine-tuned for pedagogy) into chat-based tutoring. 17 expert human tutors supervised LearnLM, approving, editing, or rewriting each drafted message before it reached students. Triggered when a student missed the first question in a study unit. Conditions: static pre-written hints, human tutor alone, or LearnLM (human-supervised).",
@@ -1144,14 +1163,14 @@ PAPER_SUMMARIES = {
         # [RA-2026-07] Renumbered to the 2026 arXiv v4: Study 1 is a
         # descriptive Gallup survey (not a Prolific experiment); the editors/
         # Google experiment is Study 3 and the example-only experiment Study 4.
-        "setup": "A descriptive Gallup survey (Study 1, N=2,637 young adults) followed by three pre-registered Prolific experiments with US adults examining whether practicing cover-letter writing with a custom GPT-based AI tool helps or hinders writing skill. Experiment participants completed a baseline pretest, a lesson on five writing principles, random assignment to practice conditions, then a no-AI test (and 1-day follow-up in Studies 2 and 4). Study 2 (N=2,238) compared practice-with-AI vs practice-without-AI; Study 3 (N=2,997) added expert-editor feedback and Google Search arms; Study 4 (N=2,003) added an example-only condition.",
+        "setup": "A descriptive Gallup survey of young adults in the US (Study 1, N=2,637), followed by three pre-registered experiments with adults on Prolific, examining whether practicing cover-letter writing with a custom GPT-based AI tool helps or hinders writing skill. Experiment participants completed a baseline pretest, a lesson on five writing principles, random assignment to practice conditions, then a no-AI test (and 1-day follow-up in Studies 2 and 4). Study 2 (N=2,238) compared practice-with-AI vs practice-without-AI; Study 3 (N=2,997) added expert-editor feedback and Google Search arms; Study 4 (N=2,003) added an example-only condition.",
         "empirical_strategy": "RCT with random assignment. Writing quality scored by GPT-4o averaging five-principle ratings (alpha=.81), validated against human RA ratings (r=.70). Effects reported as Cohen's d; BH-corrected heterogeneity by demographics and baseline skill.",
         "key_results": "Forecasters expected AI to hinder learning (65% vs 35%); the opposite held. Study 2: AI-practice beat no-AI practice on the test phase (d=0.38) and at 1-day follow-up (d=0.41) despite less effort. Study 3: AI-practice beat editor feedback (d=0.20) and Google (d=0.46). Study 4: viewing an AI-generated example improved skill as much as practicing with AI (d=0.37 vs no-AI practice). This pattern is consistent with learning from examples.",
     },
     "nie_etal_2025": {
         "setup": "Stanford's free online Code-in-Place 2023 intro Python course. From 8,762 enrollees, 5,831 were active after week 1 and randomized 60/40 (3,581 treated / 2,250 control) across 146 countries. At the start of week 4, treated students received an email and a sidebar button granting access to a custom GPT-4 chat interface with system prompts designed to prevent direct solution-giving. Outcomes: optional 4-hour midterm exam in week 6, weekly homework, section attendance. Only 14.2% of treated actually used the GPT-4 interface.",
         "empirical_strategy": "Two estimands: (1) Advertisement Effect / ITT via difference-in-means; (2) LATE for adopters with treatment as instrument for GPT-4 usage. Missing exam scores handled via MCAR (ignore) or MAR (Ridge regression imputation with 2-fold cross-fitting). Bonferroni-corrected p-values; BCa bootstrap CIs.",
-        "key_results": "Advertisement reduced exam participation by 4.3 pp (44.1% vs 48.5%, p=.020) with parallel declines in week-6 homework and attendance. Effect reverses for low-HDI countries (+14.8 pp participation). LATE for adopters with imputation: +6.86 pp exam score (90% CI [0.30, 14.13], ES=0.40). Adopters skew older, male, higher prior section attendance, and from lower-HDI countries.",
+        "key_results": "Advertisement reduced exam participation by 4.3 pp (44.1% vs 48.5%, p=.020) with parallel declines in week-6 homework and attendance. Effect reverses for low-HDI countries (+14.8 pp participation). Among all students, access raised exam scores by 0.67 points with missing scores imputed (90% CI [-0.37, 1.72]), or 0.03 SD. LATE for adopters with imputation: +6.86 pp exam score (90% CI [0.30, 14.13], ES=0.40). Adopters skew older, male, higher prior section attendance, and from lower-HDI countries.",
     },
     "vanzo_etal_2024": {
         "setup": "RCT at Istituto Pindemonte, a technical institute in Verona (Italy). Four English-as-L2 classes taught by the same teacher: two 3rd-year (n=39) and two 5th-year (n=37); N=76 total. 3rd-year homework was objective grammar exercises; 5th-year was open-ended essay/literature questions. Treatment replaced standard homework with interactive GPT-4 (gpt-4-0125-preview) sessions via a custom web platform; control submitted standard homework on the same platform. 6-8 week intervention. No incentives (voluntary).",
@@ -1191,8 +1210,8 @@ PAPER_SUMMARIES = {
         "key_results": "AI assistance reduced quiz scores by 4.15 points on the 27-point quiz (Cohen's d=0.738, p=0.010). No significant difference in task completion time; all 26 AI participants finished both tasks while 4 of 26 controls did not. Control outperformed treatment across all experience strata. Three of six AI-interaction patterns (involving cognitive engagement) preserved learning; full-delegation patterns showed productivity gains but worst learning.",
     },    "ba_etal_2024": {
         "setup": "In 2023, 77 medical interns (42 male, 35 female) in Sun Yat-sen University's five-year MBBS program completed a two-week pediatric internship rotation at the First Affiliated Hospital in Guangzhou, China. They were randomly allocated across four rotation groups into a ChatGPT-assisted arm (39) or a standard bedside-teaching arm (38). The ChatGPT-assisted arm used ChatGPT version 4.0, configured to the rotation's objectives, to interactively explore dynamically generated pediatric case vignettes (history-taking, physical exams, differential diagnosis, treatment), with educators reviewing student work and giving feedback. Both arms saw identical cases (e.g., Kawasaki disease, congenital heart disease, nephrotic syndrome), the same instructors, teaching materials (9th-ed. 'Pediatrics' textbook), and course intensity. Assessments were embedded in the rotation and no monetary incentives were reported.",
-        "empirical_strategy": "Interns were randomized via a computer-generated list stratified by baseline clinical examination scores, with blinded Mini-CEX assessors; groups were balanced on gender, age, and baseline scores (p>0.05). The primary knowledge contrast is a between-group comparison of post-rotation closed-book theoretical exam scores using an independent-samples t-test (analyzed in R 4.2.2 and SPSS 26). For the atlas, Cohen's d and its standard error were back-calculated from the reported group means and SDs (d=-0.067, SE=0.228); the source meta-analysis reports Hedges g=-0.07, 95% CI [-0.51, 0.38].",
-        "key_results": 'Theoretical exam scores were statistically indistinguishable and near ceiling: ChatGPT 92.21±2.37 vs traditional 92.38±2.68 out of 100 (t=0.295, p=0.768; d=-0.067). Mini-CEX clinical-skills ratings favored the ChatGPT group on clinical judgment (p=0.032), doctor-patient communication (p=0.02), professionalism (p=0.022), and overall competence (p=0.006), but these are reported as categorical case counts/percentages rather than means, so they are not SMD-extractable. Trainee satisfaction with the ChatGPT method was uniformly high, with no reported dissatisfaction.',
+        "empirical_strategy": "Interns were randomized via a computer-generated list stratified by baseline clinical examination scores, with blinded Mini-CEX assessors; groups were balanced on gender, age, and baseline scores (p>0.05). The primary knowledge contrast is a between-group comparison of post-rotation closed-book theoretical exam scores using an independent-samples t-test (analyzed in R 4.2.2 and SPSS 26). For the atlas, Cohen's d and its standard error were back-calculated from the reported group means and SDs (d=-0.067, SE=0.228); the source meta-analysis reports Hedges g=-0.07, 95% CI [-0.51, 0.38]. For the Mini-CEX, the atlas divides the difference in the share of interns who exceeded expectations by the SD of that yes-or-no rating in the traditional group.",
+        "key_results": 'Theoretical exam scores were statistically indistinguishable and near ceiling: ChatGPT 92.21±2.37 vs traditional 92.38±2.68 out of 100 (t=0.295, p=0.768; d=-0.067). Mini-CEX clinical-skills ratings favored the ChatGPT group on clinical judgment (p=0.032), doctor-patient communication (p=0.02), professionalism (p=0.022), and overall competence (p=0.006). Overall, 28 of 39 interns in the ChatGPT group and 15 of 38 in the traditional group exceeded expectations. Trainee satisfaction with the ChatGPT method was uniformly high, with no reported dissatisfaction.',
     },
     "bassner_etal_2026": {
         "setup": "A three-arm randomized controlled trial run in an introductory programming (CS1) course for management/technical students at the Technical University of Munich, Germany. During regular 90-minute on-site tutorial sessions (35 sessions led by 19 tutors), students attempted a challenging Java concurrency exercise ('Divide and Conquer', implementing a parallel sum with threading primitives); 452 initially participated and 275 remained after eight sequential data-quality filters. Each student was assigned to one of three conditions: Iris, a scaffolded LLM tutor that gives calibrated hints but withholds full solutions; unrestricted ChatGPT that supplies complete solutions on demand (both built on OpenAI GPT-4.0); or a no-AI control using lecture slides and web resources with AI tools prohibited and monitored. Students earned course bonus points simply for participating seriously, independent of their survey answers or exercise score. Pre/post knowledge tests and a post code-comprehension task measured learning, while the Artemis platform auto-graded exercise performance.",
@@ -1230,7 +1249,7 @@ PAPER_SUMMARIES = {
         "key_results": 'The ChatGPT group scored significantly higher on the unannounced exam: mean 7.54 (SD 1.18, n=39) versus 6.94 (SD 1.12, n=31), a 0.60-point gap on the 0-10 scale (Mann-Whitney p=.045). Grades ranged from 5 to 10 with no low-range scores; the ChatGPT group dominated the 8-10 band while the literature group did better in the 5-7 band. In the mixed-methods qualitative component, thematic analysis of free-text questionnaires from 31 of 39 ChatGPT students surfaced perceived benefits (human-like interface, immediate responses, broad knowledge base), limitations (need to rephrase prompts, generic content, false or hallucinated citations, no images or videos), and future prospects in education, clinical practice, continuing education, and research.',
     },
     "learnlm_team_2026": {
-        "setup": "The LearnLM Team (Google DeepMind and Fab AI) ran a preregistered two-arm cluster randomized controlled trial (AEARCTR-0016651) across 12 government-supported junior secondary schools in Port Loko District, Sierra Leone, from 6 October to 5 December 2025. The trial enrolled 1,763 grade 7 and 8 students (aged 13 or older) in 48 mathematics classrooms. In treatment classrooms, teachers integrated Gemini's Guided Learning feature into two of four weekly math periods (90 minutes per week, a requested ~12 hours over eight weeks), with students working in pairs at a 2:1 student-to-device ratio; control classrooms continued standard instruction with no AI. Both arms received identical 5-6 hour teacher training via a cascade model. Students received no incentives; the endline math assessment, developed and scored blind to assignment by Oxford MeasurEd, was itself the outcome and was taken unassisted.",
+        "setup": "The LearnLM Team (Google DeepMind and Fab AI) ran a preregistered two-arm cluster randomized controlled trial (AEARCTR-0016651) across 12 government-supported junior secondary schools in Port Loko District, Sierra Leone, from 6 October to 5 December 2025. The trial enrolled 1,763 grade 7 and 8 students (aged 13 or older) in 48 mathematics classrooms. In treatment classrooms, teachers integrated Gemini's Guided Learning feature into two of four weekly math periods (90 minutes per week, a requested ~12 hours over eight weeks), with students working in pairs at a 2:1 student-to-device ratio; control classrooms continued standard instruction with no AI. Both arms received identical 5-6 hour teacher training via a cascade model. Students received no incentives; the endline math assessment, developed and scored blind to assignment by Oxford MeasurEd, was itself the outcome.",
         "empirical_strategy": 'Randomization was at the classroom level within school-by-grade blocks (48 classrooms as clusters), with block fixed effects and standard errors clustered at the classroom level (48 clusters). The headline intent-to-treat estimate is an ANCOVA regression of the IRT-scaled endline math score on treatment assignment, controlling for baseline math and reading scores (Table C.4, col 2), on the balanced panel of students present at both waves (N=1,423). Treatment-on-the-treated effects use 2SLS, instrumenting completion of the requested 12 hours (and, separately, total dosage hours) with random assignment (Tables C.6-C.7). Field monitors logged implementation fidelity and spillover; documented spillover was negligible and would only attenuate the estimates.',
         "key_results": 'Guided Learning raised endline math scores by 0.258 SD (ITT; 95% CI [0.027, 0.488], p=0.029), which the authors benchmark at roughly 1.2-1.7 years of additional learning in low- and middle-income countries. Among students who completed the requested 12 hours, the treatment-on-the-treated effect was 0.380 SD (95% CI [0.040, 0.719], p=0.029), with a per-hour dosage effect of 0.016 SD. Uptake was unexpectedly high: 69.0% of the 871 students in treatment classrooms reached the 12-hour threshold, and treatment classrooms averaged about 15 hours. Effects were larger for students with higher baseline math skills (+0.195 SD per baseline SD, p=0.002).',
     },
@@ -1488,27 +1507,45 @@ ESTIMATE_OVERRIDES = {
     # (91) vs tutoring (74), then each tutoring SESSION to human tutor vs
     # supervised LearnLM within the 74 -- so the old 74/91/165 student counts
     # were not this contrast's analyzed sample.
+    # [2026-12-31] Shares of correct answers in SD units: the effect and its
+    # interval divided by sqrt(p(1-p)), with p the share of the comparison arm.
+    # The same rule holds for the 2026 trial on this platform.
     "learnlm_team_2025__est29": {
-        "ci_lower": None, "ci_upper": None,
+        "effect_size_sd": 0.2036, "se": 0.0555, "ci_lower": 0.0927, "ci_upper": 0.3104,
+        "study_label": "LearnLM Team, knowledge transfer (LearnLM vs static hint)",
+        "quality_flags": "SD of a right or wrong answer at the hint-group share, sqrt(0.562 x 0.438) = 0.496",
         "notes": "Key learning outcome: transfer to new topic. ATE +10.1pp, 95% "
                  "CI [+4.6, +15.4] (Table F.6; pp units). OR=1.6 [1.2, 2.0]. "
-                 "P(LearnLM>hint)>99.9%. Ns are session-level analyzed samples "
+                 "P(LearnLM>hint)>99.9%. The atlas divides the effect and its "
+                 "interval by 0.496, the SD of a right or wrong answer at the "
+                 "hint-group share of 56.2%. Ns are session-level analyzed samples "
                  "(Table F.4: LearnLM 328, static hints 2,385) from the "
                  "two-level design (91 students static hints vs 74 tutoring; "
                  "sessions randomized within the 74).",
     },
     "learnlm_team_2025__est30": {
-        "ci_lower": None, "ci_upper": None,
+        "effect_size_sd": 0.5823, "se": 0.0311, "ci_lower": 0.5171, "ci_upper": 0.6391,
+        "study_label": "LearnLM Team, second attempt at the same question (LearnLM vs static hint)",
+        "is_subgroup": True, "subgroup": "Outcome: Second attempt at the same question",
+        "quality_flags": "SD of a right or wrong answer at the hint-group share, sqrt(0.654 x 0.346) = 0.476",
         "notes": "Bayesian logistic regression. ATE +27.7pp, 95% CI [+24.6, "
-                 "+30.4] (pp units). OR=7.4 [5.1, 11.0]. Human tutor supervised "
+                 "+30.4] (pp units). OR=7.4 [5.1, 11.0]. The atlas divides the "
+                 "effect and its interval by 0.476, the SD of a right or wrong "
+                 "answer at the hint-group share of 65.4%. Students answered the "
+                 "same question again directly after the help, so the row is "
+                 "secondary. Human tutor supervised "
                  "LearnLM messages. Ns are session-level analyzed samples "
                  "(Table F.1: LearnLM 467, static hints 3,301); 165 students "
                  "in the trial overall.",
     },
     "learnlm_team_2025__est31": {
-        "ci_lower": None, "ci_upper": None,
+        "effect_size_sd": 0.1126, "se": 0.0721, "ci_lower": -0.0287, "ci_upper": 0.2539,
+        "study_label": "LearnLM Team, knowledge transfer (LearnLM vs human tutor)",
+        "quality_flags": "active control; SD of a right or wrong answer at the human-tutor share, sqrt(0.607 x 0.393) = 0.488",
         "notes": "ATE +5.5pp over human tutoring on transfer, 95% CI [-1.4, "
                  "+12.4] (pp units). OR=1.3 [0.9, 1.7]. P(LearnLM>human)=93.6%. "
+                 "The atlas divides the effect and its interval by 0.488, the SD "
+                 "of a right or wrong answer at the human-tutor share of 60.7%. "
                  "Both arms within the 74 tutoring students (session-level "
                  "randomization); Ns are analyzed sessions (Table F.4: LearnLM "
                  "328, human tutor 376).",
@@ -1542,11 +1579,39 @@ ESTIMATE_OVERRIDES = {
                  "-4.4pp exam participation (SE 1.34, 95% CI [-7.10, -1.82], "
                  "Fig. 3b; pp units). Bonferroni-corrected p=0.020.",
     },
+    # [2026-12-31] The effect of access on all students is the main row of the
+    # study. The effect for the adopters is the treatment-on-the-treated version.
     "nie_etal_2025__est42": {
         "ci_lower": None, "ci_upper": None,
+        "is_subgroup": True, "subgroup": "Spec: LATE for adopters, missing scores imputed",
         "notes": "LATE for adopters (14.2% compliance), imputing for missingness. "
                  "ES=0.40; raw LATE +6.86pp, 90% BCa CI [0.30, 14.13] (Table 2; "
-                 "pp units). Preferred estimate. Not significant after Bonferroni.",
+                 "pp units). Not significant after Bonferroni.",
+    },
+
+    # [2026-12-31] Kumar: Figure 3 (p. 4) shows the accuracy of each condition
+    # with error bars of one SE. The coordinates come from the vector graphics.
+    "kumar_etal_2023__est27": {
+        "effect_size_sd": 0.3238, "se": 0.0790, "ci_lower": 0.1691, "ci_upper": 0.4786,
+        "study_label": "Kumar et al., Try First, customized explanation",
+        "quality_flags": "Read from a figure; SD of a right or wrong answer at the control share, 0.499",
+        "notes": "Test accuracy 69.0% (SE 2.7) vs 52.8% (SE 2.9), read from Figure 3 "
+                 "(p. 4). z=-4.20 (p. 5). The atlas divides the difference of 16.2pp "
+                 "and its SE of 3.9pp by 0.499, the SD of a right or wrong answer at "
+                 "the control share. 2 test questions per participant. The "
+                 "participants were MTurk workers. n_total=400 is this two-condition contrast; "
+                 "the study randomized 1,202 participants across six conditions.",
+    },
+    "kumar_etal_2023__est28": {
+        "effect_size_sd": 0.2600, "se": 0.0781, "ci_lower": 0.1070, "ci_upper": 0.4130,
+        "study_label": "Kumar et al., Try First, stock explanation",
+        "quality_flags": "Read from a figure; SD of a right or wrong answer at the control share, 0.499",
+        "notes": "Test accuracy 65.8% (SE 2.6) vs 52.8% (SE 2.9), read from Figure 3 "
+                 "(p. 4). z=-3.46 (p. 5). The atlas divides the difference of 13.0pp "
+                 "and its SE of 3.9pp by 0.499, the SD of a right or wrong answer at "
+                 "the control share. 2 test questions per participant. The "
+                 "participants were MTurk workers. n_total=400 is this two-condition contrast; "
+                 "the study randomized 1,202 participants across six conditions.",
     },
 
     # [RA-2026-07] Shen & Tamkin: exact back-calculated SE/CI; quiz is 14
@@ -1619,9 +1684,24 @@ ESTIMATE_OVERRIDES = {
 
     # ── [RA-2026-07 r2] Round-2 adversarial re-check findings ──────────────
     # Kestin: 0.73-1.3 is a RANGE of quantile-regression estimates, not a CI.
+    # [2026-12-31] The supplement prints the coefficient 0.63 and the RMSE 0.86
+    # of a regression with standardized scores (Table S1), and no SE.
+    "kestin_etal_2025__est21": {
+        "se": 0.0973, "ci_lower": 0.4394, "ci_upper": 0.8206,
+        "quality_flags": "active control; SE computed from the printed RMSE",
+        "notes": "Crossover design. OLS effect size 0.63 SD is underestimate due to "
+                 "ceiling effect; quantile regression gives 0.73-1.3 SD. AI group "
+                 "median time 49 min vs 60 min in-class. Mann-Whitney z=-5.6. The "
+                 "paper prints no SE. The atlas computes it from the RMSE of the "
+                 "standardized regression (0.86; supplement, Table S1) and the 142 "
+                 "and 174 test scores: 0.86 x sqrt(1/142 + 1/174) = 0.097. This SE "
+                 "does not account for the two scores of the same student or for "
+                 "the groups in class.",
+    },
     "kestin_etal_2025__est22": {
         "ci_lower": None, "ci_upper": None,
-        "notes": "Preferred estimate: quantile-regression effect-size RANGE "
+        "is_subgroup": True, "subgroup": "Spec: Quantile regression (printed range 0.73 to 1.3)",
+        "notes": "Quantile-regression effect-size RANGE "
                  "0.73-1.3 SD (not a confidence interval; the paper reports no "
                  "SE/CI for it). Midpoint ~1.0 shown as the point value. Avoids "
                  "ceiling effect in the post-test.",
@@ -1663,6 +1743,60 @@ ESTIMATE_OVERRIDES.setdefault("learnlm_team_2026__est77", {}).update({
 ESTIMATE_OVERRIDES["lehmann_etal_2024__est33"]["outcome"] = "Post-test score (Python programming, 20 coding questions)"
 ESTIMATE_OVERRIDES["lehmann_etal_2024__est36"]["outcome"] = "Post-test score (Python programming, 20 coding questions)"
 ESTIMATE_OVERRIDES["lehmann_etal_2024__est35"]["se"] = None
+
+# [2026-12-31] Word changes in rows whose text comes from the workbook. The
+# papers do not say that these tests were taken without AI. Each old passage
+# must occur exactly once, so a change in the workbook stops the build.
+_NO_RULE = "The paper does not say if students could use AI"
+TEXT_CORRECTIONS = {
+    "gan_etal_2024__est70": {
+        "outcome": [(" (unassisted post-test)", "")],
+        "notes": [("Unassisted post-test by design (formal examination separate from the learning-phase exercises), though the paper never states the exam was proctored/closed-book or that AI was barred during testing.",
+                   "The examination was separate from the exercises of the learning phase. The paper does not say that it was proctored or closed-book, or that AI was barred.")],
+    },
+    "hou_etal_2026__est72": {
+        "outcome": [("Unassisted post-test total score", "Post-test total score")],
+        "notes": [("AI used only during the review phase; the post-test itself is unassisted.", f"AI was part of the review phase. {_NO_RULE} in the post-test.")],
+    },
+    "hou_etal_2026__est73": {
+        "outcome": [("Unassisted post-test total score", "Post-test total score")],
+        "notes": [("AI used only during the review phase; the post-test itself is unassisted.", f"AI was part of the review phase. {_NO_RULE} in the post-test.")],
+    },
+    "huang_etal_2025__est74": {
+        "outcome": [("taken unassisted within 15 min", "taken within 15 min")],
+        "notes": [("No AI during the test (design inference; the paper does not explicitly state ChatGPT was blocked at test).",
+                   "Students took the test in a classroom while the researchers recorded their eye movements. The paper gives no rule on AI.")],
+    },
+    "kavadella_etal_2024__est75": {"outcome": [("Unannounced, blind, unassisted 10-question", "Unannounced, blind 10-question")]},
+    "learnlm_team_2026__est76": {"outcome": [(", unassisted; intent-to-treat", "; intent-to-treat")]},
+    "learnlm_team_2026__est77": {"outcome": [(", unassisted", "")]},
+    "ates_2026__est98": {
+        "outcome": [("(Week 9, no AI access)", "(Week 9)")],
+        "notes": [("Post-test in Week 9 without AI access.", f"Post-test in Week 9. {_NO_RULE}.")],
+    },
+    "ates_2026__est99": {
+        "outcome": [("(Week 9, no AI access)", "(Week 9)")],
+        "notes": [("Post-test in Week 9 without AI access.", f"Post-test in Week 9. {_NO_RULE}.")],
+    },
+    "ates_2026__est100": {
+        "outcome": [("(Week 9, no AI access)", "(Week 9)")],
+        "notes": [("Post-test in Week 9 without AI access.", f"Post-test in Week 9. {_NO_RULE}.")],
+    },
+    "ba_etal_2024__est58": {
+        "notes": [("but are reported categorically (cases/%), not SMD-extractable.", "and are in separate rows.")],
+    },
+}
+
+
+def apply_text_corrections(estimates):
+    by_id = {row["estimate_id"]: row for row in estimates}
+    for estimate_id, fields in TEXT_CORRECTIONS.items():
+        for field, changes in fields.items():
+            for old, new in changes:
+                if by_id[estimate_id][field].count(old) != 1:
+                    raise ValueError(f"{estimate_id}: {field} no longer holds {old[:60]!r} once")
+                by_id[estimate_id][field] = by_id[estimate_id][field].replace(old, new)
+
 
 # Estimates removed from the site entirely (duplicates confirmed in the
 # 2026-07 RA verification pass).
@@ -1871,7 +2005,7 @@ ADDITIONAL_ESTIMATES = [
         "AI-compatible courses post-ChatGPT (male)",
         "AI-incompatible courses (DiD)",
         "Course grade (0-100), male students",
-        domain="Mixed", n=200672, subgroup="Gender: Male",
+        domain="Mixed", n=200672, outcome_with_ai=True, subgroup="Gender: Male",
         notes="Raw DiD effect: +1.374 grade points (0-100 scale), SE 0.470 "
               "(Table 3). Not in SD units."),
     _ce("Hausman et al. (2025), Young students (<26, Year 2)",
@@ -1879,7 +2013,7 @@ ADDITIONAL_ESTIMATES = [
         "AI-compatible courses post-ChatGPT (age<26)",
         "AI-incompatible courses (DiD)",
         "Course grade (0-100), young students",
-        domain="Mixed", n=238466, subgroup="Age: <26",
+        domain="Mixed", n=238466, outcome_with_ai=True, subgroup="Age: <26",
         notes="Raw DiD effect: +2.079 grade points (0-100 scale), SE 0.537 "
               "(Table 3). Not in SD units."),
     _ce("Hausman et al. (2025), Advanced courses (Year 2)",
@@ -1887,14 +2021,14 @@ ADDITIONAL_ESTIMATES = [
         "AI-compatible advanced courses post-ChatGPT",
         "AI-incompatible advanced courses (DiD)",
         "Course grade (0-100), advanced courses",
-        domain="Mixed", n=254662, subgroup="Course level: Advanced",
+        domain="Mixed", n=254662, outcome_with_ai=True, subgroup="Course level: Advanced",
         notes="Raw DiD effect: +1.466 grade points (0-100 scale), SE 0.511 "
               "(Table 3). Not in SD units."),
     _ce("Hausman et al. (2025), STEM courses (Year 2)",
         "hausman_etal_2025", None, None,
         "AI-compatible STEM post-ChatGPT", "AI-incompatible STEM (DiD)",
         "Course grade (0-100), STEM courses",
-        domain="Math", n=119260, subgroup="Domain: STEM",
+        domain="Math", n=119260, outcome_with_ai=True, subgroup="Domain: STEM",
         notes="Raw DiD effect: +1.269 grade points (0-100 scale), SE 0.969, "
               "not significant (Table 3). Not in SD units."),
     _ce("Hausman et al. (2025), Large classes (>25, Year 2)",
@@ -1902,7 +2036,7 @@ ADDITIONAL_ESTIMATES = [
         "AI-compatible large courses post-ChatGPT",
         "AI-incompatible large courses (DiD)",
         "Course grade (0-100), classes >25 students",
-        domain="Mixed", n=435675, subgroup="Class size: Large",
+        domain="Mixed", n=435675, outcome_with_ai=True, subgroup="Class size: Large",
         notes="Raw DiD effect: +1.671 grade points (0-100 scale), SE 0.453 "
               "(Table 3). Not in SD units."),
     _ce("Hausman et al. (2025), Median grade (Year 1)",
@@ -1910,7 +2044,7 @@ ADDITIONAL_ESTIMATES = [
         "AI-compatible courses post-ChatGPT",
         "AI-incompatible courses (DiD)",
         "50th percentile grade (Year 1)",
-        domain="Mixed", n=10076, subgroup="Percentile: 50th",
+        domain="Mixed", n=10076, outcome_with_ai=True, subgroup="Percentile: 50th",
         notes="Raw DiD effect: +1.272 grade points at the median (0-100 scale), "
               "SE 0.612 (Table 4). Not in SD units."),
     _ce("Hausman et al. (2025), AI-incompatible advanced (cohort experience)",
@@ -2111,7 +2245,7 @@ ADDITIONAL_ESTIMATES = [
         "nie_etal_2025", None, None,
         "GPT-4 access", "No GPT-4 access",
         "Week 6 homework completion rate (pp)",
-        domain="Coding", n=5831,
+        domain="Coding", n=5831, outcome_with_ai=True,
         subgroup="Outcome: Homework completion",
         notes="Raw effect: -4.6pp Week-6 homework completion (SE 1.3, 95% CI "
               "[-7.2, -1.9], p=.01; Fig. 3b reports SE 1.34, CI [-7.20, -1.94]). "
@@ -2231,6 +2365,16 @@ OUTCOME_WITH_AI = {
     # Rismanchian: non-proctored placement sessions, where students could use AI
     "rismanchian_etal_2026__est113": True,
     # est112 (proctored sessions) → False
+    # [2026-12-31] The coding of AI in the test (code/sources/ai-use.json) found
+    # these rows: graded work that students did while they could use AI.
+    # Hausman: grades of courses whose assessments students could do with AI
+    # (the subgroup rows sg1 to sg6 carry the same flag in ADDITIONAL_ESTIMATES)
+    **{f"hausman_etal_2025__{row}": True for row in ("est10", "est11", "est12", "est13")},
+    "kim_etal_2025__est23": True,   # practice on the platform with the AI tutor
+    "kim_etal_2025__est24": True,
+    "lehmann_etal_2024__est32": True,   # homework questions, ChatGPT available
+    "lehmann_etal_2024__est35": True,
+    "learnlm_team_2025__est30": True,   # second attempt directly after the AI chat
 }
 
 
@@ -2254,9 +2398,9 @@ COMPARISON_TYPES = {
     "kreijkes_etal_2026__est26": "ai_vs_active",
     "kumar_etal_2023__est27": "ai_vs_active",  # vs answer-only
     "kumar_etal_2023__est28": "ai_vs_active",
-    "learnlm_team_2025__est29": "ai_vs_active",  # vs static hints / human tutor
-    "learnlm_team_2025__est30": "ai_vs_active",
-    "learnlm_team_2025__est31": "ai_vs_active",
+    # [2026-12-31] LearnLM 2025, est29 and est30: ai_vs_bau. The control group
+    # "continued to receive only static hints" (p. 15), the platform's own help.
+    "learnlm_team_2025__est31": "ai_vs_active",  # vs human tutor
     # lehmann_etal_2024
     "lehmann_etal_2024__est34": "ai_design",  # copy-paste vs no-copy-paste; both AI arms
     # lira_etal_2025
@@ -2508,20 +2652,24 @@ def apply_numeric_audit(estimates: list[dict], papers: list[dict], own_source: d
         if row["paper_key"] in domains:
             row["learning_domain"] = domains[row["paper_key"]]
 
-    # Franco Table 2, p.28: raw OLS coefficients on a 0-15 exam scale.
-    # Neither a regression SE nor tail shares identify a score SD.
-    for suffix, raw_effect, raw_se, arm in (
-        ("est85", "+0.078", "0.192", "AI-assisted"),
-        ("est86", "-0.234", "0.189", "AI-guided"),
+    # Franco Table 2, p.28: raw OLS coefficients on a 0-15 exam scale. The
+    # paper prints no score SD. [2026-12-31] Figure 3 (p.33) draws the mean of
+    # each arm with a 95 percent confidence bar, and the PDF stores the bars as
+    # vector lines. Half the bar / t(0.975, n-1) x sqrt(n) gives the arm SDs
+    # 1.88, 1.88 and 1.91 (n = 201, 181 and 190, Table A1, p.41).
+    for suffix, raw_effect, raw_se, arm, sd, effect, se, ci_lower, ci_upper in (
+        ("est85", "+0.078", "0.192", "AI-assisted", "1.88", 0.0415, 0.1022, -0.1588, 0.2418),
+        ("est86", "-0.234", "0.189", "AI-guided", "1.89", -0.1237, 0.0999, -0.3195, 0.0721),
     ):
         by_id[f"franco_etal_2026__{suffix}"].update(
-            effect_size_sd=None, se=None, ci_lower=None, ci_upper=None,
-            included_in_curated_subset=False,
-            quality_flags="No verified exam-score SD; raw coefficient only.",
+            effect_size_sd=effect, se=se, ci_lower=ci_lower, ci_upper=ci_upper,
+            quality_flags="SD computed from the confidence bars of a figure",
             notes=f"{arm} versus browsing-only control. Adjusted OLS effect "
                   f"{raw_effect} exam points, SE {raw_se}, on the 0-15 scale "
-                  "(Table 2, p.28). SD-unit effect, SE and CI are omitted: "
-                  "the previous 1.9-point standardizer was not verified. "
+                  "(Table 2, p.28). The paper prints no score SD. The atlas "
+                  f"divides the effect and its SE by {sd} points, the pooled SD "
+                  "of the two arms, which it computes from the 95% confidence "
+                  "bars of the arm means in Figure 3 (p.33). "
                   "Contrast counts describe the two arms, while the regression "
                   "includes all three arms (572 analyzed, 604 randomized).",
         )
@@ -2557,7 +2705,7 @@ def apply_numeric_audit(estimates: list[dict], papers: list[dict], own_source: d
         if paper["paper_key"] == "contractor_reyes_2026":
             paper.update(own_source["paper_overrides"])
         elif paper["paper_key"] == "franco_etal_2026":
-            paper.update(avg_effect=None, included_in_curated_subset=False)
+            paper.update(avg_effect=-0.041)
         elif paper["paper_key"] == "bassner_etal_2026":
             primary = [r["effect_size_sd"] for r in estimates
                        if r["paper_key"] == paper["paper_key"] and not r["is_subgroup"]
@@ -2607,39 +2755,22 @@ def append_campos(papers, estimates):
 
 
 def register_additions(meta):
-    """Register the December 2026 studies and check their workbook rows.
+    """Register the studies and rows of the source files of additions.
 
-    code/sources/additions-2026-12.json holds each study's metadata, summaries
-    and reviewed estimate values. The workbook holds the estimate rows. A row
-    that moved, or whose outcome or numbers differ from the source file, stops
-    the build.
+    code/sources/additions-2026-12.json holds the 21 studies of December 23,
+    2026. additions-2026-12-31.json holds the four studies of December 31 and,
+    under `added_rows`, new rows of studies that were already in the atlas.
+    Each file holds the metadata, summaries and reviewed estimate values. The
+    workbook holds the estimate rows. A row that moved, or whose outcome or
+    numbers differ from the source file, stops the build.
     """
-    source = json.loads(ADDITIONS_SOURCE.read_text(encoding="utf-8"))
-
     def same(a, b):
         if b is None:
             return pd.isna(a)
         return pd.notna(a) and abs(float(a) - float(b)) <= 1e-9
 
-    for paper in source["papers"]:
-        name, key = paper["paper_name"], paper["paper_key"]
-        if slugify(name) != key or name in PAPER_META:
-            raise ValueError(f"{name}: key mismatch or study registered twice")
-        hosted = paper["paper_metadata"]["pdf_filename"]
-        if bool(hosted) != paper["source"]["hosted"]:
-            raise ValueError(f"{name}: hosted flag disagrees with pdf_filename")
-        if hosted:
-            pdf = SITE / "public" / "pdfs" / hosted
-            if hashlib.sha256(pdf.read_bytes()).hexdigest() != paper["source"]["pdf_sha256"]:
-                raise ValueError(f"{name}: PDF differs from the reviewed source")
-        rows = meta[meta["paper"] == name]
-        if len(rows) != len(paper["estimates"]):
-            raise ValueError(f"{name}: expected {len(paper['estimates'])} workbook rows, found {len(rows)}")
-        PAPER_META[name] = paper["paper_metadata"]
-        PAPER_CORRECTIONS[key] = paper["corrections"]
-        PAPER_SUMMARIES[key] = paper["summary"]
-        DESIGN_CLASS[key] = paper["design_class"]
-        for (idx, row), est in zip(rows.iterrows(), paper["estimates"]):
+    def register_rows(key, rows, estimates):
+        for (idx, row), est in zip(rows.iterrows(), estimates):
             estimate_id = f"{key}__est{idx}"
             if estimate_id != est["estimate_id"] or row["outcome"] != est["outcome"] \
                     or row["outcome_timing"] != est["outcome_timing"]:
@@ -2655,6 +2786,36 @@ def register_additions(meta):
             if est.get("learning_domain"):
                 override["learning_domain"] = est["learning_domain"]
             ESTIMATE_OVERRIDES[estimate_id] = override
+
+    for path in ADDITIONS_SOURCES:
+        source = json.loads(path.read_text(encoding="utf-8"))
+        for paper in source["papers"]:
+            name, key = paper["paper_name"], paper["paper_key"]
+            if slugify(name) != key or name in PAPER_META:
+                raise ValueError(f"{name}: key mismatch or study registered twice")
+            hosted = paper["paper_metadata"]["pdf_filename"]
+            if bool(hosted) != paper["source"]["hosted"]:
+                raise ValueError(f"{name}: hosted flag disagrees with pdf_filename")
+            if hosted:
+                pdf = SITE / "public" / "pdfs" / hosted
+                if hashlib.sha256(pdf.read_bytes()).hexdigest() != paper["source"]["pdf_sha256"]:
+                    raise ValueError(f"{name}: PDF differs from the reviewed source")
+            rows = meta[meta["paper"] == name]
+            if len(rows) != len(paper["estimates"]):
+                raise ValueError(f"{name}: expected {len(paper['estimates'])} workbook rows, found {len(rows)}")
+            PAPER_META[name] = paper["paper_metadata"]
+            PAPER_CORRECTIONS[key] = paper["corrections"]
+            PAPER_SUMMARIES[key] = paper["summary"]
+            DESIGN_CLASS[key] = paper["design_class"]
+            register_rows(key, rows, paper["estimates"])
+        for added in source.get("added_rows", []):
+            name, key = added["paper_name"], added["paper_key"]
+            if slugify(name) != key or name not in PAPER_META:
+                raise ValueError(f"{name}: key mismatch or unknown study")
+            rows = meta[(meta["paper"] == name) & (meta.index >= source["first_workbook_row"])]
+            if len(rows) != len(added["estimates"]):
+                raise ValueError(f"{name}: expected {len(added['estimates'])} added workbook rows, found {len(rows)}")
+            register_rows(key, rows, added["estimates"])
 
 
 PREREGISTRATION_STATUSES = ("preregistered", "registered_late", "reported_unverified", "none_stated", "not_reported")
@@ -2723,6 +2884,61 @@ def attach_preregistration(papers_df, estimates_df):
     papers_df["preregistration_not_covered"] = papers_df["paper_key"].map(lambda key: cleaned[key]["left_out"])
     n_yes = int(papers_df["preregistered"].sum())
     print(f"Preregistration attached: {n_yes}/{len(papers_df)} studies preregistered")
+
+
+AI_TEST_VALUES = ("stated", "setting", "not_stated", "available")
+AI_USE_VALUES = ("guided", "unguided", "neither", "not_described")
+
+
+def attach_ai_use(papers_df, estimates_df):
+    """Add two codes to the paper rows: AI in the test, and the use of the AI.
+
+    code/sources/ai-use.json groups the estimates of each study. `ai_at_test`
+    says what the paper shows about AI in the test. `ai_use` says whether the
+    tool or the assignment guided the use of the AI. Every estimate has one
+    group in each list, so a new estimate stops the build until it is coded.
+    The estimate rows stay unchanged, and the site reads an estimate's codes
+    from its study.
+    """
+    source = json.loads(AI_USE_SOURCE.read_text(encoding="utf-8"))
+    entries = {entry["paper_key"]: entry for entry in source["studies"]}
+    if len(entries) != len(source["studies"]):
+        raise ValueError("ai-use.json: a study is listed twice")
+    keys = set(papers_df["paper_key"])
+    if set(entries) != keys:
+        raise ValueError("ai-use.json and the studies differ: "
+                         f"not coded {sorted(keys - set(entries))}, unknown {sorted(set(entries) - keys)}")
+    rows_by_paper = {key: rows.set_index("estimate_id") for key, rows in estimates_df.groupby("paper_key")}
+    cleaned = {}
+    for key, entry in entries.items():
+        rows = rows_by_paper[key]
+        cleaned[key] = {}
+        for field, values in (("ai_at_test", AI_TEST_VALUES), ("ai_use", AI_USE_VALUES)):
+            groups, listed = [], []
+            for group in entry[field]:
+                if group["value"] not in values:
+                    raise ValueError(f"{key}: unknown {field} value {group['value']!r}")
+                if not group["reason"].strip() or not group["pages"]:
+                    raise ValueError(f"{key}: each {field} group needs a reason and its pages")
+                listed += group["estimates"]
+                groups.append({name: group[name] for name in ("value", "reason", "pages", "estimates")})
+                if field == "ai_use" and group.get("control_value"):
+                    if group["control_value"] not in values:
+                        raise ValueError(f"{key}: unknown control_value {group['control_value']!r}")
+                    if any(rows.loc[i, "comparison_type"] != "ai_design" for i in group["estimates"]):
+                        raise ValueError(f"{key}: control_value applies to comparisons of two AI designs only")
+                    groups[-1]["control_value"] = group["control_value"]
+                if field == "ai_at_test" and any(
+                        bool(rows.loc[i, "outcome_with_ai"]) != (group["value"] == "available") for i in group["estimates"]):
+                    raise ValueError(f"{key}: ai_at_test disagrees with outcome_with_ai")
+            if sorted(listed) != sorted(rows.index):
+                raise ValueError(f"{key}: {field} needs each estimate once: "
+                                 f"missing {sorted(set(rows.index) - set(listed))}, "
+                                 f"unknown or repeated {sorted(i for i in set(listed) if i not in rows.index or listed.count(i) > 1)}")
+            cleaned[key][field] = groups
+    for field in ("ai_at_test", "ai_use"):
+        papers_df[field] = papers_df["paper_key"].map(lambda key: cleaned[key][field])
+    print(f"AI codes attached: {len(papers_df)} studies, {len(estimates_df)} estimates")
 
 
 # ── main build ─────────────────────────────────────────────────────────────
@@ -2971,6 +3187,7 @@ def build(*, json_only: bool = False, output_dir: Path | None = None):
         estimates_rows.append(full)
 
     append_campos(papers_rows, estimates_rows)
+    apply_text_corrections(estimates_rows)
     apply_numeric_audit(estimates_rows, papers_rows, own_source)
 
     # ── recompute n_estimates over the FINAL estimate set ─────────────────
@@ -3046,6 +3263,8 @@ def build(*, json_only: bool = False, output_dir: Path | None = None):
 
     # ── attach preregistration (paper rows only; estimate rows unchanged) ──
     attach_preregistration(papers_df, estimates_df)
+    # ── attach the two AI codes (paper rows only; estimate rows unchanged) ──
+    attach_ai_use(papers_df, estimates_df)
 
     # ── public schema: factual coding notes only ──────────────────────────
     # The internal High/Medium/Low quality_label stays in meta_analysis.xlsx

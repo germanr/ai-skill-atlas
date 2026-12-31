@@ -6,7 +6,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ciOf, filterEstimates, isPlottableEstimate, isPoolableEstimate } from "../src/shared.mjs";
+import { isDeepStrictEqual } from "node:util";
+import {
+  aiCodes, ciOf, countStudies, filterEstimates, isPlottableEstimate, isPoolableEstimate, pooledAverage, selectEstimates,
+} from "../src/shared.mjs";
 import { resolveEstimateMetadata, resolveStudyMetadata } from "../src/evidence-metadata.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -16,8 +19,13 @@ const estimates = json("src/estimates.json");
 const metadata = json("src/evidence_metadata.json");
 const pin = json("code/sources/contractor-reyes-2026-09.json");
 const additions = json("code/sources/additions-2026-12.json");
+const additions31 = json("code/sources/additions-2026-12-31.json");
 const byId = new Map(estimates.map(row => [row.estimate_id, row]));
 const byPaper = new Map(papers.map(row => [row.paper_key, row]));
+// The filters on the test and on the use of the AI need the codes of the papers.
+const codes = aiCodes(papers);
+const allKeys = new Set(papers.map(item => item.paper_key));
+const view = (choices = {}) => filterEstimates(estimates, { paperKeys: allKeys, codes, ...choices });
 let checks = 0;
 const failures = [];
 function check(value, message) { checks++; if (!value) failures.push(message); }
@@ -119,23 +127,80 @@ for (const [suffix, n] of [["est61", 187], ["est62", 184], ["est63", 184], ["est
   check(row(`bassner_etal_2026__${suffix}`).n_total === n, `Bassner ${suffix}: wrong contrast N`);
 }
 
-// Franco Table 2 reports raw exam-point effects, not a verified outcome SD.
-for (const [suffix, effect, se] of [["est85", .078, .192], ["est86", -.234, .189]]) {
+// December 31, 2026: rows of older studies that got a standardized effect or an SE. The
+// expected values are recomputed here from the numbers that the papers print.
+const binarySd = share => Math.sqrt(share * (1 - share));
+// Franco Table 2 prints adjusted effects in exam points and no SD. The SD is the pooled SD of
+// the two arms, from the confidence bars of the arm means in Figure 3.
+for (const [suffix, effect, se, sd] of [["est85", .078, .192, 1.879], ["est86", -.234, .189, 1.892]]) {
   const actual = row(`franco_etal_2026__${suffix}`);
-  for (const field of ["effect_size_sd", "se", "ci_lower", "ci_upper"])
-    check(actual[field] === null, `${actual.estimate_id}: unsupported standardized ${field}`);
-  check(!isPlottableEstimate(actual) && !isPoolableEstimate(actual), `${actual.estimate_id}: raw-scale result entered SD pooling`);
+  near(actual.effect_size_sd, effect / sd, `${actual.estimate_id} effect over the pooled SD`, 1e-4);
+  near(actual.se, se / sd, `${actual.estimate_id} SE over the pooled SD`, 1e-4);
   const recorded = JSON.stringify(actual);
   check(recorded.includes(String(effect)) && recorded.includes(String(se)),
     `${actual.estimate_id}: verified raw effect/SE must remain accessible`);
 }
+// Kumar et al. (2025), Figure 3: the shares of right answers and their SEs, in percent, to one decimal.
+for (const [suffix, treated, treatedSe, control, controlSe] of [
+  ["est27", 69.0, 2.7, 52.8, 2.9], ["est28", 65.8, 2.6, 52.8, 2.9], ["est242", 57.4, 2.9, 51.0, 2.8], ["est243", 53.7, 3.0, 51.0, 2.8],
+]) {
+  const actual = row(`kumar_etal_2023__${suffix}`);
+  const sd = 100 * binarySd(control / 100);
+  near(actual.effect_size_sd, (treated - control) / sd, `${actual.estimate_id} difference of the shares`, 2.5e-3);
+  near(actual.se, Math.sqrt(treatedSe ** 2 + controlSe ** 2) / sd, `${actual.estimate_id} SE of the difference`, 2.5e-3);
+  check(actual.comparison_type === "ai_vs_active" && actual.is_subgroup !== true && actual.n_total === 400,
+    `${actual.estimate_id}: main row against practice without AI, with 400 participants`);
+}
+// LearnLM and Eedi (2025): effects and 95 percent intervals in percentage points, and the share
+// of right answers in the comparison group. The second attempt at the same question is secondary.
+for (const [suffix, effect, low, high, share, comparison, secondary] of [
+  ["est29", 10.1, 4.6, 15.4, .562, "ai_vs_bau", false], ["est30", 27.7, 24.6, 30.4, .654, "ai_vs_bau", true],
+  ["est31", 5.5, -1.4, 12.4, .607, "ai_vs_active", false],
+]) {
+  const actual = row(`learnlm_team_2025__${suffix}`);
+  const sd = 100 * binarySd(share);
+  near(actual.effect_size_sd, effect / sd, `${actual.estimate_id} effect`, 1e-4);
+  near(actual.se, (high - low) / 3.92 / sd, `${actual.estimate_id} SE from the printed interval`, 1e-4);
+  near(actual.ci_lower, low / sd, `${actual.estimate_id} lower limit`, 1e-4);
+  near(actual.ci_upper, high / sd, `${actual.estimate_id} upper limit`, 1e-4);
+  check(actual.comparison_type === comparison && (actual.is_subgroup === true) === secondary,
+    `${actual.estimate_id}: comparison or secondary status changed`);
+}
+// Kestin: the SE comes from the RMSE of the standardized regression (0.86, supplement, Table S1).
+const kestin = row("kestin_etal_2025__est21");
+near(kestin.effect_size_sd, .63, "Kestin effect of the linear regression");
+near(kestin.se, .86 * Math.sqrt(1 / 142 + 1 / 174), "Kestin SE from the RMSE and the two numbers of test scores", 1e-4);
+check(row("kestin_etal_2025__est22").is_subgroup === true && row("kestin_etal_2025__est22").se === null,
+  "Kestin: the midpoint of the quantile regressions repeats the comparison, so it is a secondary row without an SE");
+// Nie, Table 2: the effect of access on all students, with a 90 percent interval, over the SD of
+// the control students who took the exam. The effect on the adopters is secondary.
+const nieAccess = row("nie_etal_2025__est244");
+near(nieAccess.effect_size_sd, .67 / 20, "Nie effect of access on the exam score", 1e-4);
+near(nieAccess.se, (1.72 + .37) / 3.29 / 20, "Nie SE from the printed 90 percent interval", 1e-4);
+check(nieAccess.is_subgroup !== true && row("nie_etal_2025__est42").is_subgroup === true,
+  "Nie: the effect of access is the main row, and the effect on adopters is secondary");
+// Ba, Table 1: interns who exceeded expectations, 39 with ChatGPT and 38 without it.
+for (const [suffix, treated, control, secondary] of [
+  ["est245", 28, 15, false], ["est246", 26, 14, true], ["est247", 29, 18, true], ["est248", 27, 16, true],
+  ["est249", 23, 16, true], ["est250", 13, 14, true], ["est251", 13, 14, true],
+]) {
+  const actual = row(`ba_etal_2024__${suffix}`);
+  const sd = binarySd(control / 38);
+  near(actual.effect_size_sd, (treated / 39 - control / 38) / sd, `${actual.estimate_id} difference of the shares`, 1e-4);
+  near(actual.se, Math.sqrt(binarySd(treated / 39) ** 2 / 39 + sd ** 2 / 38) / sd, `${actual.estimate_id} SE of the difference`, 1e-4);
+  check(actual.n_treatment === 39 && actual.n_control === 38 && (actual.is_subgroup === true) === secondary,
+    `${actual.estimate_id}: group sizes or secondary status changed`);
+}
+// These papers name no country for their participants.
+check(["kumar_etal_2023", "lira_etal_2025", "shen_and_tamkin_2026", "northcutt_etal_2026"].every(key => byPaper.get(key).country === "Not stated"),
+  "Kumar et al. (2025), Lira, Shen and Tamkin, and Northcutt: the papers name no country");
 check(/604/.test(byPaper.get("franco_etal_2026").summary), "Franco summary must report 604 randomized, not 572");
 check(!/entirely through/i.test(byPaper.get("hou_etal_2026").summary), "Hou gain was not entirely on reasoning items");
 
 // Corrections to outcome labels, uncertainty, sign orientation and eligibility.
 const chung = estimates.filter(item => item.paper_key === "chung_etal_2025");
 check(chung.length > 0 && chung.every(item => item.learning_domain === "Coding"), "Chung outcomes must be Coding, not Math");
-const math = filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)), comparisonType: "ai_design", activeDomains: new Set(["Math"]) });
+const math = view({ comparisonType: "ai_design", activeDomains: new Set(["Math"]) });
 check(!math.some(item => item.paper_key === "chung_etal_2025"), "Chung coding outcomes leaked into Math");
 check(estimates.filter(item => item.paper_key === "learnlm_team_2025").every(item => item.learning_domain === "Math"),
   "LearnLM UK math outcomes must not be classified as Science");
@@ -172,14 +237,16 @@ check(!byPaper.has("kalam_etal_2025") && !estimates.some(item => item.paper_key 
 // Wen et al. adds 1 standardized row (extracted on November 24, 2026).
 // The December 23, 2026 additions add 21 papers (84 rows, 75 standardized):
 // 17 papers with release 2026-12-23.3 and four with release 2026-12-23.5.
-check(papers.length === 66 && estimates.length === 296, "Dataset counts changed: expected 66 papers and 296 estimate rows");
-check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 257,
+// The December 31, 2026 additions add 4 papers with 28 rows and 10 rows of three older
+// papers (32 of the 38 standardized). Seven older rows got a standardized effect that day.
+check(papers.length === 70 && estimates.length === 334, "Dataset counts changed: expected 70 papers and 334 estimate rows");
+check(estimates.filter(item => Number.isFinite(item.effect_size_sd)).length === 296,
   "Available standardized effects must be counted separately from estimate records");
-// Three December 2026 studies have no hosted copy. Their records name the source
+// Five December 2026 studies have no hosted copy. Their records name the source
 // that was read, and the checks below pin its link and its reviewed bytes.
-const externalSources = new Map(additions.papers.filter(item => !item.source.hosted)
+const externalSources = new Map([...additions.papers, ...additions31.papers].filter(item => !item.source.hosted)
   .map(item => [item.paper_key, item.source]));
-check(externalSources.size === 3, "Three December 2026 studies are linked and not hosted");
+check(externalSources.size === 5, "Five December 2026 studies are linked and not hosted");
 // Veng and Rutherford: the two readers worked from the publisher's HTML page, and
 // release 2026-12-23.4 added the PDF. The records must keep both facts.
 const vengSource = additions.papers.find(item => item.paper_key === "veng_and_rutherford_2026").source;
@@ -277,14 +344,16 @@ check(row("oreopoulos_etal_2026__est106").effect_size_sd === null && /-0\.041/.t
 check(row("oreopoulos_and_low_2026__est107").comparison_type === "ai_bundled" && row("oreopoulos_and_low_2026__est107").n_total === 6902,
   "Khanmigo bundled program row must be ai_bundled with 6,902 student-terms");
 near(row("oreopoulos_and_low_2026__est107").effect_size_sd, .05, "Khanmigo pooled ITT in control SD", 1e-9);
-check(!filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) }).some(item => item.paper_key === "oreopoulos_and_low_2026"),
+check(!view().some(item => item.paper_key === "oreopoulos_and_low_2026"),
   "Bundled Khanmigo rows must not enter the AI-versus-business-as-usual pool");
-check(filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)), comparisonType: "ai_bundled" }).map(item => item.estimate_id).join() ===
+check(view({ comparisonType: "ai_bundled", outcomeMode: "all" }).map(item => item.estimate_id).join() ===
   ["oreopoulos_and_low_2026__est107", "barrera_osorio_and_munoz_morales_2026__est114", "ali_etal_2025__est168",
     "gu_etal_2026__est173", "gu_etal_2026__est174", "yang_etal_2026__est188", "yang_etal_2026__est189",
     "yang_etal_2026__est190", "veng_and_rutherford_2026__est195", "veng_and_rutherford_2026__est196",
     "veng_and_rutherford_2026__est197", "veng_and_rutherford_2026__est198", "zhao_etal_2026__est211"].join(),
   "The bundled view holds exactly the Khanmigo and Bogota main rows and the eleven December 2026 rows");
+check(view({ comparisonType: "ai_bundled", outcomeMode: "not_stated" }).map(item => item.paper_key).join() === "gu_etal_2026,yang_etal_2026",
+  "Gu's theory exam and Yang's skills exam are the bundled rows whose papers do not say if students could use AI");
 for (const [suffix, effect, se, n] of [["est108", .171, .087, 520], ["est109", .071, .080, 654]]) {
   const actual = row(`cruces_etal_2026__${suffix}`);
   near(actual.effect_size_sd, effect, `Cruces ${suffix} follow-up effect`, 1e-9);
@@ -304,8 +373,9 @@ near(row("heldreth_etal_2026__est111").effect_size_sd, heldrethLater, "Heldreth 
 near(row("heldreth_etal_2026__est111").se, dSe(heldrethLater, 29, 29), "Heldreth follow-up recall SE", 1e-4);
 check(row("heldreth_etal_2026__est110").n_total === 60 && row("heldreth_etal_2026__est111").n_total === 58 &&
   row("heldreth_etal_2026__est111").outcome_timing === "delayed", "Heldreth analyzed counts or follow-up timing changed");
-check(filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) }).filter(item => item.paper_key === "heldreth_etal_2026").length === 2,
-  "Both Heldreth rows belong to the AI-versus-business-as-usual view");
+check(view({ outcomeMode: "all" }).filter(item => item.paper_key === "heldreth_etal_2026").length === 2 &&
+  view().filter(item => item.paper_key === "heldreth_etal_2026").map(item => item.estimate_id).join() === "heldreth_etal_2026__est110",
+  "Both Heldreth rows compare AI with business as usual, and only the test in the lab counts as taken without AI");
 for (const [suffix, n, withAi, oddsRatio] of [["est112", 6698, false, /0\.75/], ["est113", 3223, true, /85 percent/]]) {
   const actual = row(`rismanchian_etal_2026__${suffix}`);
   check(actual.effect_size_sd === null && actual.se === null && actual.ci_lower === null && actual.ci_upper === null,
@@ -323,8 +393,7 @@ near(bogotaIntact.effect_size_sd, .133, "Bogota intact-randomization sample (Tab
 near(bogotaIntact.se, .119, "Bogota intact-randomization SE", 1e-9);
 check(bogotaIntact.is_subgroup === true && bogotaIntact.comparison_type === "ai_bundled" && bogotaIntact.n_total === 1604,
   "Bogota intact-randomization row stays secondary and bundled");
-check(!filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) })
-  .some(item => ["barrera_osorio_and_munoz_morales_2026", "rismanchian_etal_2026"].includes(item.paper_key)),
+check(!view().some(item => ["barrera_osorio_and_munoz_morales_2026", "rismanchian_etal_2026"].includes(item.paper_key)),
   "Bundled Bogota rows and observational Rismanchian rows must not enter the default pool");
 
 // November 24, 2026 addition: Wen et al., JMIR 28:e90938, Results p. 7.
@@ -334,9 +403,8 @@ near(wen.effect_size_sd, wenD, "Wen operation test d from the printed means and 
 near(wen.se, dSe(wenD, 62, 61), "Wen operation test SE", 1e-4);
 check(wen.n_total === 123 && wen.n_treatment === 62 && wen.n_control === 61 && wen.outcome_with_ai === false &&
   wen.outcome_timing === "immediate", "Wen analyzed counts, AI-at-test flag, or timing changed");
-check(wen.comparison_type === "ai_vs_active" &&
-  !filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) }).some(item => item.paper_key === "wen_etal_2026") &&
-  filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)), comparisonType: "ai_vs_active" }).some(item => item.estimate_id === wen.estimate_id),
+check(wen.comparison_type === "ai_vs_active" && !view().some(item => item.paper_key === "wen_etal_2026") &&
+  view({ comparisonType: "ai_vs_active" }).some(item => item.estimate_id === wen.estimate_id),
   "Wen compares ChatGPT with on-site instructors: AI vs active control, outside the default pool");
 
 // December 23, 2026 additions: 21 studies registered from
@@ -391,8 +459,7 @@ for (const source of additions.papers) {
   }
 }
 check(recomputed === 53, "December 2026 additions: 53 rows are recomputed from printed means and SDs");
-const decemberDefault = filterEstimates(estimates, { paperKeys: new Set(papers.map(item => item.paper_key)) })
-  .filter(item => decemberKeys.has(item.paper_key));
+const decemberDefault = view().filter(item => decemberKeys.has(item.paper_key));
 check(decemberDefault.every(item => item.comparison_type === "ai_vs_bau" && item.is_subgroup !== true),
   "December 2026 additions: only main AI-versus-business-as-usual rows enter the default view");
 check(decemberRows.filter(item => item.comparison_type === "ai_bundled").length === 11 &&
@@ -418,6 +485,66 @@ check(rawOnlyKeys.map(key => decemberRows.filter(item => item.paper_key === key)
     .every(item => item.effect_size_sd === null && item.se === null && item.is_subgroup !== true),
   "Yan, Zhao and Kumar (2024): six main rows without a standardized effect");
 
+// December 31, 2026 additions: four studies and ten rows of three older studies, registered from
+// code/sources/additions-2026-12-31.json. Each row is held to the reviewed source record, and the
+// conversions are recomputed here from the printed numbers. No human has verified them yet (see
+// docs/ra-verification-queue.md).
+check(additions31.papers.map(item => `${item.paper_key} ${item.estimates.length}`).join() ===
+  "li_etal_2026 2,zhang_etal_2026 1,learnlm_team_and_eedi_2026 19,northcutt_etal_2026 6" &&
+  additions31.added_rows.map(item => `${item.paper_key} ${item.estimates.length}`).join() === "kumar_etal_2023 2,nie_etal_2025 1,ba_etal_2024 7",
+  "December 31 additions: study or row counts changed");
+for (const source of additions31.papers) {
+  const paper = byPaper.get(source.paper_key);
+  check(paper && paper.design_class === source.design_class && paper.pdf_url === source.source.url &&
+    paper.pdf_filename === source.paper_metadata.pdf_filename && paper.n_total === source.corrections.n_total &&
+    paper.n_estimates === source.estimates.length, `${source.paper_key}: study record differs from the reviewed source`);
+}
+const rows31 = [...additions31.papers, ...additions31.added_rows].flatMap(source => source.estimates.map(expected => [source.paper_key, expected]));
+for (const [paperKey, expected] of rows31) {
+  const actual = row(expected.estimate_id);
+  for (const field of ["effect_size_sd", "se", "ci_lower", "ci_upper", "n_total", "n_treatment", "n_control"]) {
+    check(actual[field] === expected[field], `${expected.estimate_id}: ${field} differs from the reviewed source`);
+  }
+  check(actual.paper_key === paperKey && actual.comparison_type === expected.comparison_type &&
+    actual.outcome_timing === expected.outcome_timing && actual.outcome_with_ai === false &&
+    (actual.is_subgroup === true) === expected.is_subgroup && (!expected.is_subgroup || actual.subgroup === expected.subgroup),
+    `${expected.estimate_id}: comparison, timing, AI-at-test flag or secondary-row status changed`);
+  check(expected.derivation === "raw_only" ? actual.effect_size_sd === null && actual.se === null
+    : expected.derivation === "pinned" && Number.isFinite(actual.effect_size_sd), `${expected.estimate_id}: unknown derivation`);
+}
+const reported = (id, effect, se) => {
+  near(row(id).effect_size_sd, effect, `${id} effect`, 1e-4);
+  if (se === null) check(row(id).se === null && row(id).ci_lower === null, `${id}: the source prints no interval, so the row has none`);
+  else near(row(id).se, se, `${id} SE`, 1e-4);
+};
+// Li (19 universities), p. 4: effects in SDs within a class. The class-level version is secondary.
+reported("li_etal_2026__est214", .32, .13);
+reported("li_etal_2026__est215", .26, .12);
+check(row("li_etal_2026__est215").is_subgroup === true, "Li: the class-level version repeats the main row");
+// Zhang, Tables 1 and 2: the difference adjusted for class over the pooled SD of the two groups.
+const zhangSd = pooledSd(62, 1.119, 64, .915);
+reported("zhang_etal_2026__est216", .506 / zhangSd, .188 / zhangSd);
+// Northcutt, Table A.1 (pre-test SDs), Table B.2 (95 percent intervals) and Appendix B.2 (90 percent intervals).
+for (const [suffix, effect, low, high, width, n1, s1, n2, s2] of [
+  ["est236", 6.86, 4.02, 9.69, 3.92, 1139, 21.16, 91, 21.22], ["est237", 5.47, 2.46, 8.47, 3.92, 1000, 19.47, 99, 19.08],
+  ["est238", .88, -1.80, 3.56, 3.29, 1139, 21.16, 61, 18.23], ["est239", -2.19, -4.31, -.07, 3.29, 1000, 19.47, 79, 15.43],
+]) {
+  const sd = pooledSd(n1, s1, n2, s2);
+  reported(`northcutt_etal_2026__${suffix}`, effect / sd, (high - low) / width / sd);
+}
+// LearnLM and Eedi (2026): the Star test in SDs with 95 percent credible intervals (pp. 8 and 9), and
+// shares of right answers without an interval of their difference (p. 7).
+reported("learnlm_team_and_eedi_2026__est217", -.01, (.14 + .15) / 3.92);
+reported("learnlm_team_and_eedi_2026__est218", .02, (.16 + .12) / 3.92);
+for (const [suffix, treated, compared] of [
+  ["est221", .584, .505], ["est222", .583, .505], ["est223", .569, .434], ["est224", .565, .434], ["est225", .599, .476],
+  ["est226", .590, .476], ["est231", .584, .591], ["est232", .583, .591], ["est233", .569, .577], ["est234", .565, .577],
+]) reported(`learnlm_team_and_eedi_2026__${suffix}`, (treated - compared) / binarySd(compared), null);
+const ids31 = new Set(rows31.map(([, expected]) => expected.estimate_id));
+check(view().filter(item => ids31.has(item.estimate_id)).map(item => item.estimate_id.replace(/^.*__est/, "")).sort().join() ===
+  "214,216,217,218,219,220,221,222,236,237,244,245",
+  "December 31 additions: the default view holds the main rows that compare AI with no AI");
+
 // Asirvatham: Appendix Tables A.7, A.9-A.11, August 2026 PDF.
 const asirvatham = estimates.filter(e => e.paper_key === "asirvatham_etal_2026");
 check(asirvatham.length === 14, "Asirvatham must retain both AI contrasts for seven outcomes");
@@ -440,7 +567,7 @@ for (const [i, [gpt, interaction, sd]] of sourceCoefficients.entries()) {
   }
 }
 const asirvathamKeys = new Set(["asirvatham_etal_2026"]);
-check(filterEstimates(estimates, { paperKeys: asirvathamKeys }).length === 0,
+check(view({ paperKeys: asirvathamKeys }).length === 0,
   "Asirvatham must be excluded from the default unaided-outcome view");
 check(filterEstimates(estimates, { paperKeys: asirvathamKeys, outcomeMode: "all" }).length === 14,
   "Asirvatham must be available when AI-assisted outcomes are included");
@@ -510,7 +637,7 @@ check(papers.every(paper => !/forthcoming/i.test(paper.venue || "")), "A venue l
 // ── Preregistration coding (code/sources/preregistration.json) ─────────────
 // One entry for each study. The study records must repeat the source exactly,
 // and the facts below were read in the papers and in the registry records on
-// December 23, 2026.
+// December 23 and 31, 2026.
 const registrationSource = json("code/sources/preregistration.json");
 const registrationEntries = new Map(registrationSource.studies.map(entry => [entry.paper_key, entry]));
 check(registrationSource.studies.length === papers.length && registrationEntries.size === papers.length &&
@@ -532,7 +659,7 @@ for (const paper of papers) {
 }
 const registrationCounts = {};
 for (const paper of papers) registrationCounts[paper.preregistration_status] = (registrationCounts[paper.preregistration_status] || 0) + 1;
-assert.deepEqual(registrationCounts, { preregistered: 20, registered_late: 7, reported_unverified: 2, none_stated: 3, not_reported: 34 });
+assert.deepEqual(registrationCounts, { preregistered: 22, registered_late: 7, reported_unverified: 2, none_stated: 4, not_reported: 35 });
 const registration = key => byPaper.get(key).preregistration_records;
 const registeredOn = key => registration(key).map(record => record.registered_on);
 // A registry record that predates the intervention.
@@ -576,8 +703,21 @@ check(["oreopoulos_and_low_2026", "franco_etal_2026", "learnlm_team_2026"].every
 check(byPaper.get("yano_etal_2025").preregistered === true && /one experiment/.test(byPaper.get("yano_etal_2025").preregistration_note) &&
   byPaper.get("yano_etal_2025").preregistration_not_covered.length === 0,
   "Yano et al.: both rows count, and the note says that the record describes one experiment");
+// Li et al. (2026) print the dates and no number. The two OSF records carry the authors' names and the same dates.
+check(byPaper.get("li_etal_2026").preregistered === true && registeredOn("li_etal_2026").join() === "2025-02-28,2025-08-15" &&
+  registration("li_etal_2026").map(record => record.identifier).join() === "q6d2w,2jrbm" &&
+  byPaper.get("li_etal_2026").preregistration_not_covered.join() === "li_etal_2026__est215",
+  "Li et al. (2026): two OSF records, and the class-level version is not covered");
+// The trial of the LearnLM Team and Eedi (2026) began on April 13, 2026. The report calls the returning question exploratory.
+check(byPaper.get("learnlm_team_and_eedi_2026").preregistered === true && registeredOn("learnlm_team_and_eedi_2026").join() === "2026-04-09" &&
+  registration("learnlm_team_and_eedi_2026")[0].identifier === "AEARCTR-0018079" &&
+  byPaper.get("learnlm_team_and_eedi_2026").preregistration_not_covered.join() ===
+    "learnlm_team_and_eedi_2026__est225,learnlm_team_and_eedi_2026__est226",
+  "LearnLM Team and Eedi (2026): registered on April 9, 2026, without the returning question");
+check(byPaper.get("zhang_etal_2026").preregistration_status === "none_stated" && byPaper.get("northcutt_etal_2026").preregistration_status === "not_reported",
+  "Zhang et al. say that no single outcome was preregistered, and Northcutt et al. report no registration");
 const notedStudies = papers.filter(paper => paper.preregistration_note);
-check(notedStudies.length === 19, `Expected 19 studies with a preregistration note, found ${notedStudies.length}`);
+check(notedStudies.length === 22, `Expected 22 studies with a preregistration note, found ${notedStudies.length}`);
 // The paper withholds its registration number, and the atlas does not print it.
 check(byPaper.get("asirvatham_etal_2026").preregistered === true && registration("asirvatham_etal_2026").length === 1 &&
   registration("asirvatham_etal_2026")[0].identifier === null && registration("asirvatham_etal_2026")[0].url === null &&
@@ -585,9 +725,9 @@ check(byPaper.get("asirvatham_etal_2026").preregistered === true && registration
   !/AEARCTR-\d/.test(JSON.stringify(registrationEntries.get("asirvatham_etal_2026"))),
   "Asirvatham et al.: preregistered, and the withheld registration number stays out of the atlas");
 const allRegistrations = papers.flatMap(paper => paper.preregistration_records.map(record => [paper.paper_key, record]));
-check(allRegistrations.length === 30 && allRegistrations.every(([key, record]) =>
+check(allRegistrations.length === 33 && allRegistrations.every(([key, record]) =>
   key === "asirvatham_etal_2026" || (record.identifier && record.url && record.registered_on)),
-  "Each of the 30 registration records has an identifier, a link and a date, except the withheld record of Asirvatham et al.");
+  "Each of the 33 registration records has an identifier, a link and a date, except the withheld record of Asirvatham et al.");
 // A reported preregistration without a record does not count.
 check(["barcaui_2025", "ates_2026"].every(key => byPaper.get(key).preregistration_status === "reported_unverified" &&
   registration(key).length === 0 && byPaper.get(key).preregistered === false),
@@ -600,8 +740,53 @@ check(registration("lehmann_etal_2024").map(record => record.part).join("|") ===
   "Lehmann and Lira: one registration for each preregistered study");
 const preregisteredRows = estimates.filter(e => byPaper.get(e.paper_key).preregistered === true &&
   !byPaper.get(e.paper_key).preregistration_not_covered.includes(e.estimate_id));
-check(preregisteredRows.length === 96 && new Set(preregisteredRows.map(e => e.paper_key)).size === 20,
-  `Expected 96 estimates from 20 preregistered studies, found ${preregisteredRows.length}`);
+check(preregisteredRows.length === 116 && new Set(preregisteredRows.map(e => e.paper_key)).size === 22,
+  `Expected 116 estimates from 22 preregistered studies, found ${preregisteredRows.length}`);
+
+// ── AI in the test and use of the AI (code/sources/ai-use.json) ────────────
+// One entry for each study. The study records must repeat the source exactly, and the
+// facts below were read in the papers on December 31, 2026.
+const useSource = json("code/sources/ai-use.json");
+const useEntries = new Map(useSource.studies.map(entry => [entry.paper_key, entry]));
+check(useSource.studies.length === papers.length && useEntries.size === papers.length && papers.every(paper => useEntries.has(paper.paper_key)),
+  "ai-use.json needs exactly one entry for each study");
+check(papers.every(paper => ["ai_at_test", "ai_use"].every(field =>
+  isDeepStrictEqual(paper[field], useEntries.get(paper.paper_key)?.[field]))), "a study record differs from ai-use.json");
+const codeCounts = field => estimates.reduce((counts, e) => {
+  const value = codes.get(e.estimate_id)[field];
+  return { ...counts, [value]: (counts[value] || 0) + 1 };
+}, {});
+assert.deepEqual(codeCounts("test"), { stated: 171, setting: 80, not_stated: 36, available: 47 });
+assert.deepEqual(codeCounts("use"), { guided: 125, unguided: 143, neither: 66 });
+// The codes of a study's main results, without the results measured with AI in use.
+const testCodes = key => [...new Set(estimates.filter(e => e.paper_key === key && !e.is_subgroup && !e.outcome_with_ai)
+  .map(e => codes.get(e.estimate_id).test))].join();
+// These papers describe the test and do not say if students could use AI.
+check(["fan_etal_2025", "gan_etal_2024", "henkel_etal_2024", "hou_etal_2026", "kestin_etal_2025", "learnlm_team_2025", "vanzo_etal_2024"]
+  .every(key => testCodes(key) === "not_stated"), "a paper that does not say if students could use AI in the test got another code");
+// Nie, p. 31: the use of GPT-4 on the exam is cheating. Ba: a closed-book exam, and ratings of work with patients in front of an instructor.
+check(testCodes("nie_etal_2025") === "stated" && testCodes("ba_etal_2024") === "stated,setting", "Nie or Ba: the code on AI in the test changed");
+const silentRows = estimates.filter(e => codes.get(e.estimate_id).test === "not_stated");
+check(silentRows.length === 36 && countStudies(silentRows) === 15 && silentRows.every(e => e.outcome_with_ai === false) &&
+  !selectEstimates(papers, estimates).some(e => silentRows.includes(e)),
+  "36 rows of 15 studies come from tests for which the paper does not say if students could use AI, and none is in the default view");
+// Course grades and work done with the AI at hand.
+check([...["est10", "est11", "est12", "est13"].map(suffix => `hausman_etal_2025__${suffix}`), "kim_etal_2025__est23", "kim_etal_2025__est24",
+  "lehmann_etal_2024__est32", "lehmann_etal_2024__est35", "learnlm_team_2025__est30"].every(id => row(id).outcome_with_ai === true),
+  "Hausman, Kim, Lehmann's field study and the second attempt in LearnLM (2025) are measured with AI in use");
+// A tutor that gives hints is guided, and a standard chatbot is unguided. Bastani tests both.
+const useOf = id => codes.get(id).use;
+check(new Set(estimates.filter(e => e.paper_key === "bastani_etal_2025").map(e => useOf(e.estimate_id))).size === 2 &&
+  useOf("franco_etal_2026__est85") === "unguided" && useOf("franco_etal_2026__est86") === "guided" &&
+  useOf("li_etal_2026__est214") === "guided" && useOf("zhang_etal_2026__est216") === "unguided" &&
+  useOf("northcutt_etal_2026__est236") === "guided" && useOf("learnlm_team_and_eedi_2026__est217") === "neither",
+  "Bastani, Franco or one of the four studies of December 31: the code on the use of the AI changed");
+// The average at the top of the home page. A change of the data that moves it needs a new value here.
+const homeAverage = pooledAverage(selectEstimates(papers, estimates));
+check(homeAverage.k === 27 && homeAverage.nEstimates === 54, `The home page average uses ${homeAverage.nEstimates} estimates from ${homeAverage.k} studies`);
+near(homeAverage.mean, .152, "Average at the top of the home page", 5e-4);
+near(homeAverage.lo, .091, "Lower limit of the average", 5e-4);
+near(homeAverage.hi, .213, "Upper limit of the average", 5e-4);
 
 assert.equal(failures.length, 0, failures.join("\n"));
 console.log(`All ${checks} numerical audit checks passed (${papers.length} papers, ${estimates.length} estimates).`);

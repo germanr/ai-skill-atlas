@@ -42,6 +42,8 @@ The learning builder reads these inputs:
 - `code/estimand_method.json`: estimation-method and estimand labels, keyed by estimate ID.
 - `code/sources/asirvatham-2026-08.json`: reviewed source coefficients, sample definitions, and 14 learning-section estimates from the August 2026 paper. `code/audit/asirvatham_learning.do` calculates the two AI contrasts for each outcome and divides them by the reported full-sample SDs. The builder checks these against the appended workbook rows and the PDF hash.
 - `code/sources/preregistration.json`: the preregistration coding, one entry for each study. The builder stops when a study has no entry.
+- `code/sources/ai-use.json`: two codes for each estimate, AI in the test and the use of the AI, each with its reason and pages. The builder stops when an estimate has no code.
+- `code/sources/additions-2026-12.json` and `code/sources/additions-2026-12-31.json`: the studies added on December 23 and December 31, 2026.
 
 `papers_for_website.xlsx` is an output, not an input. The builder overwrites its `papers` and `estimates` sheets, along with `src/papers.json` and `src/estimates.json`. Edits made only to that workbook or to generated JSON will not survive a rebuild.
 
@@ -72,12 +74,12 @@ Release `2026-12-14.1` also added a related research section with one study, Ma 
 ## Adding a new paper
 
 1. Append the paper's estimate rows to `meta_analysis.xlsx`. Preserve existing row order: generated estimate IDs use the source row index, and correction tables refer to those IDs.
-2. Add the paper's metadata, design classification, summary, and any needed corrections to `code/build_website_data.py`. Add curated estimates to `literature_effects.csv` and the builder's matching rules when appropriate. Add estimand and method labels to `code/estimand_method.json`. Code the study's preregistration in `code/sources/preregistration.json`, by the rules in the section on the preregistration filter below.
+2. Add the paper's metadata, design classification, summary, and any needed corrections to `code/build_website_data.py`. Add curated estimates to `literature_effects.csv` and the builder's matching rules when appropriate. Add estimand and method labels to `code/estimand_method.json`. Code the study's preregistration in `code/sources/preregistration.json`, by the rules in the section on the preregistration filter below. Code each estimate in `code/sources/ai-use.json`, by the definitions at the top of that file.
 3. Add the PDF to `public/pdfs/`, using the filename in the paper metadata. Use a new filename for a revised document so older release records keep their original source.
 4. Add source and sample annotations to `src/evidence_metadata.json`. Each count needs a unit from `SAMPLE_UNITS` in `src/evidence-metadata.mjs` and a note with the PDF page. Rebuild, run the checks above, and inspect the new paper, estimates, units, links, and counts.
 5. Create a new release, verify it, and run the production build. Commit and push to `main` only when ready to publish.
 
-A batch of papers can replace step 2 with a source file. The 21 studies of December 23, 2026 are in `code/sources/additions-2026-12.json` (17 from release `2026-12-23.3` and four from release `2026-12-23.5`), and `register_additions` in the builder reads their metadata, summaries, design classes and comparison types from it. A batch of a later month needs its own source file, a line in `CODE_PATHS` of `scripts/release.mjs`, and a matching block in `scripts/audit-smoke.mjs`.
+A batch of papers can replace step 2 with a source file. The 21 studies of December 23, 2026 are in `code/sources/additions-2026-12.json` (17 from release `2026-12-23.3` and four from release `2026-12-23.5`), and `register_additions` in the builder reads their metadata, summaries, design classes and comparison types from it. The four studies of December 31, 2026 are in `code/sources/additions-2026-12-31.json`. The list `added_rows` of that file holds ten new rows of three studies that the atlas already had. A later batch needs its own source file, a line in `CODE_PATHS` of `scripts/release.mjs`, and a matching block in `scripts/audit-smoke.mjs`.
 
 Paper cards do not display study images, so new papers do not need one. The historical `image_filename` field is optional legacy metadata. The PDF and site social-preview image remain required assets.
 
@@ -101,7 +103,7 @@ Release `2026-12-23.3` adds 17 studies and 69 estimate rows from the December 20
 
 The builder registers these studies from `code/sources/additions-2026-12.json`. The file holds each study's metadata, summaries, design class and reviewed estimate values. The workbook holds the estimate rows (indices 130 to 198). `register_additions` in `code/build_website_data.py` stops the build when a workbook row has moved, or when its outcome, timing, effect, SE, interval or counts differ from the file.
 
-A study's main rows are its knowledge or skill tests taken without AI: one row for each test, time point and comparison of an AI arm with a non-AI arm. Wu et al. also has one row that compares its two AI designs. The nine retention rows of Akgun and Toker are main rows, although the paper does not say whether tools were allowed at that test. Eight rows are secondary rows and stay out of the forest plot and the pooled mean. They are the average of Kosar's two midterms, Fan and Chang's pooled "any AI" row and its three error-detection rows, Li's far-transfer task, the gain score of Wang, Fan et al., and Luo's registered trial. The Luo trial is secondary because the AI system under study ran and scored its examination.
+A study's main rows are its knowledge or skill tests taken without AI: one row for each test, time point and comparison of an AI arm with a non-AI arm. Wu et al. also has one row that compares its two AI designs. The nine retention rows of Akgun and Toker are main rows, although the paper does not say whether tools were allowed at that test. Since release `2026-12-31.1` they have the code `not_stated` and stay out of the default view. Eight rows are secondary rows and stay out of the forest plot and the pooled mean. They are the average of Kosar's two midterms, Fan and Chang's pooled "any AI" row and its three error-detection rows, Li's far-transfer task, the gain score of Wang, Fan et al., and Luo's registered trial. The Luo trial is secondary because the AI system under study ran and scored its examination.
 
 Forty-four rows are Cohen's d from the printed arm means, SDs and group sizes, and 40 of them carry the large-sample SE. `scripts/audit-smoke.mjs` recomputes them from the printed values in the source file. The other 25 rows hold a model-based or printed effect, or no standardized effect, and `src/evidence_metadata.json` gives each derivation. The comprehension rows of Veng and Rutherford store the Hedges' g that the paper prints, and the vocabulary rows apply the same formula. The paper prints no SE for the vocabulary contrast with the questionnaire group, so the atlas calculates it from the printed group sizes, the means and SDs of the covariate, and R². The same calculation reproduces the two SEs that the paper prints. Li's two main rows use the multilevel coefficient over the paper's pooled SD. Two of Wu's rows use the effects that the paper prints on the raw-SD scale. The third divides the adjusted difference by the SD that those two effects imply. The SEs come from the printed intervals of the adjusted differences. Wang et al. (2026) print no SD, so the quiz rows use an SD rebuilt from the paper's histograms, and the three exam rows have no standardized effect. Hahn et al. assigned nine recitation groups and analyzed students. The paper prints no SE that accounts for the groups, so its four rows have an effect, no SE and no interval, and they stay out of the forest plot and the pooled mean.
 
@@ -119,6 +121,54 @@ The six rows of the other three studies have no standardized effect, because the
 
 All four studies have a source PDF under a Creative Commons Attribution license, and the files are in `public/pdfs/`. The PDFs of Asher et al. and Kumar et al. print no license. Their license comes from the arXiv record.
 
+## Four studies and corrected values (release `2026-12-31.1`)
+
+Release `2026-12-31.1` adds four studies and 38 estimate rows. The studies are Li et al. (2026), Zhang et al. (2026), LearnLM Team and Eedi (2026), and Northcutt et al. (2026), with 28 rows. The other ten rows belong to three studies that the atlas already had: Kumar et al. (2025), Nie et al. (2025) and Ba et al. (2024). One Claude agent extracted each new study from its source, and a second Claude agent checked every value against the source. Claude extracted the ten rows from the linked PDFs. No human research assistant has verified these records, and all of them are in [the verification queue](docs/ra-verification-queue.md). The workbook rows have the indices 214 to 251.
+
+**The four studies.** The main row of Li et al. is the effect on students (0.32 within-class SD). The class-level version of the same comparison is a secondary row. The effect of Zhang et al. is the difference adjusted for class, divided by the pooled SD of the two groups (0.50). The paper also prints a d of 0.20 from the raw means. LearnLM Team and Eedi have 19 rows for five outcomes. The report prints an interval for the difference only for the two comparisons of the standardized test with standard remediation. The other 17 rows have no SE and stay out of the chart and the average. Northcutt et al. print no SD of the post-test, so the atlas divides their adjusted differences by the pooled SD of the pre-test. Li et al. and Zhang et al. have a Creative Commons Attribution license, and their PDFs are in `public/pdfs/`. The atlas links to the other two and hosts no copy.
+
+**Right and wrong answers.** When an outcome is a share of right answers or a yes-or-no rating, the effect is the difference between the two shares, divided by the square root of p(1 − p), where p is the share in the comparison group. The SE and the interval are divided by the same SD, which is treated as fixed. The atlas already used this rule for Oreopoulos et al. (2026). It now also applies to Kumar et al. (2025), LearnLM Team (2025), the clinical ratings of Ba et al., and the platform outcomes of LearnLM Team and Eedi (2026).
+
+**Six older studies have new or corrected values.** `scripts/audit-smoke.mjs` recomputes them from the numbers printed in the papers.
+
+- Franco et al. (2026): the paper prints no SD of the exam score. The confidence bars of the group means in Figure 3 give an SD of 1.88 points for the first comparison and 1.89 for the second. The two effects are now +0.04 and −0.12 SD, and both enter the average.
+- Kumar et al. (2025): the shares of right answers and their SEs come from the coordinates of the points and bars in Figure 3. Two new rows hold the arms in which people saw the answer before they tried the problem.
+- LearnLM Team (2025): the three effects were in percentage points and now have SD units. The control group got the platform's own static hints, so two rows changed from `ai_vs_active` to `ai_vs_bau`. The row for a second attempt at the same question is now secondary.
+- Kestin et al. (2025): the effect of 0.63 SD has an SE, computed from the RMSE that the article's supplement prints. The row for the quantile regression is now secondary.
+- Nie et al. (2025): the new main row is the effect of access to GPT-4 on the exam score of all students (+0.03 SD). The effect on the students who used GPT-4 is now secondary.
+- Ba et al. (2024): the study had only the theory exam. It now also has the seven clinical ratings. The rating of overall competence is a main row, and the other six are secondary.
+
+**Countries.** The country of Kumar et al. (2025), Lira et al. (2026), and Shen and Tamkin (2026) is now "Not stated". The three papers recruited people online and name no country for them.
+
+## AI in the test and use of the AI (release `2026-12-31.1`)
+
+Each estimate has two codes in `code/sources/ai-use.json`. The builder copies them to the study records in `src/papers.json`, in the fields `ai_at_test` and `ai_use`, with a reason and pages for each group of estimates. `aiCodes` in `src/shared.mjs` returns the two codes of every estimate.
+
+| Code for the test | Meaning | Estimates |
+| --- | --- | --- |
+| `stated` | The paper says that students did not have AI or other help, or that the test did not allow it | 171 |
+| `setting` | The paper gives no rule on AI, and the setting makes the use of AI unlikely | 80 |
+| `not_stated` | The paper does not say if students could use AI, and the setting does not settle it | 36 |
+| `available` | Students could use AI while they did the graded work | 47 |
+
+The default view and the average of the home page use the rows with the codes `stated` and `setting` (`isWithoutAI`). Before this release, a row counted as measured without AI unless it was marked as measured with AI, so a paper that said nothing counted as well. The 36 rows with the code `not_stated` come from 15 studies. They stay on the study pages with the mark "The paper does not say if students could use AI in the test", and the filter "Test taken" shows them under "AI not stated".
+
+| Code for the use | Meaning | Estimates |
+| --- | --- | --- |
+| `guided` | The tool or the assignment steered the use toward learning, for example with hints in place of answers | 125 |
+| `unguided` | Students decided what to ask and how to use the answers | 143 |
+| `neither` | A teacher or tutor used the AI or checked its messages, the AI did the task by design, or the row pools both kinds of use | 66 |
+
+With the data of this release, the home page average is +0.152 SD [0.091, 0.213] from 54 estimates in 27 studies. It was +0.156 [0.092, 0.220] from 56 estimates in 26 studies. If the tests with no word on AI also counted, it would be +0.167 [0.109, 0.224] from 32 studies. If only the tests with a stated rule counted, it would be +0.129 [0.062, 0.197] from 20 studies.
+
+The field `outcome_with_ai` agrees with the code `available`, and the audit test checks this. Sixteen older rows are now marked as measured with AI in use: ten course grades of Hausman et al., two rows each of Kim et al. and of the field study of Lehmann et al., one of LearnLM Team (2025), and the homework row of Nie et al. None of them was in the default view.
+
+The URL parameter of the filter "Use of the AI" is `use`, with the values `guided` and `unguided`. The filter "Test taken" keeps the parameter `outcome`, with the values `without_ai`, `not_stated` and `all`. The joined CSV has the columns `ai_at_test`, `ai_at_test_note`, `ai_use` and `ai_use_note`.
+
+A chart row whose test has the code `not_stated` or `available` carries a tag (" · AI not stated" or " · with AI"). The tag takes its space from the label of its own row: `chartRowLabels` accepts one limit for each row, so a long tag does not shorten the labels of the other rows. `scripts/browser-smoke.mjs` has one more check, 50 in all, for the two filters.
+
+Claude agents read each paper in the version that the atlas uses and coded each estimate, with a reason, a quotation and its page. A script found every quotation on the page that the coder named. The lead agent then read all the reasons and changed the codes of five studies: Huang et al., Campos et al., Oreopoulos and Low, LearnLM Team (2026), and one row of Franco et al. No human research assistant has verified the codes. Part E of [the verification queue](docs/ra-verification-queue.md) lists the cases that need a person.
+
 ## Preregistration filter (release `2026-12-23.6`)
 
 The filter "Registered in advance" splits the records by whether their study was preregistered. `code/sources/preregistration.json` holds the coding, one entry for each study. The builder copies it to the study records in `src/papers.json`, in the fields `preregistered`, `preregistration_status`, `preregistration_records`, `preregistration_note` and `preregistration_not_covered`. The estimate rows do not change. A changed estimate row counts as revised in a release, and a revised row needs reviewed sample and source metadata, which most older rows lack. `isPreregisteredEstimate` in `src/shared.mjs` therefore derives an estimate's status from its study record.
@@ -131,7 +181,7 @@ A study has one of five statuses:
 - `none_stated`: the paper says that the study was not preregistered.
 - `not_reported`: the paper reports no registration. For each of the 28 experiments in this group we also searched the web and found no registration. We ran no search for the six observational studies.
 
-The filter option "Preregistered" selects the first status, and "Not preregistered" selects the other four. On December 23, 2026 the five statuses have 20, 7, 2, 3 and 34 studies.
+The filter option "Preregistered" selects the first status, and "Not preregistered" selects the other four. On December 23, 2026 the five statuses have 20, 7, 2, 3 and 34 studies. With the four studies of December 31, 2026 they have 22, 7, 2, 4 and 35.
 
 Two Claude agents read each paper independently, in the version that the atlas hosts or links. The two readings agree on what each of the 66 papers says. We then opened the registry records and compared their dates with the study dates. When a paper gives no dates, the record's own statement about existing data decides. The 27 registered studies have 30 records, and 29 of them carry a date. Each date was read in the registry, in the World Health Organization copy of a Chinese Clinical Trial Registry record, or, for Lira et al., in the authors' compiled file of their AsPredicted records. AsPredicted prints its dates in Pacific Time. The record without a date is that of Asirvatham et al.: the paper withholds the registration number, so the atlas prints neither the number nor the date. No human research assistant has verified the coding.
 
@@ -140,6 +190,8 @@ Chung et al. write that the government launched the program in January 2025. The
 Seven registrations are late. Five are trial registrations of medical-education studies, submitted after the study ended (Huang et al.; Wang, Fan et al.; Luo et al.; Zhao et al.) or after its first test (Gan et al.). Luo et al. call their registration prospective. The ClinicalTrials.gov record was first submitted on January 3, 2024, and the trial ran from November 14 to December 7, 2023. Oreopoulos et al. (2026) print AEARCTR-0018678, the record of a later trial. The record that describes their experiment, AEARCTR-0018315, and its pre-analysis plan are dated April 9, 2026, after the two experiment weeks. The record of Barrera-Osorio and Muñoz-Morales is dated January 26, 2026, after the midline tests of November 2025 that the paper reports.
 
 In a paper with several studies, `estimates_not_covered` lists the estimates from a study that the paper calls not preregistered. Lehmann et al. is the one case: the two rows of the field study (Study 1) are not covered, and the rows of the two laboratory experiments are.
+
+Two of the four studies of December 31, 2026 are preregistered. Li et al. give the dates of their registration and of its amendments, and no number. We found the two records at OSF by the names of the authors, and the dates agree with the paper. LearnLM Team and Eedi print AEARCTR-0018079, dated April 9, 2026, four days before the trial began. In both papers, `estimates_not_covered` lists the rows of an analysis that the authors call exploratory or not preregistered. Zhang et al. say that no single outcome was preregistered. Northcutt et al. name no registration, and a web search found none. Claude read these four papers once.
 
 The coding covers the timing of the registration only. We did not compare the registered outcomes and analyses with those in each paper.
 
@@ -201,7 +253,7 @@ This release changes how the site shows the records. No study record and no esti
 
 **Search and the list of studies.** The search reads all studies: title, authors, year, venue, country, population, main subject, AI tool and summary, without accents (`studySearchText`). A search starts with its second character, and a study matches when its record has every word (`matchesSearch`). A word of three or more letters can stand inside a longer word, so "GPT" finds "ChatGPT". A shorter word, or a number, must start a word. Studies that match the search and not the filters appear in their own group, and their cards show no effect. A button under the title "The studies" adds the studies that the filters hide, and writes `list=all` in the URL.
 
-**Results measured with AI in use.** Every row with `outcome_with_ai` says so in the chart, the table, the hover card and the study page. On a study page these rows come after the rows measured without AI. `averageSentence` in `src/shared.mjs` writes which estimates of a study enter the average at the top of the home page, and why the others stay out.
+**Results measured with AI in use.** Every row with `outcome_with_ai` says so in the chart, the table, the hover card and the study page. On a study page these rows come after the rows measured without AI. `averageSentence` in `src/shared.mjs` writes which estimates of a study enter the average at the top of the home page, and why the others stay out. Since release `2026-12-31.1` a row of a test for which the paper does not say if students could use AI also has its own mark, and on a study page these rows stand between the two groups.
 
 **Links.** The rows of the chart and the table, the cards and the search matches are links, so a reader can open a study in a new tab. The parameter `estimate` names the row that the reader opened, and the study page marks it. A link with a selection shows a bar at the top of the page, with the selection and its average. "Copy view link" writes a link that ends at `#results`, and older links that end at `#evidence` still work. A reload returns to the same place on the page. A click on a result of a study page leads to its full record, and Back returns to the result. When the width of the window changes, for example when a phone turns, the page stays at the same row, card or paragraph (`useHeldPlace`).
 
@@ -227,7 +279,7 @@ Asirvatham et al. (2026) was added on October 24, 2026 with 14 estimates from se
 
 Filters, search, chart/table choice, and both sort orders are stored in the URL. “Copy view link” opens the same selection on another device, including the chosen chart/table view. If clipboard access fails, a selectable link appears. Browser Back/Forward and returning from a study preserve the selection. Invalid URL values fall back to valid choices with a notice. Filter changes replace the current history entry rather than adding one entry per keystroke.
 
-The filter "Time of the test" (any time, immediate, delayed) uses the existing `outcome_timing` field. It changes the chart, table, study cards, counts, and filtered export. It does not change the default headline pooled estimate. Timing and AI availability during assessment remain separate filters. Differences between immediate and delayed subsets do not identify learning decay. No timing classifications were changed in this implementation; unresolved source questions are in `evidence_metadata.json` under `timing_audit`.
+The filter "Time of the test" (any time, immediate, delayed) uses the existing `outcome_timing` field. It changes the chart, table, study cards, counts, and filtered export. It does not change the default headline pooled estimate. Timing, AI availability during assessment, and the use of the AI are separate filters. Differences between immediate and delayed subsets do not identify learning decay. No timing classifications were changed in this implementation; unresolved source questions are in `evidence_metadata.json` under `timing_audit`.
 
 A shared view always uses the current dataset. It is not a frozen result. Exports record the release ID, release date, and filter selection. Full exports explicitly identify their full-dataset scope.
 
@@ -253,7 +305,7 @@ A count without a checked unit appears as a number alone on study cards, hover c
 
 ## September 23 numerical corrections
 
-The corrected collection excludes Kalam under the stated minimum of 50 participants: its whole trial randomized 33. The previous release retains its records. Franco's verified raw coefficients remain available, but its unverified SD conversion is no longer displayed or pooled. Henkel retains the reported effect without the unsupported individual-level SE for a school-randomized trial. Two Lehmann subgroup intervals remain unavailable because the required covariance is not reported.
+The corrected collection excludes Kalam under the stated minimum of 50 participants: its whole trial randomized 33. The previous release retains its records. Franco's verified raw coefficients remain available, but its unverified SD conversion is no longer displayed or pooled. (Release `2026-12-31.1` added a conversion with an SD computed from Figure 3 of the paper.) Henkel retains the reported effect without the unsupported individual-level SE for a school-randomized trial. Two Lehmann subgroup intervals remain unavailable because the required covariance is not reported.
 
 Other corrections cover Lira's SE, Lehmann's method labels, Liu's effect direction and reported interval, domain classifications, sample counts, and study summaries. Bassner's gain estimates now use observed within-person gain variances and full-precision arm statistics. Its SE treats the pooled pretest SD as fixed, an explicit approximation. Contractor and Reyes uses the September PDF and nine matching regression rows. The accuracy endpoint uses regression N=196; its notes disclose that the PDF appendix prints a shared N=198 line.
 

@@ -11,8 +11,8 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import { CSV_METADATA_COLUMNS, flattenEstimateMetadata } from "../src/evidence-metadata.mjs";
 import {
-  bibtexEntry, ciOf, matchesSearch, pooledAverage, preregisteredEstimateIds, randomEffectsMean, searchWords, selectEstimates,
-  studySearchText,
+  aiCodes, bibtexEntry, ciOf, isWithoutAI, matchesSearch, pooledAverage, preregisteredEstimateIds, randomEffectsMean, searchWords,
+  selectEstimates, studySearchText,
 } from "../src/shared.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,7 +23,11 @@ const release = JSON.parse(readFileSync(join(root, "src/release.json"), "utf8"))
 const paperByKey = new Map(papers.map(p => [p.paper_key, p]));
 const estimateById = new Map(estimates.map(e => [e.estimate_id, e]));
 const studentKeys = new Set(papers.filter(p => !["Adults general", "Professional"].includes(p.population_category)).map(p => p.paper_key));
-const primary = estimates.filter(e => studentKeys.has(e.paper_key) && !e.is_subgroup && !e.outcome_with_ai && (e.comparison_type || "ai_vs_bau") === "ai_vs_bau");
+// The codes of the papers: AI in the test, and the use of the AI.
+const codes = aiCodes(papers);
+const testOf = e => codes.get(e.estimate_id).test, useOf = e => codes.get(e.estimate_id).use;
+const againstNoAI = estimates.filter(e => studentKeys.has(e.paper_key) && !e.is_subgroup && (e.comparison_type || "ai_vs_bau") === "ai_vs_bau");
+const primary = againstNoAI.filter(e => isWithoutAI(testOf(e)));
 const defaultRows = primary.filter(e => e.design_class !== "observational");
 const observationalRows = primary.filter(e => e.design_class === "observational");
 const preregisteredIds = preregisteredEstimateIds(papers, estimates);
@@ -403,12 +407,14 @@ async function main() {
     await reset.click();
     assert.equal(await search().inputValue(), "", "Reset did not clear search");
     await eventually(async () => assert.equal(await page.getByRole("button", { name: /Clear all/ }).count(), 0), "Clear all stayed visible after clearing search");
+    // Course grades include work done with the AI at hand, so these rows need the choice "Any test".
     await filter("design", "Observational studies");
+    await filter("outcome", "Any test");
     await search().fill("Hausman");
     await page.getByText("The matching records have no standardized effect or no confidence interval, so the chart cannot show them.", { exact: true }).waitFor();
     assert.equal(await page.getByText(/No studies match/).count(), 0, "Missing effects are mislabeled as no matching records");
     await page.getByRole("button", { name: "Open the table", exact: true }).click();
-    const hausmanRows = observationalRows.filter(e => e.paper_key === "hausman_etal_2025");
+    const hausmanRows = againstNoAI.filter(e => e.paper_key === "hausman_etal_2025");
     assert.equal(hausmanRows.length, 4, "Hausman regression fixture changed");
     await eventually(async () => sameMembers(await tableIDs(), idsOf(hausmanRows), "Hausman records disappeared from Table"), "Hausman table did not update");
   });
@@ -547,6 +553,79 @@ async function main() {
     assert.equal(await fact.getByRole("link").count(), 0, "An unverified report must not link to a record");
     const silent = papers.find(paper => paper.preregistration_status === "not_reported");
     assert.equal(await openRecord(silent), "The paper reports none.");
+  });
+
+  await test("the filters on the use of the AI and on the test follow the codes, reach the link and the CSV, and reset", async () => {
+    await home();
+    await page.getByRole("button", { name: "Table", exact: true }).click();
+    const experiments = againstNoAI.filter(e => e.design_class !== "observational");
+    const cases = [
+      ["use", "Guided", "guided", "useMode", defaultRows.filter(e => useOf(e) === "guided"), "· guided use of the AI ·"],
+      ["use", "Unguided", "unguided", "useMode", defaultRows.filter(e => useOf(e) === "unguided"), "· unguided use of the AI ·"],
+      ["outcome", "AI not stated", "not_stated", "outcomeMode", experiments.filter(e => testOf(e) === "not_stated"), "· tests for which the paper does not say if students could use AI ·"],
+      ["outcome", "Any test", "all", "outcomeMode", experiments, "· tests taken with or without AI ·"],
+    ];
+    const scope = page.getByTestId("view-scope");
+    const clear = page.getByRole("button", { name: "Clear all (1)", exact: true });
+    for (const [name, label, value, field, expected, phrase] of cases) {
+      assert.ok(expected.length > 0 && expected.length !== defaultRows.length, `The checked-in data have no rows for ${label}`);
+      await filter(name, label);
+      await eventually(async () => sameMembers(await tableIDs(), idsOf(expected), `${label} selected the wrong records`), `${label} did not update`);
+      assert.equal(new URL(page.url()).searchParams.get(name), value, `The address lacks the choice ${label}`);
+      assert.ok((await scope.innerText()).includes(phrase), `Current view does not name the choice ${label}`);
+      const exported = await readDownload(page, "↓ CSV (filtered)");
+      checkCSV(exported, expected);
+      for (const row of exported) {
+        const source = estimateById.get(row.estimate_id);
+        assert.deepEqual([row.ai_at_test, row.ai_use], [testOf(source), useOf(source)], `${row.estimate_id}: the CSV has other codes`);
+        assert.equal(new URL(row.view_url).searchParams.get(name), value, "CSV view URL dropped the choice");
+        assert.equal(JSON.parse(row.selection)[field], value);
+      }
+      await clear.click();
+      await eventually(async () => sameMembers(await tableIDs(), idsOf(defaultRows), "Clear all did not restore the default view"), `Clear all did not end the choice ${label}`);
+      assert.equal(new URL(page.url()).searchParams.get(name), null, `Clear all left ${label} in the address`);
+    }
+    // The note under the chart counts the results of its average that come from tests with AI, or with no word on AI.
+    for (const [outcome, rows] of [["not_stated", experiments.filter(e => testOf(e) === "not_stated")], ["all", experiments]]) {
+      const pooled = rows.filter(e => Number.isFinite(e.effect_size_sd) && e.se > 0);
+      const [withAI, silent] = ["available", "not_stated"].map(code => pooled.filter(e => testOf(e) === code).length);
+      const parts = [withAI && `${withAI} estimates measured with AI in use`, silent && `${silent} estimates from tests for which the paper does not say if students could use AI`].filter(Boolean);
+      await openPage(`?outcome=${outcome}`);
+      await forest().waitFor();
+      const note = (await page.getByTestId("chart-notes").innerText()).replace(/\s+/g, " ");
+      assert.ok(note.includes(`The average includes ${parts.join(" and ")}. The average at the top of the page covers only tests taken without AI.`), `The note under the chart miscounts: ${note.slice(0, 500)}`);
+    }
+    await openPage("?view=table");
+    // The full export carries both codes and their reasons for each record.
+    for (const row of await readDownload(page, "↓ CSV (full dataset)")) {
+      const source = estimateById.get(row.estimate_id);
+      assert.deepEqual([row.ai_at_test, row.ai_use], [testOf(source), useOf(source)], `${row.estimate_id}: the full CSV has other codes`);
+      assert.ok(row.ai_at_test_note.length > 20 && row.ai_use_note.length > 20, `${row.estimate_id}: the full CSV lacks the reason of a code`);
+    }
+    // A shared link opens the same choices.
+    await openPage("?use=guided&outcome=all&view=table");
+    await isChosen("use", "Guided");
+    await isChosen("outcome", "Any test");
+    await eventually(async () => sameMembers(await tableIDs(), idsOf(experiments.filter(e => useOf(e) === "guided")), "The link opened another view"), "The link did not open its view");
+    // The study record gives each code with its reason and pages.
+    const words = { stated: "Without AI.", setting: "Likely without AI.", not_stated: "Not stated.", available: "With AI.", guided: "Guided.", unguided: "Unguided.", neither: "Neither guided nor unguided." };
+    const kinds = [...Object.keys(words)].map(value => papers.find(paper => [...paper.ai_at_test, ...paper.ai_use].some(group => group.value === value && !group.control_value)));
+    const twoDesigns = papers.find(paper => paper.ai_use.some(group => group.control_value && group.control_value !== group.value));
+    for (const paper of new Set([...kinds, twoDesigns])) {
+      await openPage(`?paper=${paper.paper_key}`);
+      for (const [name, groups] of [["ai-at-test", paper.ai_at_test], ["ai-use", paper.ai_use]]) {
+        const shown = (await page.getByTestId(name).innerText()).replace(/\s+/g, " ").trim();
+        for (const group of groups) {
+          const start = group.control_value && group.control_value !== group.value
+            ? `${words[group.value].slice(0, -1)} (the comparison version: ${words[group.control_value].slice(0, -1).toLowerCase()}).` : words[group.value];
+          assert.ok(shown.includes(`${start} ${group.reason} (${group.pages.length > 1 ? "pp." : "p."} ${group.pages.join(", ")})`), `${paper.paper_key}: the record lacks "${start}" with its reason: ${shown.slice(0, 200)}`);
+        }
+      }
+    }
+    // The About page counts the tests with no word on AI.
+    const notStated = estimates.filter(e => testOf(e) === "not_stated");
+    await openPage("about/");
+    await page.getByText(`This is the case for ${notStated.length} estimates from ${studiesOf(notStated).size} studies.`).waitFor();
   });
 
   const sharedExpected = defaultRows.filter(row => row.learning_domain === "General knowledge" &&
@@ -720,7 +799,8 @@ async function main() {
   });
 
   await test("chart labels are distinct and the chart is as wide as its box on desktop, tablet, and phone", async () => {
-    const queries = ["?view=chart", "?view=chart&sample=all&outcome=all", "?view=chart&comparison=ai_vs_active&sample=all&outcome=all", "?view=chart&comparison=ai_bundled&sample=all&outcome=all"];
+    const queries = ["?view=chart", "?view=chart&sample=all&outcome=all", "?view=chart&comparison=ai_vs_active&sample=all&outcome=all", "?view=chart&comparison=ai_bundled&sample=all&outcome=all",
+      "?view=chart&outcome=not_stated"];
     // Some readers set wider letters, words, and lines in their browser (WCAG 1.4.12).
     const wideLetters = "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }";
     // A phone set to larger text is 320 px wide.
@@ -1060,7 +1140,7 @@ async function main() {
     const missingEffect = estimates.find(row => !Number.isFinite(row.effect_size_sd));
     const missingInterval = estimates.find(row => Number.isFinite(row.effect_size_sd) && !hasInterval(row));
     assert.ok(missingEffect && missingInterval, "Checked-in unavailable-result fixtures are missing");
-    const auditCases = ["franco_etal_2026__est85", "franco_etal_2026__est86", "lehmann_etal_2024__sg2", "lehmann_etal_2024__sg4"]
+    const auditCases = ["rismanchian_etal_2026__est112", "learnlm_team_and_eedi_2026__est219", "lehmann_etal_2024__sg2", "lehmann_etal_2024__sg4"]
       .map(id => estimateById.get(id)).filter(Boolean);
     for (const source of [missingEffect, missingInterval, ...auditCases]) {
       const recordURL = new URL(homeURL);
@@ -1077,8 +1157,8 @@ async function main() {
       if (!source.is_subgroup) await page.getByText(`Estimate records (${estimates.filter(e => e.paper_key === source.paper_key && !e.is_subgroup).length})`, { exact: true }).waitFor();
     }
     // A study card with no standardized effect in the view shows a dash and no unit.
-    await home();
-    const card = page.locator('#studies [data-paper-key="franco_etal_2026"]');
+    await openPage("?design=obs&outcome=all");
+    const card = page.locator('#studies [data-paper-key="hausman_etal_2025"]');
     await card.waitFor();
     const cardText = (await card.innerText()).replace(/\s+/g, " ").trim();
     assert.ok(cardText.endsWith("—") && !/—\s*SD/i.test(cardText), `A card with no standardized effect shows a unit: ${cardText.slice(-40)}`);
@@ -1231,9 +1311,12 @@ async function main() {
     assert.equal(new URL(page.url()).searchParams.has("list"), false);
 
     // One study, and no study.
-    await openPage("?domain=Engineering&list=all");
+    const subjects = [...new Set(estimates.map(e => e.learning_domain))].map(subject => [subject, studiesOf(defaultRows.filter(row => row.learning_domain === subject)).size]);
+    const [one, none] = [1, 0].map(size => subjects.find(([, found]) => found === size)?.[0]);
+    assert.ok(one && none, "The data need a subject with one study and a subject with none in the default view");
+    await openPage(`?domain=${one}&list=all`);
     await count.getByRole("button", { name: "Show only the study that matches", exact: true }).waitFor();
-    await openPage("?domain=Mixed&list=all");
+    await openPage(`?domain=${none}&list=all`);
     await count.getByText(`0 of ${papers.length} studies match the filters.`, { exact: true }).waitFor();
     assert.equal(await count.getByRole("button").count(), 0, "A button offers a list of no studies");
   });
@@ -1368,19 +1451,22 @@ async function main() {
   });
 
   await test("results measured with AI in use have a label in the chart, the table, and the study page", async () => {
-    const rows = estimates.filter(e => studentKeys.has(e.paper_key) && !e.is_subgroup && (e.comparison_type || "ai_vs_bau") === "ai_vs_bau" && e.design_class !== "observational");
-    const withAI = rows.filter(e => e.outcome_with_ai);
-    assert.ok(withAI.length > 0, "The data lack results measured with AI in use");
+    const rows = againstNoAI.filter(e => e.design_class !== "observational");
+    const withAI = rows.filter(e => e.outcome_with_ai), notStated = rows.filter(e => testOf(e) === "not_stated");
+    const NOT_STATED = "The paper does not say if students could use AI in the test";
+    assert.ok(withAI.length > 0 && notStated.length > 0, "The data lack results measured with AI in use, or tests with no word on AI");
     const tagged = (selector, text) => page.locator(`${selector} [data-estimate-id]`).evaluateAll((nodes, words) =>
       nodes.filter(node => node.textContent.includes(words)).map(node => node.dataset.estimateId), text);
     await openPage("?outcome=all");
     await eventually(async () => sameMembers(await plottedIDs(), idsOf(rows.filter(hasInterval)), "The chart shows another view"), "The view with both kinds of tests did not open");
     sameMembers(await tagged(forestSelector, "· with AI"), idsOf(withAI.filter(hasInterval)), "The chart labels other rows");
+    sameMembers(await tagged(forestSelector, "· AI not stated"), idsOf(notStated.filter(hasInterval)), "The chart marks other rows as not stated");
     await page.getByRole("button", { name: "Table", exact: true }).click();
     await page.locator("#evidence table").waitFor();
     sameMembers(await tagged("#evidence table", "Measured with AI in use"), idsOf(withAI), "The table labels other rows");
+    sameMembers(await tagged("#evidence table", NOT_STATED), idsOf(notStated), "The table marks other rows as not stated");
     // On a study page these results come after the learning results, under their own title.
-    const key = [...studiesOf(withAI)].find(paperKey => rows.some(e => e.paper_key === paperKey && !e.outcome_with_ai));
+    const key = [...studiesOf(withAI)].find(paperKey => rows.some(e => e.paper_key === paperKey && isWithoutAI(testOf(e))));
     await openPage(`?paper=${key}`);
     const results = page.getByTestId("study-results");
     await results.getByRole("heading", { name: "Measured without AI (learning)", exact: true }).waitFor();
@@ -1389,6 +1475,15 @@ async function main() {
     const flags = order.map(id => Boolean(estimateById.get(id).outcome_with_ai));
     assert.deepEqual(flags, [...flags].sort(), "A result measured with AI stands before a learning result");
     assert.match(await page.getByTestId("average-status").innerText(), /measured with AI in use/);
+    // The results of a test with no word on AI have their own title, after the learning results.
+    const silent = [...studiesOf(notStated)].find(paperKey => rows.some(e => e.paper_key === paperKey && isWithoutAI(testOf(e))));
+    await openPage(`?paper=${silent}`);
+    await results.getByRole("heading", { name: "Measured without AI (learning)", exact: true }).waitFor();
+    await results.getByRole("heading", { name: NOT_STATED, exact: true }).waitFor();
+    const places = (await results.locator("[data-result-id]").evaluateAll(nodes => nodes.map(node => node.dataset.resultId)))
+      .map(id => ["without", "not_stated", "available"].indexOf(isWithoutAI(codes.get(id).test) ? "without" : codes.get(id).test));
+    assert.deepEqual(places, [...places].sort(), "A test with no word on AI stands before a learning result");
+    assert.match(await page.getByTestId("average-status").innerText(), /for which the paper does not say if students could use AI/);
   });
 
   await test("a study page starts with its main results, and a row leads to its full record", async () => {
