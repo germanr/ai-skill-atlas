@@ -12,7 +12,7 @@ import { createServer } from "vite";
 import { CSV_METADATA_COLUMNS, flattenEstimateMetadata } from "../src/evidence-metadata.mjs";
 import {
   bibtexEntry, ciOf, matchesSearch, pooledAverage, preregisteredEstimateIds, randomEffectsMean, searchWords, selectEstimates,
-  studyDirections, studySearchText,
+  studySearchText,
 } from "../src/shared.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -327,7 +327,7 @@ async function main() {
     assert.equal(geometry.text, `Average of ${expected.k} studies: ${signed(expected.mean)} SD, 95% CI [${signed(expected.lo)}, ${signed(expected.hi)}]`, "The row of the average must state the full interval");
   });
 
-  await test("the default average counts each study once, and the first screen states it in words", async () => {
+  await test("the default average counts each study once, and the first screen and the chart state the same average", async () => {
     await home();
     const pool = randomEffectsMean(defaultRows);
     const pooledRows = defaultRows.filter(e => e.effect_size_sd != null && e.se > 0);
@@ -337,18 +337,15 @@ async function main() {
     const homeText = await page.locator("body").innerText();
     const mean = signed(pool.mean);
     assert.ok(homeText.includes(`Average of ${pool.k} studies (random effects)`), "Hero does not state the number of pooled studies");
-    const answer = (await page.getByTestId("answer").innerText()).replace(/\s+/g, " ");
-    assert.ok(answer.includes(`In ${pool.k} randomized studies, students who were given AI scored ${Math.abs(pool.mean).toFixed(2)} standard deviations`), `The answer does not state the average: ${answer}`);
-    assert.ok(answer.startsWith(pool.lo > 0 ? "On average, AI helped." : pool.hi < 0 ? "On average, AI hurt." : "On average, the effect is not clear."), `The answer does not follow the interval: ${answer}`);
-    const directions = studyDirections(defaultRows);
-    assert.equal(directions.gain + directions.loss + directions.unclear, pool.k, "The directions of the studies do not add up");
-    assert.match(homeText.replace(/\s+/g, " "), new RegExp(`${directions.gain || "none"} finds? a clear gain, ${directions.loss || "none"} a clear loss, and ${directions.unclear || "none"} no clear effect`));
+    const first = (await page.locator(".hero-pooled").innerText()).replace(/\s+/g, " ");
+    assert.ok(first.includes(`${mean}SD 95% CI [${signed(pool.lo)}, ${signed(pool.hi)}]`), `The first screen shows another average: ${first}`);
+    // The first screen gives the average as a number. Release 2026-12-30.1 removed the sentences under the title.
+    assert.doesNotMatch(await page.locator(".hero-grid").innerText(), /On average|percentile|clear gain|clear loss/, "The sentences under the title are back");
     assert.equal(await forest().locator("g[data-average]").getAttribute("aria-label"),
       `Average of ${pool.k} studies: ${mean} SD, 95% CI [${signed(pool.lo)}, ${signed(pool.hi)}]`, "The chart shows another average");
     assert.ok(homeText.includes(`Average (random effects): ${mean} SD`), "Plot note shows another pooled mean");
     assert.ok(homeText.includes(`across ${pool.k} studies, from ${pool.nEstimates} estimates`), "Plot note does not state studies and estimates");
     assert.ok(homeText.includes("A study with several estimates counts once."), "Pooling rule is missing from the home page");
-    assert.ok(homeText.includes("are counts of studies, so they can differ from a count of the rows."), "The note does not say why the counts of the first screen differ from the rows");
     // The word "Average" stands below its mark, and it covers no number.
     try {
       for (const width of [1440, 390, 320]) {
@@ -1254,7 +1251,7 @@ async function main() {
     assert.ok(text.startsWith("The chart and the list of studies show a selection: Math, Delayed tests."), `The bar does not name the selection: ${text}`);
     const k = randomEffectsMean(rows)?.k || 0;
     assert.ok(text.includes(average ? `Average of ${average.k} studies: ${signed(average.mean)} SD` : k ? `Too few studies for an average (${nStudies(k)}).` : "No study in this view can enter an average."), `The bar states another average: ${text}`);
-    assert.ok(text.includes("The answer under the title is for the default view."), "The bar does not say what the first screen shows");
+    assert.ok(text.includes("The average at the top of the page is for the default view."), "The bar does not say what the first screen shows");
     await bar.getByRole("link", { name: "Go to the results", exact: true }).click();
     await eventually(async () => {
       const top = await page.locator("#results").evaluate(node => node.getBoundingClientRect().top);
@@ -1474,8 +1471,8 @@ async function main() {
 
   await test("the site name and the menu lead to the top and keep the filters, also from the other pages", async () => {
     // Back undoes the link to the results, and Forward returns to the results.
-    await openPage("");
-    await page.getByRole("link", { name: "See the results in the chart", exact: true }).click();
+    await openPage("?timing=immediate");
+    await page.getByTestId("link-selection").getByRole("link", { name: "Go to the results", exact: true }).click();
     await filter("subject", "Math");
     await page.goBack();
     await eventually(async () => assert.equal(await page.evaluate(() => window.scrollY), 0), "Back did not return to the link");

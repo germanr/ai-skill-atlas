@@ -160,31 +160,6 @@ export function pooledAverage(estimates) {
   return result && result.k >= MIN_POOLED_STUDIES ? result : null;
 }
 
-// How many studies find a clear gain, a clear loss, and no clear effect. The
-// 95% interval of a study's effect is above zero, below zero, or includes zero.
-export function studyDirections(estimates) {
-  const counts = { gain: 0, loss: 0, unclear: 0 };
-  for (const { effect, se } of aggregateByStudy(estimates)) {
-    counts[effect - 1.96 * se > 0 ? "gain" : effect + 1.96 * se < 0 ? "loss" : "unclear"] += 1;
-  }
-  return counts;
-}
-
-// The share of a standard normal distribution below z
-// (Abramowitz and Stegun, formula 26.2.17; the error is below 1e-7).
-export function normalCdf(z) {
-  const t = 1 / (1 + 0.2316419 * Math.abs(z));
-  const tail = Math.exp(-(z * z) / 2) / Math.sqrt(2 * Math.PI) *
-    t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
-  return z >= 0 ? 1 - tail : tail;
-}
-// Where an effect moves a person from the middle of the comparison group.
-export const percentileAfter = (effect) => Math.round(100 * normalCdf(effect));
-export function ordinal(n) {
-  const ending = n % 100 >= 11 && n % 100 <= 13 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th";
-  return `${n}${ending}`;
-}
-
 // One CI definition for the whole site: the stored interval when present,
 // otherwise effect ± 1.96·SE, otherwise nulls.
 export function ciOf(e) {

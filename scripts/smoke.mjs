@@ -6,8 +6,7 @@ import { dirname, join } from "node:path";
 import {
   MIN_POOLED_STUDIES, aggregateByStudy, averageSentence, bibtexAuthors, bibtexEntry, bibtexText, chartRowLabels, ciOf, countStudies, cutAtWord,
   filterEstimates, fullStudyLabel, isPlottableEstimate, isPoolableEstimate, isPreregisteredEstimate, isStudentPaper, matchesSearch,
-  normalCdf, ordinal, percentileAfter, pooledAverage, preregisteredEstimateIds, randomEffectsMean, resultLabels, searchWords,
-  selectEstimates, studyDirections, studySearchText,
+  pooledAverage, preregisteredEstimateIds, randomEffectsMean, resultLabels, searchWords, selectEstimates, studySearchText,
 } from "../src/shared.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -146,20 +145,6 @@ check(MIN_POOLED_STUDIES === 3, "the smallest number of studies for an average c
 check(pooledAverage([]) === null && pooledAverage(threeRows.slice(0, 3)) === null, "fewer than three studies must give no average");
 check(pooledAverage(threeRows)?.mean === pooledRows.mean, "three studies must give the random-effects mean");
 check(pooledAverage(defaultView)?.mean === defaultPool.mean, "the default average changed");
-
-// ── the sentences of the first screen ───────────────────────────────────────
-const directions = studyDirections(defaultView);
-check(directions.gain + directions.loss + directions.unclear === defaultPool.k, "each pooled study must count once as gain, loss, or unclear");
-const oneOfEach = studyDirections([
-  { paper_key: "up", effect_size_sd: 0.5, se: 0.1 }, { paper_key: "down", effect_size_sd: -0.5, se: 0.1 },
-  { paper_key: "wide", effect_size_sd: 0.5, se: 0.4 }, { paper_key: "no error", effect_size_sd: 0.5, se: null },
-]);
-check(JSON.stringify(oneOfEach) === JSON.stringify({ gain: 1, loss: 1, unclear: 1 }), "studyDirections must compare the interval with zero");
-for (const [z, share] of [[0, 0.5], [0.16, 0.5635595], [1, 0.8413447], [1.96, 0.9750021], [-1, 0.1586553], [-2.5, 0.0062097]]) {
-  check(Math.abs(normalCdf(z) - share) < 1e-6, `normalCdf(${z}) must be ${share}`);
-}
-check(percentileAfter(0) === 50 && percentileAfter(0.156) === 56 && percentileAfter(-0.2) === 42, "percentileAfter is wrong");
-check([1, 2, 3, 4, 11, 12, 13, 21, 52, 53, 56, 111].map(ordinal).join(" ") === "1st 2nd 3rd 4th 11th 12th 13th 21st 52nd 53rd 56th 111th", "ordinal is wrong");
 check(defaultPool.k === new Set(defaultPoolable.map(e => e.paper_key)).size && defaultPool.nEstimates === defaultPoolable.length,
   "default pooled estimate must count each study once");
 // Rows that repeat a main row's data are secondary rows, outside the default view.

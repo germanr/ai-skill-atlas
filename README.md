@@ -197,7 +197,7 @@ This release changes how the site shows the records. No study record and no esti
 
 **Average.** The site shows an average only when at least three studies enter it (`MIN_POOLED_STUDIES` and `pooledAverage` in `src/shared.mjs`). `randomEffectsMean` still gives a result for one study, and the tests use it.
 
-**First screen.** The sentences under the title come from the data: the average, the percentile that a typical student reaches with that effect (`percentileAfter`), and the number of studies with a clear gain, a clear loss and no clear effect (`studyDirections`, from the 95% interval of each study).
+**First screen.** Release `2026-12-26.2` stated the average in words under the title, with a percentile and the number of studies with a clear gain, a clear loss and no clear effect. Release `2026-12-30.1` removed these sentences and the functions behind them (`studyDirections`, `percentileAfter`, `normalCdf` and `ordinal`). The first screen gives the average as a number with its confidence interval.
 
 **Search and the list of studies.** The search reads all studies: title, authors, year, venue, country, population, main subject, AI tool and summary, without accents (`studySearchText`). A search starts with its second character, and a study matches when its record has every word (`matchesSearch`). A word of three or more letters can stand inside a longer word, so "GPT" finds "ChatGPT". A shorter word, or a number, must start a word. Studies that match the search and not the filters appear in their own group, and their cards show no effect. A button under the title "The studies" adds the studies that the filters hide, and writes `list=all` in the URL.
 

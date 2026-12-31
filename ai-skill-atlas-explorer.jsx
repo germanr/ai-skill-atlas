@@ -4,8 +4,8 @@ import ESTIMATES_RAW from "./src/estimates.json";
 import CREATIVITY_DATA from "./src/creativity_papers.json";
 import {
   aggregateByStudy, averageSentence, bibtexEntry, chartRowLabels, ciOf, countStudies, cutAtWord, fullStudyLabel, isPlottableEstimate,
-  isPoolableEstimate, isStudentPopulation, matchesSearch, ordinal, percentileAfter, pooledAverage, preregisteredEstimateIds,
-  resultLabels, searchWords, selectEstimates, studyDirections, studySearchText,
+  isPoolableEstimate, isStudentPopulation, matchesSearch, pooledAverage, preregisteredEstimateIds,
+  resultLabels, searchWords, selectEstimates, studySearchText,
 } from "./src/shared.mjs";
 import RELEASE from "./src/release.json";
 import RELEASE_INDEX from "./public/releases/index.json";
@@ -691,7 +691,7 @@ function SiteHeader({ active, onSection, homeHref }) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// First screen: the answer in words, the average, and every estimate on one axis
+// First screen: the average, and every estimate on one axis
 // ────────────────────────────────────────────────────────────────────────────
 const STRIP_TOP = 24;
 
@@ -750,38 +750,6 @@ function StripPlot({ estimates, pooled, height = 116 }) {
   );
 }
 
-// The answer to the question in the title. Every number comes from the data, and the
-// first sentence follows a rule: the 95% interval of the average is above zero, below
-// zero, or includes zero.
-function Answer({ pooled, estimates }) {
-  const verdict = pooled.lo > 0 ? "On average, AI helped." : pooled.hi < 0 ? "On average, AI hurt." : "On average, the effect is not clear.";
-  const clear = pooled.lo > 0 || pooled.hi < 0;
-  const { gain, loss, unclear } = studyDirections(estimates);
-  const some = (n) => n || "none";
-  return (
-    <>
-      <p data-testid="answer" style={{
-        fontFamily: F.serif, fontSize: "clamp(19px, 1.9vw, 21px)", lineHeight: 1.45, color: C.ink, maxWidth: 620, marginTop: 18,
-        animation: "fadeUp 0.55s cubic-bezier(.22,1,.36,1) 0.12s both",
-      }}>
-        <strong style={{ fontWeight: 650 }}>{verdict}</strong>{" "}
-        In {pooled.k} randomized studies, students who were given AI scored {Math.abs(pooled.mean).toFixed(2)} standard
-        deviations {pooled.mean < 0 ? "lower" : "higher"} on tests that they took without AI
-        {clear
-          ? `. This moves a typical student from the 50th to about the ${ordinal(percentileAfter(pooled.mean))} percentile.`
-          : ", and the 95% confidence interval includes zero."}
-      </p>
-      <p style={{
-        fontFamily: F.sans, fontSize: 14.5, lineHeight: 1.6, color: C.ink2, maxWidth: 620, marginTop: 12,
-        animation: "fadeUp 0.55s cubic-bezier(.22,1,.36,1) 0.15s both",
-      }}>
-        The results differ across studies: {some(gain)} {gain === 1 ? "finds" : "find"} a clear gain, {some(loss)} a clear loss,
-        and {some(unclear)} no clear effect. <a href="#results" className="text-link" style={{ whiteSpace: "nowrap" }}>See the results in the chart</a>
-      </p>
-    </>
-  );
-}
-
 function Hero({ papers, estimates, defaultEstimates, pooled }) {
   // A study without a stated country adds no location. England is part of the UK.
   const nCountries = new Set(papers.map(knownCountry).filter(Boolean).map(country => (country === "England" ? "UK" : country))).size;
@@ -806,17 +774,14 @@ function Hero({ papers, estimates, defaultEstimates, pooled }) {
         display: "grid", gridTemplateColumns: "1fr 320px", gap: 56,
         alignItems: "start", marginTop: 18,
       }}>
-        {/* Left: the question and its answer */}
-        <div>
-          <h1 style={{
-            fontFamily: F.serif, fontWeight: 650, color: C.ink,
-            fontSize: "clamp(34px, 4.6vw, 52px)", lineHeight: 1.08, letterSpacing: "-0.02em",
-            animation: "fadeUp 0.55s cubic-bezier(.22,1,.36,1) 0.05s both",
-          }}>
-            Does AI hurt or help learning?
-          </h1>
-          {pooled && <Answer pooled={pooled} estimates={defaultEstimates} />}
-        </div>
+        {/* Left: the question */}
+        <h1 style={{
+          fontFamily: F.serif, fontWeight: 650, color: C.ink,
+          fontSize: "clamp(34px, 4.6vw, 52px)", lineHeight: 1.08, letterSpacing: "-0.02em",
+          animation: "fadeUp 0.55s cubic-bezier(.22,1,.36,1) 0.05s both",
+        }}>
+          Does AI hurt or help learning?
+        </h1>
 
         {/* Right: the average */}
         <div className="hero-pooled" style={{
@@ -2520,7 +2485,6 @@ export function AboutPage({ papers = PAPERS_RAW, estimates = ESTIMATES_RAW }) {
             ["Standardization.", "Effects are in standard deviations where the source permits. When a paper reports its effect in raw units, we divide by the standard deviation the paper reports or by one we can compute from it, usually the control group's or the pooled standard deviation across arms. The notes say which."],
             ["School averages.", "Campos et al. standardize school means across schools. These estimates appear with the observational studies and stay out of the average because the denominator differs from the variation across individual students."],
             ["Average.", "Each study enters the average once. Only studies with eligible estimates contribute. When a study has several estimates in the current view, we first combine them into one by inverse-variance weighting, which treats them as independent. The average is the DerSimonian and Laird (1986) random-effects mean across studies. The shaded band in the chart is its 95 percent confidence interval, which accounts for between-study heterogeneity. The page shows an average only when at least three studies enter it."],
-            ["Clear gain and clear loss.", "The home page counts how many studies find a clear gain, a clear loss, or no clear effect. Each study counts once, with the combined effect of its estimates. The effect is a clear gain when its 95 percent confidence interval is above zero, and a clear loss when the interval is below zero. The percentile on the home page assumes that test scores follow a normal distribution."],
             ["Default view.", "The default chart and average include randomized experiments with student samples, tests taken without AI, and comparisons of AI with no AI (business as usual). The filters show the rest."],
             ["Study type.", "Each study is a lab, field, or online randomized experiment, or an observational study that relies on plausibly exogenous variation in access to AI. Lehmann et al. (2024) report studies of both kinds."],
             ["Preregistration.", `A study counts as preregistered when a public registration record of the study predates the collection of its data. A record made during data collection counts when it says that the authors had not yet examined the data. A study does not count when the dates in the paper or in the record show that data collection began before the registration, or when the paper reports a preregistration and we could not find the record. In a paper with several studies, the estimates from a study that the paper calls not preregistered do not count. By this rule, ${nPreregistered} of the ${papers.length} studies are preregistered. Each study record names the registry and the record with its date, and explains the cases that needed a judgment. We did not compare the registered outcomes and analyses with those in the paper. An analysis plan can be newer than the registration, and the study record gives the dates where the registry shows this. Claude (model) coded the registrations from the papers and the registry records on December 23, 2026. A human research assistant has not yet verified the coding.`],
@@ -3113,7 +3077,7 @@ function AppInner() {
         return;
       }
       // An entry without a kept place goes to the section in its address. An example is Forward
-      // to the results after "See the results in the chart" and Back.
+      // to the results after "Go to the results" and Back.
       const anchor = window.location.hash.slice(1);
       setPlace(event.state?.place ? { ...event.state.place } : anchor ? { section: anchor } : null);
       // A link to a section of this page changes only the anchor.
@@ -3366,7 +3330,7 @@ function AppInner() {
           <div ref={keepPage} role="status" data-testid="link-selection" className="no-print" style={notice}>
             <span>
               {otherInvalid.length > 0 && <>{wrongLink(otherInvalid)} </>}
-              {arrived && choices.length > 0 && <><strong style={{ fontWeight: 600 }}>The chart and the list of studies show a selection: {choices.map(choice => choice.label).join(", ")}.</strong> {averageText} The answer under the title is for the default view.</>}
+              {arrived && choices.length > 0 && <><strong style={{ fontWeight: 600 }}>The chart and the list of studies show a selection: {choices.map(choice => choice.label).join(", ")}.</strong> {averageText} The average at the top of the page is for the default view.</>}
             </span>
             <span style={{ display: "inline-flex", gap: "2px 18px", flexWrap: "wrap" }}>
               <a href="#results" className="text-link" style={{ fontSize: 13, lineHeight: "18px", padding: "4px 0" }}>Go to the results</a>
@@ -3433,7 +3397,7 @@ function AppInner() {
               {view === "chart" && plotted.length > 0 && (
                 <p>
                   {average
-                    ? `Average (random effects): ${fmtSD(average.mean)} SD (95% CI ${fmtCI(average.lo, average.hi)}) across ${average.k} studies, from ${average.nEstimates} estimates (DerSimonian–Laird, τ̂² = ${average.tau2.toFixed(3)}). A study with several estimates counts once.${choices.length ? "" : " The clear gains and clear losses at the top of the page are counts of studies, so they can differ from a count of the rows."}`
+                    ? `Average (random effects): ${fmtSD(average.mean)} SD (95% CI ${fmtCI(average.lo, average.hi)}) across ${average.k} studies, from ${average.nEstimates} estimates (DerSimonian–Laird, τ̂² = ${average.tau2.toFixed(3)}). A study with several estimates counts once.`
                     : `${noAverage(filteredEstimates)}. The atlas shows an average only when at least three studies enter it.`}
                   {average && nPooledWithAI > 0 && ` The average includes ${nPooledWithAI} ${nPooledWithAI === 1 ? "estimate" : "estimates"} measured with AI in use. The average at the top of the page covers only tests taken without AI.`}
                   {plotted.some(beyondAxis) && ` ${ARROW_NOTE} The value at the right is the full estimate.`}
