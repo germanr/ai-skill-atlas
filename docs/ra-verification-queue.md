@@ -470,7 +470,7 @@ The September 23 to 24, 2026 audit (Claude) changed the stored values of these r
 | Paper | Rows changed | What changed |
 | --- | --- | --- |
 | Bassner et al. (2026) | est59, est60; Ns on est61, est62, est63, est84 | Gain effects and SEs recomputed in Stata from the public arm statistics (`code/audit/bassner_gain_precision.do`); contrast Ns now exclude the other AI arm |
-| Contractor and Reyes (2026) | all nine rows | Re-pinned to the September 2026 PDF and the matching regression output (`code/sources/contractor-reyes-2026-09.json`); own paper |
+| Contractor and Reyes (2026) | all nine rows | Re-pinned to the September 2026 PDF and the matching regression output; own paper. Release `2027-01-01.1` moved the rows to the October 2026 version (see the changes of January 1) |
 | Franco et al. (2026) | est85, est86 | SD-unit effect, SE, and CI removed because the SD = 1.9 standardizer was not verified; raw coefficients kept in notes. Release `2026-12-31.1` stores SD-unit values again (see the changes of December 31) |
 | Henkel et al. (2024) | est15 | Individual-level SE removed for a school-randomized trial |
 | Lehmann et al. (2024) | sg2, sg4 | SE and CI removed because the required coefficient covariance is not reported |
@@ -555,6 +555,29 @@ Release `2026-12-31.1` changed these rows. Release `2026-12-30.1` holds the earl
 1. Table 1, p. 5: the counts of interns in each rating category, for each of the seven ratings and both groups. For overall competence, 28 of 39 interns in the ChatGPT group and 15 of 38 in the traditional group exceeded expectations (p = 0.006).
 2. Page 2: the authors assigned groups of three to four students. The SEs treat the interns as independent.
 3. Page 4: one assessor rated all interns and did not know their group.
+
+### Changes of January 1, 2027 (Claude)
+
+Release `2027-01-01.1` moved two studies to the newest version of their paper. Release `2026-12-31.2` holds the earlier values. `scripts/audit-smoke.mjs` recomputes the new values from the printed numbers. An RA should confirm each printed number against the source.
+
+| Paper | Rows changed | What changed |
+| --- | --- | --- |
+| Contractor and Reyes (2026) | all nine rows; study record | Numbers of the October 2026 version (`code/sources/contractor-reyes-2026-10.json`). Tests: +0.285 (SE 0.123) and +0.213 (SE 0.116). Essays: +0.335 (SE 0.148) and +0.243 (SE 0.139) |
+| Wang et al. (2025) | est47; study record | Numbers of arXiv version 3: effect 0.0823 (was 0.08), SE 0.0309 (was 0.021), and group sizes in sessions. The study record has 1,013 students in grades 3 to 6 and 783 tutors (was 1,787 students in grades 3 to 8 and 874 tutors) |
+
+**Contractor and Reyes (2026).** Local PDF `Contractor & Reyes (2026-10) - AI Learning RCT.pdf`.
+
+1. Table 4, p. 39, columns (2) and (5), test score in SD: +0.285 (SE 0.123) for 210 students and +0.213 (SE 0.116) for 205 students.
+2. Table 5, Panel C, p. 40, columns (2) and (5), overall quality in points: +0.453 (SE 0.200) for 207 students and +0.327 (SE 0.188) for 198 students. The atlas divides by the SD of the control group in the regression output, 1.352 and 1.350 points. Pages 18 and 19 print the same effects as 0.34 and 0.24 SD.
+3. Appendix Table A5, p. 58, column (5): the five essay dimensions, each with 198 students.
+
+**Wang et al. (2025).** Local PDF `Wang et al (2025) - Tutor CoPilot - arXiv v3.pdf`.
+
+1. Table 1, Panel A, last column, p. 10: +0.040 (SE 0.015), control mean 0.617, 4,136 sessions. Version 2 printed the SE as 0.01. The SD is sqrt(0.617 x 0.383) = 0.486.
+2. Page 5: 1,013 students in grades 3 to 6, and 783 tutors (388 treatment, 395 control). Page 6: 2,014 and 2,122 sessions.
+3. Page 7: the SE is clustered by student-tutor pair, and the study randomized tutors. Decide if the atlas needs a note for readers about the smaller cluster.
+4. Page 6: the first preregistered outcome was the end-of-year math score. The registration (osf.io/8d6ha) names exit tickets under additional data. The atlas codes the study as preregistered, because its rule uses the date of the registration. Decide if est46 and est47 count as preregistered.
+5. Page 10 and Figure 2a, p. 11: 56 to 65 percent for the low-rated tutors, p = 0.002. est46 keeps its effect of 0.18 and has no SE.
 
 ### Published versions (release `2026-12-23.1`, Claude)
 

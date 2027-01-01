@@ -57,13 +57,17 @@ assert.equal(estimateText("wang_etal_2026__est175"), "1,817 student-sessions");
 for (const { sample } of Object.values(metadata.estimates)) {
   if (sample?.unit.includes("_")) assert.ok(UNIT_MEANINGS[sample.unit], `The unit ${sample.unit} has no definition`);
 }
-for (const id of ["bastani_etal_2025__est1", "wang_etal_2025__est47", "kestin_etal_2025__est21", "hausman_etal_2025__est11"]) {
+for (const id of ["bastani_etal_2025__est1", "kestin_etal_2025__est21", "hausman_etal_2025__est11"]) {
   const { sample } = metadata.estimates[id];
   assert.ok(estimate(id).n_treatment > 0 && estimate(id).n_control > 0);
   assert.equal(sample.treatment_n, null, `${id}: the group counts have another unit or other years than the total`);
   assert.equal(sample.control_n, null);
   assert.ok(sample.missing_reasons.treatment_n && sample.missing_reasons.control_n && sample.notes);
 }
+// The two groups of Wang et al. (2025) are sessions, as the total is.
+const wangSample = metadata.estimates.wang_etal_2025__est47.sample;
+assert.deepEqual([wangSample.treatment_n, wangSample.control_n, wangSample.treatment_n + wangSample.control_n], [2014, 2122, wangSample.n]);
+assert.equal(studyText("wang_etal_2025"), "1,013 students");
 // The papers print these group counts, and the data file has none.
 for (const [id, treatment, control] of [
   ["liu_etal_2026__sg2", 189, 82], ["liu_etal_2026__sg3", 189, 37], ["chung_etal_2025__sg1", 203, 208],

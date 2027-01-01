@@ -1824,7 +1824,7 @@ function NotesBand() {
 const BIBTEX_SITE = `@misc{reyes_atlas_ai_human_skill,
   title  = {{The AI and Human Skill Atlas}},
   author = {Reyes, Germán},
-  year   = {2026},
+  year   = {${RELEASE.date.slice(0, 4)}},
   url    = {https://aiskillatlas.org/},
   note   = {Data release ${RELEASE.id}, ${RELEASE.date}}
 }`;

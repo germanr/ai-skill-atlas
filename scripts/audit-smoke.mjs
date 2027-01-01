@@ -17,7 +17,7 @@ const json = name => JSON.parse(readFileSync(join(root, name), "utf8"));
 const papers = json("src/papers.json");
 const estimates = json("src/estimates.json");
 const metadata = json("src/evidence_metadata.json");
-const pin = json("code/sources/contractor-reyes-2026-09.json");
+const pin = json("code/sources/contractor-reyes-2026-10.json");
 const additions = json("code/sources/additions-2026-12.json");
 const additions31 = json("code/sources/additions-2026-12-31.json");
 const byId = new Map(estimates.map(row => [row.estimate_id, row]));
@@ -42,34 +42,37 @@ function hash(path) {
   return createHash("sha256").update(readFileSync(join(root, path))).digest("hex");
 }
 
-// Contractor-Reyes: September PDF Tables 4/5/A5 and the matching OLS output.
+// Contractor-Reyes: October PDF Tables 4/5/A5 and the matching OLS output.
 // Test rows use the control-standardized score. Essay rows divide raw beta and
 // robust SE by the recorded control SD, held fixed in this conversion.
 const prefix = "contractor_reyes_2026__";
 const contractorExpected = [
-  ["contractor_and_reyes_2026_session_one_test", .2921569988904246, .1206987721922262, 210, 106, 104, .292, .121],
-  ["contractor_and_reyes_2026_session_two_test", .202047007198674, .1156536671106937, 205, 103, 102, .202, .116],
-  ["contractor_and_reyes_2026_session_one_essay", .1947852192051345, .1449083356337063, 210, 106, 104, .277, .206],
-  ["contractor_and_reyes_2026_session_two_essay", .2040974536179515, .1315390434525418, 198, 101, 97, .312, .201],
-  ["sg1", .2489013756162245, .1303559915125231, 198, 101, 97, .337, .176],
-  ["sg2", .2353898284074848, .146964024709525, 198, 101, 97, .319, .199],
-  ["sg3", .1279733962186383, .132014557745932, 198, 101, 97, .204, .211],
-  ["sg4", .2099684703835788, .1311547780504176, 198, 101, 97, .325, .203],
-  ["sg5", .1912583062153303, .1428938381721044, 196, null, null, .261, .195],
+  ["contractor_and_reyes_2026_session_one_test", .2848525010265543, .1228727654527462, 210, 106, 104, .285, .123],
+  ["contractor_and_reyes_2026_session_two_test", .2125202808282085, .1158064412165593, 205, 103, 102, .213, .116],
+  ["contractor_and_reyes_2026_session_one_essay", .3350685269130261, .1475347545431152, 207, 104, 103, .453, .200],
+  ["contractor_and_reyes_2026_session_two_essay", .2425348547318323, .1392981776310031, 198, 101, 97, .327, .188],
+  ["sg1", .2692004073222863, .1221142770203419, 198, 101, 97, .378, .171],
+  ["sg2", .3515433326006298, .1468545441708091, 198, 101, 97, .431, .180],
+  ["sg3", .1512931907131738, .1341129562879397, 198, 101, 97, .236, .210],
+  ["sg4", .1971113864384641, .1306758746114182, 198, 101, 97, .291, .193],
+  ["sg5", .2159919112160318, .1396096725160751, 198, 101, 97, .261, .169],
 ];
 check(pin.estimates.length === 9, "Contractor source pin must contain all nine rows");
-check(pin.source_version === "September 2026", "Contractor source version must be explicit");
-check(pin.source_pdf_sha256 === "51470a61115adc438decacf062d340ca1302190e73341c9e7b78a70e99d6908a",
+check(pin.source_version === "October 2026", "Contractor source version must be explicit");
+check(pin.source_pdf_sha256 === "a8a5ba3d967405f968ebef8c83353b06bbc8f1f0e32403e54d86ef2d8416a122",
   "Contractor source pin changed its verified PDF hash");
-check(pin.source_data_sha256 === "381cc9363d0d58ba124ac532bfd3fa678c222ca66c93a1db0fac2631775e0bd8",
+check(pin.source_data_sha256 === "1848c494741eb079417be5a5465e93a939751d142dafe7c83ae15d4a7ca59554",
   "Contractor source pin changed its verified regression-output hash");
 check(hash(join("public/pdfs", pin.source_document)) === pin.source_pdf_sha256,
-  "Contractor September PDF differs from the verified source");
+  "Contractor October PDF differs from the verified source");
 check(hash("public/pdfs/Contractor & Reyes (2026) - AI Learning RCT.pdf") ===
   "7cde768e9afd5cc3312a17d627dcda2b062e3395aaaeba0f525d68da32d18ce1",
   "The original July Contractor PDF must remain unchanged");
+check(hash("public/pdfs/Contractor & Reyes (2026-09) - AI Learning RCT.pdf") ===
+  "51470a61115adc438decacf062d340ca1302190e73341c9e7b78a70e99d6908a",
+  "The September Contractor PDF must remain unchanged");
 const contractorPaper = byPaper.get("contractor_reyes_2026");
-check(contractorPaper?.pdf_filename === pin.source_document, "Contractor paper must link the September PDF");
+check(contractorPaper?.pdf_filename === pin.source_document, "Contractor paper must link the October PDF");
 const contractorStudy = resolveStudyMetadata(contractorPaper, metadata);
 check(contractorStudy.sample.n === 211 && contractorStudy.sample.randomized_n === 256,
   "Contractor must distinguish 211 Session One attendees from 256 assigned students");
@@ -93,15 +96,15 @@ for (const [suffix, effect, se, n, nt, nc, pdfBeta, pdfSE] of contractorExpected
   check(resolved.sample.n === n, `${id}: sample annotation overrides the verified count`);
   const annotatedVersion = String(resolved.provenance.source_version || "");
   check(resolved.provenance.source_document === pin.source_document &&
-    annotatedVersion.startsWith("September 2026") &&
+    annotatedVersion.startsWith("October 2026") &&
     annotatedVersion.toLowerCase().includes(pin.source_pdf_sha256) &&
     annotatedVersion.toLowerCase().includes(pin.source_data_sha256) &&
     resolved.provenance.review_status === "reviewed", `${id}: source/version review missing`);
   check(source.source_locator.includes("Table") && source.derivation_notes.includes("Stata"),
     `${id}: source or derivation locator missing`);
 }
-check(pin.estimates.find(item => item.estimate_id === prefix + "sg5").derivation_notes.includes("N=198"),
-  "Accuracy extraction must disclose the PDF shared-N discrepancy");
+check(!JSON.stringify([pin.paper_overrides, pin.estimates, contractorPaper, metadata.studies[pin.paper_key]]).includes("September 2026"),
+  "The Contractor record still names the September version");
 check(row(prefix + "contractor_and_reyes_2026_session_one_essay").outcome_with_ai === true,
   "Session One essay is AI-assisted performance, not an unaided assessment");
 
@@ -172,6 +175,16 @@ near(kestin.effect_size_sd, .63, "Kestin effect of the linear regression");
 near(kestin.se, .86 * Math.sqrt(1 / 142 + 1 / 174), "Kestin SE from the RMSE and the two numbers of test scores", 1e-4);
 check(row("kestin_etal_2025__est22").is_subgroup === true && row("kestin_etal_2025__est22").se === null,
   "Kestin: the midpoint of the quantile regressions repeats the comparison, so it is a secondary row without an SE");
+// Wang et al. (2025), arXiv v3, Table 1, p. 10: the share of sessions with a passed exit ticket.
+// The 4,136 sessions and the two groups come from page 6, and the students from page 5.
+const wang = row("wang_etal_2025__est47");
+const wangStudy = byPaper.get("wang_etal_2025");
+for (const [field, value] of [["effect_size_sd", .040], ["se", .015], ["ci_lower", .040 - 1.96 * .015], ["ci_upper", .040 + 1.96 * .015]])
+  near(wang[field], value / binarySd(.617), `Wang ${field} from Table 1`, 1e-4);
+check(wang.n_total === 4136 && wang.n_treatment === 2014 && wang.n_control === 2122, "Wang: the numbers of sessions changed");
+check(wangStudy.n_total === 1013 && /grades 3-6/.test(wangStudy.setting_detail) && wangStudy.pdf_filename.endsWith("arXiv v3.pdf") &&
+  /783 of them/.test(wangStudy.summary_setup) && !/1,787|550,000|grades 3-8/.test(JSON.stringify(wangStudy)),
+  "Wang: the study record must use version 3 of the paper");
 // Nie, Table 2: the effect of access on all students, with a 90 percent interval, over the SD of
 // the control students who took the exam. The effect on the adopters is secondary.
 const nieAccess = row("nie_etal_2025__est244");
@@ -784,9 +797,9 @@ check(new Set(estimates.filter(e => e.paper_key === "bastani_etal_2025").map(e =
 // The average at the top of the home page. A change of the data that moves it needs a new value here.
 const homeAverage = pooledAverage(selectEstimates(papers, estimates));
 check(homeAverage.k === 27 && homeAverage.nEstimates === 54, `The home page average uses ${homeAverage.nEstimates} estimates from ${homeAverage.k} studies`);
-near(homeAverage.mean, .152, "Average at the top of the home page", 5e-4);
-near(homeAverage.lo, .091, "Lower limit of the average", 5e-4);
-near(homeAverage.hi, .213, "Upper limit of the average", 5e-4);
+near(homeAverage.mean, .154, "Average at the top of the home page", 5e-4);
+near(homeAverage.lo, .090, "Lower limit of the average", 5e-4);
+near(homeAverage.hi, .219, "Upper limit of the average", 5e-4);
 
 assert.equal(failures.length, 0, failures.join("\n"));
 console.log(`All ${checks} numerical audit checks passed (${papers.length} papers, ${estimates.length} estimates).`);

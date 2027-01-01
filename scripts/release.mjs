@@ -16,7 +16,7 @@ const CODE_PATHS = [
   "scripts/release.mjs", "scripts/smoke.mjs", "scripts/browser-smoke.mjs",
   "scripts/view-state-smoke.mjs", "scripts/metadata-smoke.mjs", "scripts/release-smoke.mjs",
   "scripts/audit-smoke.mjs", "scripts/social-card.mjs", "scripts/social-card.html", "public/images/og-card.meta.json",
-  "code/sources/contractor-reyes-2026-09.json", "code/audit/bassner_gain_precision.do",
+  "code/sources/contractor-reyes-2026-10.json", "code/audit/bassner_gain_precision.do",
   "code/audit/bassner_gain_precision.csv", "code/audit/bassner_arm_statistics.csv",
   "code/audit/editorial-reviews.json",
   "code/sources/campos-2026-12.json",

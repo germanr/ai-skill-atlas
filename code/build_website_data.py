@@ -35,7 +35,7 @@ SITE = Path(__file__).resolve().parents[1]
 PAPERS_XLSX = RESEARCH / "support_info" / "meta_analysis" / "papers_for_website.xlsx"
 PAPERS_JSON = SITE / "src" / "papers.json"
 ESTIMATES_JSON = SITE / "src" / "estimates.json"
-OWN_SOURCE = SITE / "code" / "sources" / "contractor-reyes-2026-09.json"
+OWN_SOURCE = SITE / "code" / "sources" / "contractor-reyes-2026-10.json"
 BASSNER_PRECISION = SITE / "code" / "audit" / "bassner_gain_precision.csv"
 ASIRVATHAM_SOURCE = SITE / "code" / "sources" / "asirvatham-2026-08.json"
 ADDITIONS_SOURCES = [
@@ -958,11 +958,18 @@ PAPER_CORRECTIONS = {
         incentives="Certification valid for college applications",
     ),
     "wang_etal_2025": dict(
-        population_category="Elementary",  # grades 3-8 spans both; primary skew is elementary
-        setting_detail="USA, grades 3-8 (Title I schools)",
-        n_total=1787,
+        # [2027-01-01] arXiv v3 (October 2026): 1,013 students in the analysis, grades 3-6
+        # (p. 5). Version 2 had 1,787 students in grades 3-8. 2,861 of the 4,136 sessions
+        # are in elementary schools (Table 5, p. 27).
+        population_category="Elementary",
+        setting_detail="USA, grades 3-6 (Title I schools)",
+        n_total=1013,
+        venue="arXiv preprint 2410.03017 (v3, October 2026)",
+        pdf_filename="Wang et al (2025) - Tutor CoPilot - arXiv v3.pdf",
+        pdf_url="https://arxiv.org/abs/2410.03017",
+        avg_effect=0.082,
         authors_full="Rose E. Wang, Ana T. Ribeiro, Carly D. Robinson, Susanna Loeb, Dora Demszky",
-        # [RA-2026-07] Table 2 reports an SE for the main effect, so the old
+        # [RA-2026-07] The paper reports an SE for the main effect, so the old
         # "no SE/CI" flag was stale.
         quality_flags="non-standard outcome (binary exit-ticket pass)",
     ),
@@ -989,7 +996,7 @@ PAPER_CORRECTIONS = {
         setting_detail="Canada (recruited from coding camps in two North American cities), online via Google Meet; ages 10-17 (M=12.5)",
     ),
     "contractor_reyes_2026": dict(
-        n_total=211,  # 211 attended Session One (Table 1); 204 attended both
+        n_total=211,  # 211 attended Session One (Table 1); 205 attended both
         lab_vs_field="Lab",
         incentives="$50 for completing both sessions + lottery tickets ($100 each, 30 drawn) tied to test correctness and essay quality",
         summary="Two-session RCT at Middlebury College randomizing undergraduates to ChatGPT access while learning an unfamiliar topic. Measures effects on test scores and essay quality, immediately and one week later.",
@@ -1180,9 +1187,9 @@ PAPER_SUMMARIES = {
         "key_results": "Pooled learning gain d=0.251 (not significant). 3rd year d=0.603 (p=0.044, significant). 5th year d=-0.004 (null). Treatment students reported significantly higher interestingness (d=0.59), and words typed was positively associated with learning gains (r=0.434, p=0.007). Weaker students gained more, consistent with personalized scaffolding. Hallucination rate <0.5%.",
     },
     "wang_etal_2025": {
-        "setup": "Field RCT (Mar-May 2024) with FEV Tutor and a large southern US school district. Nine Title I schools, 1,787 students in grades 3-8 (80% Hispanic, 67% economically disadvantaged) receiving virtual math tutoring; 874 full-time tutors. Treatment tutors received access to Tutor CoPilot, an LLM-based tool built on the Bridge method (GPT-4) that generates real-time pedagogical suggestions during sessions. Final analytic sample: 4,136 sessions with 550,000+ chat messages.",
-        "empirical_strategy": "Pre-registered ITT regression of session-level outcomes (primary: exit ticket passed) on tutor-level treatment indicator, controlling for student covariates and school-by-grade fixed effects, with SEs clustered at the student-tutor pair. Heterogeneity by tutor quality and experience terciles. 2SLS for TOT. NLP classifiers measure pedagogical strategy use.",
-        "key_results": "ITT: students of treated tutors are 4 pp more likely to pass exit tickets (62% to 66%, p<0.01). 9 pp gain for lowest-rated tutors and 7 pp for least-experienced. TOT (using vs access): 14 pp. Treated tutors used more 'prompt to explain' and 'guiding questions' and less 'give answer' language. Cost ~$20/tutor/year.",
+        "setup": "Field RCT (Mar-May 2024) with FEV Tutor and a large southern US school district. The analysis has 1,013 students in grades 3-6 from nine Title I schools (79% Hispanic, 67% economically disadvantaged), who received virtual math tutoring. The study randomized 900 full-time tutors, and 783 of them (388 treatment, 395 control) tutored these students. Treatment tutors received access to Tutor CoPilot, an LLM-based tool built on the Bridge method (GPT-4) that generates real-time pedagogical suggestions during sessions. Final analytic sample: 4,136 sessions with 350,000+ chat messages.",
+        "empirical_strategy": "ITT regression of session-level outcomes (main one: exit ticket passed) on tutor-level treatment indicator, controlling for student covariates and school-by-grade fixed effects, with SEs clustered at the student-tutor pair. The first preregistered outcome was the end-of-year math score (MAP). The authors focus on session outcomes because the students' exposure to treated tutors was less consistent than expected. Heterogeneity by tutor quality and experience terciles. 2SLS for TOT. NLP classifiers measure pedagogical strategy use.",
+        "key_results": "ITT: students of treated tutors are 4 pp more likely to pass exit tickets (62% to 66%, p<0.01). The gain is 9 pp for the lowest-rated tutors (56% to 65%) and 7 pp for the least-experienced (61% to 68%). TOT (effect of using the tool): 14 pp. Treated tutors asked students to explain more often and gave less generic encouragement. The effect on end-of-year math scores (MAP) was not significant. Cost: about $20 per tutor per year.",
     },
     "wiles_etal_2024": {
         "setup": "RCT with BCG consultants globally (pre-registered March 2024; ran late March-early April 2024). 986 consultants allocated, 487 in the analytic sample. Treatment: 15-20 min training on ChatGPT (GPT-4) prompting plus access during tasks. Control: equivalent training on Google, Stack Overflow, Khan Academy. 44 BCG data scientists completed the tasks without AI as a benchmark. Each participant randomly assigned 2 of 3 90-min data science tasks (coding, statistics, prediction) designed so ChatGPT alone cannot solve them.",
@@ -1634,19 +1641,23 @@ ESTIMATE_OVERRIDES = {
         "is_subgroup": True, "subgroup": "Grade: Older",
     },
 
-    # [RA-2026-07] Wang: Table 2 reports SE 0.01 (raw pp) for the main effect;
-    # converted to the same binary-outcome SD units as the stored 0.08.
+    # [2027-01-01] Wang, arXiv v3, Table 1, Panel A, p. 10: +0.040 (SE 0.015), control
+    # mean 0.617. Version 2 printed the SE as 0.01. The SD of a pass-or-fail result at
+    # the control mean is sqrt(0.617 x 0.383) = 0.486. Sessions by group: p. 6.
     # est46 is the bottom tutor-quality tercile -> subgroup.
     "wang_etal_2025__est46": {
         "is_subgroup": True, "subgroup": "Tutor quality: Bottom tercile",
     },
     "wang_etal_2025__est47": {
-        "se": 0.021, "ci_lower": 0.040, "ci_upper": 0.120,
+        "effect_size_sd": 0.0823, "se": 0.0309, "ci_lower": 0.0218, "ci_upper": 0.1428,
+        "n_treatment": 2014, "n_control": 2122,
         "quality_flags": "non-standard outcome",
-        "notes": "AI assists the TUTOR, not student directly. Tutor-level "
-                 "randomization (782 tutors). 4,136 sessions. $20/tutor/year. "
-                 "Raw effect +4pp (SE 0.01, Table 2); SE converted to the same "
-                 "binary-outcome SD units as the effect.",
+        "notes": "The AI helps the tutor, and the student has no AI tool. Tutors were "
+                 "randomized; 783 of them held the 4,136 sessions. Raw effect +4.0 percentage "
+                 "points (SE 1.5) on the share of sessions with a passed exit ticket (Table 1, "
+                 "p. 10, arXiv v3). A session without an exit ticket counts as not passed. The "
+                 "atlas divides the effect and its SE by 0.486, the SD of a pass-or-fail result "
+                 "at the control share of 61.7%. Cost: about $20 per tutor per year.",
     },
 
     # [RA-2026-07] Wiles: knowledge questions are five separate regressions
@@ -2574,7 +2585,7 @@ def load_own_source() -> dict:
 
 
 def load_own_estimates(source: dict) -> list[dict]:
-    """Construct four primary records from the fixed September extraction.
+    """Construct four primary records from the fixed October extraction.
 
     The five secondary dimensions keep their existing IDs and labels below.
     All nine records receive the same pinned values before output.
