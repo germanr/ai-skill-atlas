@@ -47,7 +47,6 @@ const SITE_TITLE = "The AI and Human Skill Atlas";
 // False on a phone or a tablet, where a pointer cannot rest over a chart row.
 const CAN_HOVER = typeof window === "undefined" || !window.matchMedia || window.matchMedia("(hover: hover)").matches;
 const releaseDate = () => new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${RELEASE.date}T00:00:00Z`));
-const releaseMonth = () => new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${RELEASE.date}T00:00:00Z`));
 
 // ─── Design tokens — "evidence journal": white, ink, hairline rules ───
 const C = {
@@ -779,7 +778,7 @@ function Hero({ papers, estimates, defaultEstimates, pooled }) {
     <section style={{ paddingTop: 52, paddingBottom: 8 }}>
       <div style={{ animation: "fadeUp 0.5s cubic-bezier(.22,1,.36,1) both" }}>
         <div style={SC({ fontSize: 10.5, color: C.ink3 })}>
-          Last updated · {releaseMonth()}
+          Last updated · {releaseDate()}
         </div>
       </div>
 
@@ -2613,7 +2612,7 @@ export function AboutPage({ papers = PAPERS_RAW, estimates = ESTIMATES_RAW }) {
               ["ai_use", "Whether the study guided the use of the AI: guided, unguided, neither, or not_described, as defined under Methods. In a comparison of two AI designs, the value describes the treatment version."],
               ["is_subgroup / subgroup", "Whether the row is a secondary row, left out of the chart and the average, and its label: a subgroup, or a row that repeats data from a main row."],
               ["coding_notes", "How we computed derived quantities, such as back-calculated standard errors, and design features that matter for interpretation."],
-              ["design_class", "lab_rct, field_rct, or online_rct for randomized experiments by setting, or observational for studies without random assignment."],
+              ["design_class", "lab_rct, field_rct, or online_rct for randomized experiments by setting, or observational for comparisons without random assignment."],
               ["preregistered", "Whether the estimate comes from a preregistered study, as defined under Methods. False for an estimate from a part of the paper that the registration does not cover."],
             ].map(dictRow)}
           </div>

@@ -1,6 +1,6 @@
 # Human verification queue
 
-Last updated: December 31, 2026. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
+Last updated: January 1, 2027. This file lists the atlas records that no human research assistant has checked against the source documents, and what the next RA should check. It is a working list, not a public page.
 
 ## December 14, 2026
 
@@ -558,12 +558,13 @@ Release `2026-12-31.1` changed these rows. Release `2026-12-30.1` holds the earl
 
 ### Changes of January 1, 2027 (Claude)
 
-Release `2027-01-01.1` moved two studies to the newest version of their paper. Release `2026-12-31.2` holds the earlier values. `scripts/audit-smoke.mjs` recomputes the new values from the printed numbers. An RA should confirm each printed number against the source.
+Release `2027-01-01.1` moved two studies to the newest version of their paper. Release `2026-12-31.2` holds the earlier values. Release `2027-01-01.2` changed the coding of one estimate of Lehmann et al. (2024). `scripts/audit-smoke.mjs` recomputes the new values from the printed numbers. An RA should confirm each printed number against the source.
 
 | Paper | Rows changed | What changed |
 | --- | --- | --- |
 | Contractor and Reyes (2026) | all nine rows; study record | Numbers of the October 2026 version (`code/sources/contractor-reyes-2026-10.json`). Tests: +0.285 (SE 0.123) and +0.213 (SE 0.116). Essays: +0.335 (SE 0.148) and +0.243 (SE 0.139) |
 | Wang et al. (2025) | est47; study record | Numbers of arXiv version 3: effect 0.0823 (was 0.08), SE 0.0309 (was 0.021), and group sizes in sessions. The study record has 1,013 students in grades 3 to 6 and 783 tutors (was 1,787 students in grades 3 to 8 and 874 tutors) |
+| Lehmann et al. (2024) | est34; coding notes of the study | Coded as not randomized (`observational`, was `lab_rct`). The effect of -0.306 SD and its SE of 0.114 are unchanged |
 
 **Contractor and Reyes (2026).** Local PDF `Contractor & Reyes (2026-10) - AI Learning RCT.pdf`.
 
@@ -578,6 +579,11 @@ Release `2027-01-01.1` moved two studies to the newest version of their paper. R
 3. Page 7: the SE is clustered by student-tutor pair, and the study randomized tutors. Decide if the atlas needs a note for readers about the smaller cluster.
 4. Page 6: the first preregistered outcome was the end-of-year math score. The registration (osf.io/8d6ha) names exit tickets under additional data. The atlas codes the study as preregistered, because its rule uses the date of the registration. Decide if est46 and est47 count as preregistered.
 5. Page 10 and Figure 2a, p. 11: 56 to 65 percent for the low-rated tutors, p = 0.002. est46 keeps its effect of 0.18 and has no SE.
+
+**Lehmann et al. (2024).** Local PDF `Lehmann et al (2024) - When Does ChatGPT Harm Learning.pdf`.
+
+1. Page 16: in Study 2, the laboratory's software blocked copy and paste. Page 17: Study 3 allowed it and took place three weeks after Study 2. Confirm that no student was assigned at random to copy and paste.
+2. Table 10, column 2, p. 21: -1.407 (SE 0.525), 94 students with ChatGPT in the two studies. The atlas divides by 4.60, the pooled post-test SD of the four groups (Table 4, p. 15, and Table 6, p. 18).
 
 ### Published versions (release `2026-12-23.1`, Claude)
 

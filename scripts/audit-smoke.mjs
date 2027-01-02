@@ -800,6 +800,19 @@ check(homeAverage.k === 27 && homeAverage.nEstimates === 54, `The home page aver
 near(homeAverage.mean, .154, "Average at the top of the home page", 5e-4);
 near(homeAverage.lo, .090, "Lower limit of the average", 5e-4);
 near(homeAverage.hi, .219, "Upper limit of the average", 5e-4);
+// Lehmann et al. (2024), Table 10, column 2, p. 21. The comparison with and without copy and paste
+// is between two experiments that took place three weeks apart (pp. 16 and 17), so it is not randomized.
+const copyPaste = row("lehmann_etal_2024__est34");
+near(copyPaste.effect_size_sd, -1.407 / 4.6, "Lehmann, copy and paste: effect", 5e-4);
+near(copyPaste.se, .525 / 4.6, "Lehmann, copy and paste: SE", 5e-4);
+check(copyPaste.design_class === "observational" && copyPaste.comparison_type === "ai_design" &&
+  /not randomized/.test(copyPaste.notes) && /^not RCT/.test(copyPaste.coding_notes),
+  "Lehmann: the comparison with and without copy and paste is not randomized");
+check(["est33", "est36", "sg1", "sg2", "sg3", "sg4"].every(suffix => row(`lehmann_etal_2024__${suffix}`).design_class === "lab_rct"),
+  "Lehmann: the comparisons of ChatGPT with no AI inside each experiment are randomized");
+const designAverage = pooledAverage(selectEstimates(papers, estimates, { comparisonType: "ai_design" }));
+check(designAverage.k === 3 && designAverage.nEstimates === 5, `The average of AI designs uses ${designAverage.nEstimates} estimates from ${designAverage.k} studies`);
+near(designAverage.mean, .274, "Average of the comparisons of two AI designs", 5e-4);
 
 assert.equal(failures.length, 0, failures.join("\n"));
 console.log(`All ${checks} numerical audit checks passed (${papers.length} papers, ${estimates.length} estimates).`);

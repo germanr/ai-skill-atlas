@@ -247,11 +247,11 @@ async function main() {
     });
   }
 
-  await test("last-updated month matches the active release", async () => {
+  await test("last-updated date matches the active release", async () => {
     await home();
-    const month = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
+    const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
       .format(new Date(`${release.date}T00:00:00Z`));
-    await page.getByText(`Last updated · ${month}`, { exact: true }).waitFor();
+    await page.getByText(`Last updated · ${day}`, { exact: true }).waitFor();
   });
 
   await test("observational plot counts, no average from one study, and overflow arrows", async () => {

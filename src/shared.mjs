@@ -329,6 +329,9 @@ export function resultLabels(rows, max = 96) {
 
 // The first reason that keeps an estimate out of it, for one estimate and for several.
 const LEFT_OUT = [
+  // A paper that also has experiments, such as Lehmann et al. (2024).
+  [(e, paper) => e.design_class === "observational" && paper.design_class !== "observational",
+    "does not come from a randomized comparison", "do not come from a randomized comparison"],
   [(e) => e.design_class === "observational", "comes from an observational study", "come from an observational study"],
   [(e, paper) => !isStudentPaper(paper), "has a sample of people who are not students", "have samples of people who are not students"],
   [(e) => e.outcome_with_ai === true, "was measured with AI in use", "were measured with AI in use"],

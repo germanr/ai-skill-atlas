@@ -689,7 +689,8 @@ DROP_PAPERS = set(EXCLUDED_PAPER_REASONS)
 
 # ── Design class (drives the site's Design filter) ──────────────────────────
 # lab_rct / field_rct / online_rct = randomized experiments by setting;
-# observational = no random assignment (DiD, FE2SLS/IV, cohort comparisons).
+# observational = no random assignment (DiD, FE2SLS/IV, cohort comparisons,
+# comparisons between two experiments).
 # Paper-level default with per-estimate overrides for mixed-design papers.
 DESIGN_CLASS = {
     "campos_etal_2026": "observational",
@@ -699,7 +700,8 @@ DESIGN_CLASS = {
     "fischer_etal_2025": "lab_rct",
     "hou_etal_2026": "lab_rct",
     # Lehmann Studies 2-3 (the plotted estimates) are pre-registered lab
-    # experiments; Study 1 rows are overridden to observational below.
+    # experiments; the Study 1 rows and est34 are overridden to observational
+    # below.
     "lehmann_etal_2024": "lab_rct",
     "kazemitabaar_etal_2023": "online_rct",
     "kumar_etal_2023": "online_rct",
@@ -725,6 +727,12 @@ DESIGN_CLASS_OVERRIDES = {
     # Lehmann Study 1: FE2SLS field study (ChatGPT-outage IV), not randomized
     "lehmann_etal_2024__est32": "observational",
     "lehmann_etal_2024__est35": "observational",
+    # Lehmann est34 (decision of January 1, 2027): the students with ChatGPT in
+    # Study 3, who could copy and paste, against the students with ChatGPT in
+    # Study 2, who could not, because the laboratory's software blocked it
+    # (p. 16). Study 3 took place three weeks after Study 2 (p. 17). No student
+    # was assigned at random to copy and paste.
+    "lehmann_etal_2024__est34": "observational",
 }
 
 
@@ -897,6 +905,7 @@ PAPER_CORRECTIONS = {
         country="Netherlands & Germany",
         country_emoji="🇳🇱🇩🇪",
         population_category="University (mixed)",
+        quality_flags="Study 1 is not randomized, and its two estimates have no SD effect. The comparison with and without copy and paste is not randomized either: it compares the students of Study 3 with those of Study 2.",
     ),
     "lira_etal_2025": dict(
         authors_full="Benjamin Lira, Todd Rogers, Daniel G. Goldstein, Lyle Ungar, Angela L. Duckworth",
@@ -1485,8 +1494,13 @@ ESTIMATE_OVERRIDES = {
     "lehmann_etal_2024__est34": {
         "effect_size_sd": -0.306, "se": 0.114,
         "ci_lower": -0.530, "ci_upper": -0.082,
-        "notes": "Exploratory. Treated subjects only. Copy-paste as exogenous "
-                 "shifter of substitutive use. Raw coefficient -1.407 post-test "
+        "quality_flags": "not RCT: compares the students of two experiments; "
+                         "effect and SE divided by the pooled post-test SD",
+        "notes": "Exploratory, and not randomized. Compares the students with "
+                 "ChatGPT in Study 3, who could copy and paste, with those in "
+                 "Study 2, who could not, because the laboratory's software "
+                 "blocked it (p. 16). Study 3 took place three weeks after "
+                 "Study 2 (p. 17). Raw coefficient -1.407 post-test "
                  "questions (SE 0.525, p=0.009, Table 10 col 2); converted to "
                  "SD units by the pooled post-test SD 4.6 across all four arms "
                  "of Studies 2-3 (arm SDs 4.2/4.7/4.4/5.1, Ns 51/56/31/38; "
